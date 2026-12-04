@@ -24,6 +24,7 @@ local InputRefs = {}
 local SettingValues = {
 	KeepAspectRatio = Scope:Value(true),
 	ClipDescendants = Scope:Value(true),
+	ClipImportedFrames = Scope:Value(true),
 	ImportFramesAsFrames = Scope:Value(true),
 	ImportTextAsText = Scope:Value(true),
 	ScaleText = Scope:Value(true),
@@ -287,6 +288,10 @@ local function BuildInterface()
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildCheckbox(Scope, Jian, "Infer Layout", IsAutoImportElementEnabled, SettingValues.ApplyAutoLayout),
 			Builders.BuildCheckbox(Scope, Jian, "Infer Corners", IsAutoImportElementEnabled, SettingValues.RespectCornerRadius),
+		}, 22),
+
+		Builders.BuildRow(Scope, Seam, Jian, {
+			Builders.BuildCheckbox(Scope, Jian, "Clip Frames", IsAutoImportElementEnabled, SettingValues.ClipImportedFrames),
 		}, 22),
 
 		InputRefs.ImportJSON,

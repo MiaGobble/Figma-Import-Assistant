@@ -123,6 +123,7 @@ function Data.ApplySelectionToInputs(selected : Instance?, inputRefs : {[string]
 		RespectCornerRadius = {"FigmaSetting_RespectAutoImportCornerRadius", true},
 		RespectFrameOpacity = {"FigmaSetting_RespectAutoImportFrameOpacity", true},
 		DefaultMiddleAnchor = {"FigmaSetting_DefaultMiddleAnchor", false},
+		ClipImportedFrames = {"FigmaSetting_ClipImportedFrames", true},
 	}
 
 	for settingName, mappingData in Mapping do
@@ -173,6 +174,7 @@ function Data.CollectApplyData(selected : Instance?, readText : (string) -> stri
 			RespectAutoImportCornerRadius = settingValues.RespectCornerRadius.Value,
 			RespectAutoImportFrameOpacity = settingValues.RespectFrameOpacity.Value,
 			DefaultMiddleAnchor = settingValues.DefaultMiddleAnchor.Value,
+			ClipImportedFrames = settingValues.ClipImportedFrames.Value,
 		},
 		Shadow = {
 			Offset = Vector2.new(
@@ -201,6 +203,7 @@ function Data.ApplyImportSettingsToRoot(seam : any, rootGui : Instance?, setting
 		[seam.Attribute("FigmaSetting_RespectAutoImportCornerRadius")] = settingValues.RespectCornerRadius.Value,
 		[seam.Attribute("FigmaSetting_RespectAutoImportFrameOpacity")] = settingValues.RespectFrameOpacity.Value,
 		[seam.Attribute("FigmaSetting_DefaultMiddleAnchor")] = settingValues.DefaultMiddleAnchor.Value,
+		[seam.Attribute("FigmaSetting_ClipImportedFrames")] = settingValues.ClipImportedFrames.Value,
 	})
 end
 

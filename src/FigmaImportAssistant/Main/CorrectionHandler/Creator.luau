@@ -280,10 +280,11 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, mode 
 		Gui = parent:FindFirstAncestorWhichIsA("ScreenGui")
 	end
 
+	local ClipImportedFrames = Gui:GetAttribute("FigmaSetting_ClipImportedFrames") ~= false
+
 	for _, child in data.Root do
 		child.Settings = child.Settings or {}
 		child.Settings.IsAspectRatioConstrained = Gui:GetAttribute("FigmaSetting_IsAspectRatioConstrained") ~= false
-		child.Settings.ClipDescendants = child.clipsContent ~= nil and child.clipsContent or false
 
 		if Gui:GetAttribute("FigmaSetting_DefaultMiddleAnchor") == true then
 			child.AnchorPoint = {
@@ -327,7 +328,14 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, mode 
 			end
 		end
 
-		Object.ClipsDescendants = if child.clipsContent ~= nil then child.clipsContent else false
+		local ShouldClip = if child.clipsContent ~= nil then child.clipsContent else false
+
+		if ClipImportedFrames and (Object:IsA("Frame") or Object:IsA("ScrollingFrame")) then
+			ShouldClip = true
+		end
+
+		child.Settings.ClipDescendants = ShouldClip
+		Object.ClipsDescendants = ShouldClip
 
 		if IsOpportunisticMode(mode) and Object:IsA("Frame") and Gui:GetAttribute("FigmaSetting_RespectAutoImportFrameOpacity") then
 			Object.BackgroundTransparency = 1 - child.Opacity
