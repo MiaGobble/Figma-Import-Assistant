@@ -282,12 +282,11 @@ local function ApplyImportEnhancements(object : Instance, child : {[string] : an
 end
 
 local function CreateRecursive(parent : Instance, data : {[string] : any})
-	local Gui = nil
+	local Gui = if parent:IsA("ScreenGui") then parent else parent:FindFirstAncestorWhichIsA("ScreenGui")
 
-	if parent:IsA("ScreenGui") then
-		Gui = parent
-	else
-		Gui = parent:FindFirstAncestorWhichIsA("ScreenGui")
+	if not Gui then
+		warn(`Auto import parent must be a ScreenGui or under one\n{debug.traceback()}`)
+		return
 	end
 
 	local ClipImportedFrames = Gui:GetAttribute("FigmaSetting_ClipImportedFrames") ~= false

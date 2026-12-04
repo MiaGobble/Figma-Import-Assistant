@@ -47,9 +47,20 @@ local IsAnyUIObjectElementEnabled = Scope:Computed(function(Use)
 	return Selected ~= nil and (Selected:IsA("GuiObject") or Selected:IsA("ScreenGui"))
 end)
 
+local function CanAutoImportInto(selected : Instance?) : boolean
+	if not selected then
+		return false
+	end
+
+	if selected:IsA("ScreenGui") then
+		return true
+	end
+
+	return selected:IsA("GuiObject") and selected:FindFirstAncestorWhichIsA("ScreenGui") ~= nil
+end
+
 local IsAutoImportElementEnabled = Scope:Computed(function(Use)
-	local Selected = Use(CurrentSelectedInstance)
-	return Selected ~= nil and Selected:IsA("ScreenGui")
+	return CanAutoImportInto(Use(CurrentSelectedInstance))
 end)
 
 local ShowNoSelectionWarning = Scope:Computed(function(Use)
@@ -57,8 +68,7 @@ local ShowNoSelectionWarning = Scope:Computed(function(Use)
 end)
 
 local ShowAutoImportWarning = Scope:Computed(function(Use)
-	local Selected = Use(CurrentSelectedInstance)
-	return Selected == nil or not Selected:IsA("ScreenGui")
+	return not CanAutoImportInto(Use(CurrentSelectedInstance))
 end)
 
 local function RunCallbacks(callbacks : {(...any) -> ()}, ...)
@@ -263,7 +273,7 @@ local function BuildInterface()
 		Scope:New(Jian.Text, {
 			Visible = ShowAutoImportWarning,
 			Active = IsAutoImportElementEnabled,
-			Text = "Auto import requires selecting a ScreenGui.",
+			Text = "Auto import needs a ScreenGui or a GuiObject under one.",
 			TextColor3 = Color3.fromRGB(255, 170, 40),
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,

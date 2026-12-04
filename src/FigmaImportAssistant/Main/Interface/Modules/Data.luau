@@ -193,12 +193,14 @@ function Data.CollectApplyData(selected : Instance?, readText : (string) -> stri
 	}
 end
 
-function Data.ApplyImportSettingsToRoot(seam : any, rootGui : Instance?, settingValues : {[string] : any})
-	if not rootGui then
+function Data.ApplyImportSettingsToRoot(seam : any, selected : Instance?, settingValues : {[string] : any})
+	local RootGui = FindRootScreenGui(selected)
+
+	if not RootGui then
 		return
 	end
 
-	seam.New(rootGui, {
+	seam.New(RootGui, {
 		[seam.Attribute("FigmaSetting_IsAspectRatioConstrained")] = settingValues.KeepAspectRatio.Value,
 		[seam.Attribute("FigmaSetting_ImportFramesAsFrames")] = settingValues.ImportFramesAsFrames.Value,
 		[seam.Attribute("FigmaSetting_ImportTextAsText")] = settingValues.ImportTextAsText.Value,

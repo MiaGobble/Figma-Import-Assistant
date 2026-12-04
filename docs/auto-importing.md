@@ -16,13 +16,17 @@ Your Figma plugin should look like this:
 Auto import infers frames, text, strokes, layout, corners, and related styling from the Figma export.
 
 # How to Import
-To import, first apply tags (see the tags section below) using the Figma plugin. Then, select your element that you're exporting (not the parent frame), such as this example:
+To import, first apply tags (see the tags section below) using the Figma plugin. Then select what you want to export: the full UI, or just a child section (for example only the sidebar or one settings panel).
 
 ![](../static/selected-frame.png)
 
 Click *export selection*, then *copy JSON*.
 
-Now in Roblox Studio, select a `ScreenGui` instance, paste the JSON snippet you copied into the auto import section of the plugin, and click *auto import*.
+In Roblox Studio, select the parent that should receive those nodes:
+* a `ScreenGui` for a full import, or
+* a child `GuiObject` under that `ScreenGui` when you only exported a subtree from Figma
+
+Paste the JSON into the auto import section and click *auto import*. Settings still live on the owning `ScreenGui`.
 
 **You will need to upload the images and apply them yourself!** You can apply images either through:
 * Property input (not recommended)

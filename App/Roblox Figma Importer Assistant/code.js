@@ -190,7 +190,7 @@ async function exportSelection() {
     const selectedRoots = figma.currentPage.selection;
 
     if (selectedRoots.length === 0) {
-        throw new Error("Select at least one root node before exporting.");
+        throw new Error("Select at least one node (full UI or a child subtree) before exporting.");
     }
 
     const nodes = [];

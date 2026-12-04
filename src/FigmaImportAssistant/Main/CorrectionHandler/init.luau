@@ -24,8 +24,15 @@ function CorrectionHandler.Init()
 	end)
 
 	Interface.OnAutoImport(function(importDataJSON, selected)
-		if not selected or not selected:IsA("ScreenGui") then
-			warn(`Auto import requires a selected ScreenGui\n{debug.traceback()}`)
+		if not selected or (not selected:IsA("ScreenGui") and not selected:IsA("GuiObject")) then
+			warn(`Auto import requires a selected ScreenGui or GuiObject\n{debug.traceback()}`)
+			return
+		end
+
+		local RootGui = if selected:IsA("ScreenGui") then selected else selected:FindFirstAncestorWhichIsA("ScreenGui")
+
+		if not RootGui then
+			warn(`Auto import target must be a ScreenGui or live under one\n{debug.traceback()}`)
 			return
 		end
 
