@@ -58,18 +58,36 @@ local function ToScaledStrokeThickness(strokePixels : number, sizeX : number, si
 	return Pure.ToScaledStrokeThickness(strokePixels, sizeX, sizeY, ViewportMinAxis)
 end
 
-local function ResolveFontFromFigma(family : unknown) : Font?
+local function ResolveFontFamilyName(family : unknown) : string
 	local FamilyName = tostring(family or "")
 	local NormalizedFamilyName = string.lower(FamilyName):gsub("[^%w]", "")
-	local MappedFamily = FONT_FAMILY_MAP[NormalizedFamilyName] or FamilyName
 
-	local Success, FontFace = pcall(Font.fromName, MappedFamily)
+	if FONT_FAMILY_MAP[NormalizedFamilyName] then
+		return FONT_FAMILY_MAP[NormalizedFamilyName]
+	end
+
+	-- Figma often exports "Source Sans" / "Source Sans 3"; Roblox uses SourceSansPro.
+	if string.sub(NormalizedFamilyName, 1, 10) == "sourcesans" then
+		return "SourceSansPro"
+	end
+
+	return FamilyName:gsub("%s+", "")
+end
+
+local function ResolveFontFromFigma(family : unknown, style : unknown) : Font?
+	local MappedFamily = ResolveFontFamilyName(family)
+	local WeightName, StyleName = Pure.MapFigmaFontFace(style)
+	local Weight = Enum.FontWeight[WeightName]
+	local FontStyle = Enum.FontStyle[StyleName]
+
+	local Success, FontFace = pcall(Font.fromName, MappedFamily, Weight, FontStyle)
 
 	if Success and FontFace then
 		return FontFace
 	end
 
-	local BuilderSansSuccess, BuilderSans = pcall(Font.fromName, "BuilderSans")
+	-- Retry family alone in case this face is missing, then keep weight/style on fallback.
+	local BuilderSansSuccess, BuilderSans = pcall(Font.fromName, "BuilderSans", Weight, FontStyle)
 
 	if BuilderSansSuccess and BuilderSans then
 		return BuilderSans
@@ -97,7 +115,7 @@ local function ApplyImportedTextProperties(object : Instance, child : {[string] 
 	object.TextXAlignment = Enum.TextXAlignment[Pure.MapFigmaTextXAlignment(child.TextAlignHorizontal)]
 	object.TextYAlignment = Enum.TextYAlignment[Pure.MapFigmaTextYAlignment(child.TextAlignVertical)]
 
-	local ResolvedFont = ResolveFontFromFigma(child.TextFontFamily)
+	local ResolvedFont = ResolveFontFromFigma(child.TextFontFamily, child.TextFontStyle)
 
 	if ResolvedFont then
 		object.FontFace = ResolvedFont

@@ -106,6 +106,18 @@ Expect(Pure.MapFigmaTextYAlignment("TOP") == "Top", "MapFigmaTextYAlignment maps
 Expect(Pure.MapFigmaTextYAlignment("CENTER") == "Center", "MapFigmaTextYAlignment maps CENTER")
 Expect(Pure.MapFigmaTextYAlignment("BOTTOM") == "Bottom", "MapFigmaTextYAlignment maps BOTTOM")
 
+local BoldItalicWeight, BoldItalicStyle = Pure.MapFigmaFontFace("Bold Italic")
+Expect(BoldItalicWeight == "Bold", "MapFigmaFontFace Bold Italic weight")
+Expect(BoldItalicStyle == "Italic", "MapFigmaFontFace Bold Italic style")
+
+local SemiBoldWeight, SemiBoldStyle = Pure.MapFigmaFontFace("SemiBold")
+Expect(SemiBoldWeight == "SemiBold", "MapFigmaFontFace SemiBold weight")
+Expect(SemiBoldStyle == "Normal", "MapFigmaFontFace SemiBold style")
+
+local ItalicWeight, ItalicStyle = Pure.MapFigmaFontFace("Italic")
+Expect(ItalicWeight == "Regular", "MapFigmaFontFace Italic weight")
+Expect(ItalicStyle == "Italic", "MapFigmaFontFace Italic style")
+
 if Failed > 0 then
 	print(`\n{Failed} test(s) failed`)
 	process.exit(1)

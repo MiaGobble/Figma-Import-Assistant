@@ -174,4 +174,31 @@ function Pure.MapFigmaTextYAlignment(value : unknown) : string
 	return "Top"
 end
 
+-- Figma fontName.style (e.g. "Bold Italic") → Roblox FontWeight / FontStyle names.
+function Pure.MapFigmaFontFace(style : unknown) : (string, string)
+	local Normalized = string.lower(tostring(style or "Regular")):gsub("%s+", "")
+	local IsItalic = string.find(Normalized, "italic", 1, true) ~= nil
+	local Weight = "Regular"
+
+	if string.find(Normalized, "thin", 1, true) then
+		Weight = "Thin"
+	elseif string.find(Normalized, "extralight", 1, true) or string.find(Normalized, "ultralight", 1, true) then
+		Weight = "ExtraLight"
+	elseif string.find(Normalized, "light", 1, true) then
+		Weight = "Light"
+	elseif string.find(Normalized, "medium", 1, true) then
+		Weight = "Medium"
+	elseif string.find(Normalized, "semibold", 1, true) or string.find(Normalized, "demibold", 1, true) then
+		Weight = "SemiBold"
+	elseif string.find(Normalized, "extrabold", 1, true) or string.find(Normalized, "ultrabold", 1, true) then
+		Weight = "ExtraBold"
+	elseif string.find(Normalized, "black", 1, true) or string.find(Normalized, "heavy", 1, true) then
+		Weight = "Heavy"
+	elseif string.find(Normalized, "bold", 1, true) then
+		Weight = "Bold"
+	end
+
+	return Weight, if IsItalic then "Italic" else "Normal"
+end
+
 return Pure
