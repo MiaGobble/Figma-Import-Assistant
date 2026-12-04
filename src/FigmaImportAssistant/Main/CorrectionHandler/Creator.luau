@@ -37,13 +37,6 @@ local function InterpretActions(name : string) : ({[string] : boolean}, string)
 	return AppImportInterpreter.GetActionsFromName(name)
 end
 
-local function GetGuiSizeDerivative(gui : ScreenGui) : number
-	local Size = gui:GetAttribute("FigmaSize") or SIZE_DERIVATIVE_REF
-	local Magnitude = (Size / SIZE_DERIVATIVE_REF).Magnitude
-
-	return Magnitude
-end
-
 local function Clamp(value : number, minimum : number, maximum : number) : number
 	return math.max(minimum, math.min(maximum, value))
 end
@@ -374,7 +367,8 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 			CornerRadius.Parent = Object
 
 			local MinAxis = math.min(tonumber(child.Size and child.Size.X) or 0, tonumber(child.Size and child.Size.Y) or 0)
-			local RadiusScale = ToScaleFromPixels(CornerRadiusPixels * GetGuiSizeDerivative(Gui), MinAxis)
+			-- Same px→scale as strokes: Figma corner radius / min axis (no canvas derivative boost).
+			local RadiusScale = ToScaleFromPixels(CornerRadiusPixels, MinAxis)
 			CornerRadius.CornerRadius = UDim.new(RadiusScale, 0)
 		end
 
