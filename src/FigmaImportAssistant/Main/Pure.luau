@@ -143,6 +143,45 @@ function Pure.IsImageClass(instance : Instance) : boolean
 	return instance:IsA("ImageLabel") or instance:IsA("ImageButton")
 end
 
+-- Figma cornerRadius / cornerRadii → Roblox UICorner per-corner px values.
+function Pure.CompileCornerRadii(source : unknown, fallbackRadius : unknown) : {[string] : any}
+	local Fallback = tonumber(fallbackRadius) or 0
+	local TopLeft = Fallback
+	local TopRight = Fallback
+	local BottomRight = Fallback
+	local BottomLeft = Fallback
+
+	if type(source) == "table" then
+		local Radii = source :: {[string] : any}
+		TopLeft = tonumber(Radii.topLeft or Radii.TopLeft) or Fallback
+		TopRight = tonumber(Radii.topRight or Radii.TopRight) or Fallback
+		BottomRight = tonumber(Radii.bottomRight or Radii.BottomRight) or Fallback
+		BottomLeft = tonumber(Radii.bottomLeft or Radii.BottomLeft) or Fallback
+	elseif type(source) == "number" then
+		local Uniform = source
+		TopLeft = Uniform
+		TopRight = Uniform
+		BottomRight = Uniform
+		BottomLeft = Uniform
+	end
+
+	local Max = math.max(TopLeft, TopRight, BottomRight, BottomLeft)
+	local UniformCorners = TopLeft == TopRight and TopRight == BottomRight and BottomRight == BottomLeft
+
+	return {
+		TopLeft = TopLeft,
+		TopRight = TopRight,
+		BottomRight = BottomRight,
+		BottomLeft = BottomLeft,
+		Max = Max,
+		Uniform = UniformCorners,
+	}
+end
+
+function Pure.HasCornerRadius(corners : {[string] : any}?) : boolean
+	return type(corners) == "table" and (tonumber(corners.Max) or 0) > 0
+end
+
 -- True for a Figma export node (has type/name). False for envelope keys like meta.
 function Pure.IsImportNode(node : unknown) : boolean
 	if type(node) ~= "table" then

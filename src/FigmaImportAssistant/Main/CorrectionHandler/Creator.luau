@@ -435,11 +435,12 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 			end
 		end
 
-		local CornerRadiusPixels = tonumber(child.CornerRadius) or 0
+		local CornerRadii = child.CornerRadii or Pure.CompileCornerRadii(nil, child.CornerRadius)
+		local CornerRadiusPixels = tonumber(CornerRadii.Max) or tonumber(child.CornerRadius) or 0
 		local IsPlainFrame = Object.ClassName == "Frame"
 		local HasUIShadow = UseUIShadows and not Pure.IsImageClass(Object) and Pure.HasMeaningfulShadow(child.Shadow)
 
-		if RoundedFramesAsCanvasGroups and RespectCornerRadius and IsPlainFrame and CornerRadiusPixels > 0 then
+		if RoundedFramesAsCanvasGroups and RespectCornerRadius and IsPlainFrame and Pure.HasCornerRadius(CornerRadii) then
 			Object:Destroy()
 			Object = Instance.new("CanvasGroup")
 		end
@@ -469,14 +470,25 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 			Object.BackgroundTransparency = 1
 		end
 
-		if CornerRadiusPixels > 0 and RespectCornerRadius then
-			local CornerRadius = Instance.new("UICorner")
-			CornerRadius.Parent = Object
+		if Pure.HasCornerRadius(CornerRadii) and RespectCornerRadius then
+			local Corner = Instance.new("UICorner")
+			Corner.Parent = Object
 
 			local MinAxis = math.min(tonumber(child.Size and child.Size.X) or 0, tonumber(child.Size and child.Size.Y) or 0)
 			-- Same px→scale as strokes: Figma corner radius / min axis (no canvas derivative boost).
-			local RadiusScale = ToScaleFromPixels(CornerRadiusPixels, MinAxis)
-			CornerRadius.CornerRadius = UDim.new(RadiusScale, 0)
+			local function ScaleCorner(pixels : number) : UDim
+				return UDim.new(ToScaleFromPixels(pixels, MinAxis), 0)
+			end
+
+			if CornerRadii.Uniform then
+				Corner.CornerRadius = ScaleCorner(CornerRadiusPixels)
+			else
+				-- Set individual corners only; writing CornerRadius overwrites all four.
+				Corner.TopLeftRadius = ScaleCorner(tonumber(CornerRadii.TopLeft) or 0)
+				Corner.TopRightRadius = ScaleCorner(tonumber(CornerRadii.TopRight) or 0)
+				Corner.BottomRightRadius = ScaleCorner(tonumber(CornerRadii.BottomRight) or 0)
+				Corner.BottomLeftRadius = ScaleCorner(tonumber(CornerRadii.BottomLeft) or 0)
+			end
 		end
 
 		Object.Parent = parent

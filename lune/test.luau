@@ -179,6 +179,21 @@ Expect(Pure.CompileGradientFromFill({
 	},
 }) == nil, "CompileGradientFromFill skips zero-opacity gradient")
 
+local UniformCorners = Pure.CompileCornerRadii(nil, 12)
+Expect(UniformCorners.Uniform == true and UniformCorners.Max == 12, "CompileCornerRadii uniform fallback")
+Expect(Pure.HasCornerRadius(UniformCorners), "HasCornerRadius true for uniform")
+
+local MixedCorners = Pure.CompileCornerRadii({
+	topLeft = 8,
+	topRight = 0,
+	bottomRight = 16,
+	bottomLeft = 4,
+}, 0)
+Expect(MixedCorners.Uniform == false, "CompileCornerRadii mixed not uniform")
+Expect(MixedCorners.Max == 16, "CompileCornerRadii max")
+Expect(MixedCorners.TopRight == 0 and MixedCorners.BottomRight == 16, "CompileCornerRadii per-corner values")
+Expect(Pure.HasCornerRadius(Pure.CompileCornerRadii(nil, 0)) == false, "HasCornerRadius false for zero")
+
 if Failed > 0 then
 	print(`\n{Failed} test(s) failed`)
 	process.exit(1)

@@ -307,6 +307,7 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			Opacity = Opacity or 1,
 			Color = Color or Color3.fromRGB(255, 255, 255),
 			CornerRadius = child.cornerRadius or 0,
+			CornerRadii = Pure.CompileCornerRadii(child.cornerRadii, child.cornerRadius or 0),
 			Shadow = CompileShadowData(child),
 			Gradient = Gradient,
 

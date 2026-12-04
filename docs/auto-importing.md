@@ -13,7 +13,7 @@ Your Figma plugin should look like this:
 
 ![](../static/figma-plugin.png)
 
-Auto import infers frames, text, strokes, layout, corners, gradients (with alpha), and related styling from the Figma export. Turn **Infer Gradients** off if you do not want `UIGradient` instances. Gradients are not applied to `ImageLabel` / `ImageButton` (keep those as image paint).
+Auto import infers frames, text, strokes, layout, corners (including per-corner radii), gradients (with alpha), and related styling from the Figma export. Turn **Infer Gradients** off if you do not want `UIGradient` instances. Gradients are not applied to `ImageLabel` / `ImageButton` (keep those as image paint). Per-corner rounding needs Studio's **New UI Capabilities** beta for independent `UICorner` radii.
 
 # How to Import
 To import, first apply tags (see the tags section below) using the Figma plugin. Then select what you want to export: the full UI, or just a child section (for example only the sidebar or one settings panel).

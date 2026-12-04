@@ -114,6 +114,40 @@ function autoLayoutPropsForNode(node) {
     };
 }
 
+function cornerRadiiForNode(node) {
+    const fallback = safeNumber(node.cornerRadius, 0);
+
+    if (
+        "topLeftRadius" in node ||
+        "topRightRadius" in node ||
+        "bottomRightRadius" in node ||
+        "bottomLeftRadius" in node
+    ) {
+        return {
+            topLeft: safeNumber(node.topLeftRadius, fallback),
+            topRight: safeNumber(node.topRightRadius, fallback),
+            bottomRight: safeNumber(node.bottomRightRadius, fallback),
+            bottomLeft: safeNumber(node.bottomLeftRadius, fallback),
+        };
+    }
+
+    if (Array.isArray(node.rectangleCornerRadii) && node.rectangleCornerRadii.length >= 4) {
+        return {
+            topLeft: safeNumber(node.rectangleCornerRadii[0], fallback),
+            topRight: safeNumber(node.rectangleCornerRadii[1], fallback),
+            bottomRight: safeNumber(node.rectangleCornerRadii[2], fallback),
+            bottomLeft: safeNumber(node.rectangleCornerRadii[3], fallback),
+        };
+    }
+
+    return {
+        topLeft: fallback,
+        topRight: fallback,
+        bottomRight: fallback,
+        bottomLeft: fallback,
+    };
+}
+
 function relativeTransformForNode(node) {
     if (!("relativeTransform" in node)) {
         return null;
@@ -169,10 +203,20 @@ async function readNode(node) {
         strokes: "strokes" in node ? node.strokes : [],
         effects: "effects" in node ? node.effects : [],
         cornerRadius: safeNumber(node.cornerRadius, 0),
+        cornerRadii: cornerRadiiForNode(node),
         text: textPropsForNode(node),
         autoLayout: autoLayoutPropsForNode(node),
         children: [],
     };
+
+    // When corners differ, Figma reports cornerRadius as mixed (not a number).
+    // Prefer the max of the per-corner values so consumers still see a radius.
+    exportData.cornerRadius = Math.max(
+        exportData.cornerRadii.topLeft,
+        exportData.cornerRadii.topRight,
+        exportData.cornerRadii.bottomRight,
+        exportData.cornerRadii.bottomLeft
+    );
 
     if ("children" in node) {
         for (const child of node.children) {
