@@ -1,7 +1,7 @@
 local CorrectionHandler = {}
 
 -- Services
-local SelectionService = game:GetService("Selection")
+const SelectionService = game:GetService("Selection")
 
 -- Imports
 local Interface = require(script.Parent.Interface)
@@ -12,85 +12,87 @@ local Applicator = require(script.Applicator)
 local Converter = require(script.Converter)
 
 -- Variables
-local SelectedInstance = nil
+local SelectedInstance : Instance? = nil
 
-function CorrectionHandler:Init()
-    Interface.OnApply(function(data, selected)
-        if selected then
-            Applicator:ApplyChangesFromData(selected, data)
-        end
-    end)
+function CorrectionHandler.Init()
+	Interface.OnApply(function(data, selected)
+		if not selected then
+			return
+		end
 
-    Interface.OnAutoImport(function(modeOrImportDataJSON, importDataJSONOrSelected, selectedMaybe)
-        local mode = nil
-        local importDataJSON = nil
-        local selected = nil
+		Applicator.ApplyChangesFromData(selected, data)
+	end)
 
-        if selectedMaybe ~= nil then
-            mode = modeOrImportDataJSON
-            importDataJSON = importDataJSONOrSelected
-            selected = selectedMaybe
-        else
-            importDataJSON = modeOrImportDataJSON
-            selected = importDataJSONOrSelected
-        end
+	Interface.OnAutoImport(function(modeOrImportDataJSON, importDataJSONOrSelected, selectedMaybe)
+		local Mode = nil
+		local ImportDataJSON = nil
+		local Selected = nil
 
-        if not selected or not selected:IsA("ScreenGui") then
-            warn("Auto import requires a selected ScreenGui")
-            return
-        end
+		if selectedMaybe ~= nil then
+			Mode = modeOrImportDataJSON
+			ImportDataJSON = importDataJSONOrSelected
+			Selected = selectedMaybe
+		else
+			ImportDataJSON = modeOrImportDataJSON
+			Selected = importDataJSONOrSelected
+		end
 
-        local Success, InterpretedData = pcall(function()
-            return AppImportInterpreter:InterpretJSONData(importDataJSON, mode)
-        end)
+		if not Selected or not Selected:IsA("ScreenGui") then
+			warn(`Auto import requires a selected ScreenGui\n{debug.traceback()}`)
+			return
+		end
 
-        if not Success then
-            warn(`Failed to parse import JSON: {InterpretedData}`)
-            return
-        end
+		local Success, InterpretedData = pcall(function()
+			return AppImportInterpreter.InterpretJSONData(ImportDataJSON, Mode)
+		end)
 
-        if InterpretedData and #InterpretedData.Root > 0 then
-            Utility.CreateUndoMarkerStart()
-            Creator:CreateFromData(selected, InterpretedData, InterpretedData.Mode or mode)
-            Utility.CreateUndoMarkerEnd()
-        end
-    end)
+		if not Success then
+			warn(`Failed to parse import JSON: {InterpretedData}\n{debug.traceback()}`)
+			return
+		end
 
-    Interface.OnCreateInstance(function(className, selected)
-        if not selected or (not selected:IsA("GuiObject") and not selected:IsA("ScreenGui")) then
-            return
-        end
+		if InterpretedData and #InterpretedData.Root > 0 then
+			Utility.CreateUndoMarkerStart()
+			Creator.CreateFromData(Selected, InterpretedData, InterpretedData.Mode or Mode)
+			Utility.CreateUndoMarkerEnd()
+		end
+	end)
 
-        local NewObject = Instance.new(className)
-        NewObject.Name = className
-        NewObject.Parent = selected
-        SelectionService:Set({NewObject})
-    end)
+	Interface.OnCreateInstance(function(className, selected)
+		if not selected or (not selected:IsA("GuiObject") and not selected:IsA("ScreenGui")) then
+			return
+		end
 
-    Interface.OnConvertInstance(function(targetClassName, selected)
-        if not selected then
-            return
-        end
+		local NewObject = Instance.new(className)
+		NewObject.Name = className
+		NewObject.Parent = selected
+		SelectionService:Set({NewObject})
+	end)
 
-        Converter:ConvertInstance(selected, targetClassName)
-    end)
+	Interface.OnConvertInstance(function(targetClassName, selected)
+		if not selected then
+			return
+		end
 
-    SelectionService.SelectionChanged:Connect(function()
-        local Selected = SelectionService:Get()
-        local SelectedCount = Utility.GetDictionaryLength(Selected)
+		Converter.ConvertInstance(selected, targetClassName)
+	end)
 
-        if SelectedCount == 1 then
-            SelectedInstance = Selected[1]
-        else
-            SelectedInstance = nil
-        end
+	SelectionService.SelectionChanged:Connect(function()
+		local Selected = SelectionService:Get()
+		local SelectedCount = Utility.GetDictionaryLength(Selected)
 
-        if SelectedInstance and not SelectedInstance:IsA("GuiObject") and not SelectedInstance:IsA("ScreenGui") then
-            SelectedInstance = nil
-        end
-        
-        Interface.OnSelection(SelectedInstance)
-    end)
+		if SelectedCount == 1 then
+			SelectedInstance = Selected[1]
+		else
+			SelectedInstance = nil
+		end
+
+		if SelectedInstance and not SelectedInstance:IsA("GuiObject") and not SelectedInstance:IsA("ScreenGui") then
+			SelectedInstance = nil
+		end
+
+		Interface.OnSelection(SelectedInstance)
+	end)
 end
 
 return CorrectionHandler

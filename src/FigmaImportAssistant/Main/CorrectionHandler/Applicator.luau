@@ -1,15 +1,12 @@
---[=[
-	Applies interpreted Figma geometry and styling to Roblox GuiObjects.
-	@class Applicator
-]=]
-
 local Applicator = {}
 
-local Utility = require(script.Parent.Parent.Utility)
-local Packages = script.Parent.Parent.Parent.Packages
+-- Imports
+local Main = script.Parent.Parent
+local Packages = Main.Parent.Packages
+local Utility = require(Main.Utility)
 local Seam = require(Packages.Seam)
 
-local function GetShadowExpansionAndOffset(shadow)
+local function GetShadowExpansionAndOffset(shadow : {[string] : any}?) : (Vector2, Vector2)
 	local SafeShadow = shadow or {}
 	local Offset = SafeShadow.Offset or Vector2.new(0, 0)
 	local Radius = SafeShadow.Radius or 0
@@ -19,17 +16,7 @@ local function GetShadowExpansionAndOffset(shadow)
 	return Expansion, Offset
 end
 
-local function ToNumber(value, fallback)
-	local Number = tonumber(value)
-
-	if Number == nil then
-		return fallback
-	end
-
-	return Number
-end
-
-local function ReadRelativeTransformComponents(data)
+local function ReadRelativeTransformComponents(data : {[string] : any}) : (number?, number?, number?, number?, number?, number?)
 	local RelativeTransform = data.RelativeTransform
 
 	if type(RelativeTransform) ~= "table" then
@@ -57,7 +44,7 @@ local function ReadRelativeTransformComponents(data)
 	return A, B, C, D, X, Y
 end
 
-local function RotateVector(vector : Vector2, rotationDegrees : number)
+local function RotateVector(vector : Vector2, rotationDegrees : number) : Vector2
 	if rotationDegrees == 0 then
 		return vector
 	end
@@ -72,22 +59,26 @@ local function RotateVector(vector : Vector2, rotationDegrees : number)
 	)
 end
 
-local function EnsureAspectRatioConstraint(selectedInstance : Instance, enabled : boolean, aspectRatio : number)
+local function ApplyAspectRatioConstraint(selectedInstance : Instance, aspectRatio : number)
 	local Existing = selectedInstance:FindFirstChildOfClass("UIAspectRatioConstraint")
 
-	if enabled then
-		if not Existing then
-			Existing = Instance.new("UIAspectRatioConstraint")
-			Existing.Parent = selectedInstance
-		end
+	if not Existing then
+		Existing = Instance.new("UIAspectRatioConstraint")
+		Existing.Parent = selectedInstance
+	end
 
-		Existing.AspectRatio = aspectRatio
-	elseif Existing then
+	Existing.AspectRatio = aspectRatio
+end
+
+local function RemoveAspectRatioConstraint(selectedInstance : Instance)
+	local Existing = selectedInstance:FindFirstChildOfClass("UIAspectRatioConstraint")
+
+	if Existing then
 		Existing:Destroy()
 	end
 end
 
-local function GetContextualParentSizeForChild(selectedInstance : Instance)
+local function GetContextualParentSizeForChild(selectedInstance : Instance) : Vector2
 	local Parent = selectedInstance.Parent
 	local ParentSize = Utility.GetParentProperties(Parent)
 
@@ -110,32 +101,35 @@ local function GetContextualParentSizeForChild(selectedInstance : Instance)
 	)
 end
 
-function Applicator:ApplyChangesFromData(selectedInstance : Instance, data : {[string] : any})
+function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[string] : any})
 	if not selectedInstance then
 		return
 	end
 
 	local Size = Vector2.new(
-		ToNumber(data.Size and data.Size.X, selectedInstance:GetAttribute("FigmaSize") and selectedInstance:GetAttribute("FigmaSize").X or 100),
-		ToNumber(data.Size and data.Size.Y, selectedInstance:GetAttribute("FigmaSize") and selectedInstance:GetAttribute("FigmaSize").Y or 100)
+		Utility.ToNumber(data.Size and data.Size.X, selectedInstance:GetAttribute("FigmaSize") and selectedInstance:GetAttribute("FigmaSize").X or 100),
+		Utility.ToNumber(data.Size and data.Size.Y, selectedInstance:GetAttribute("FigmaSize") and selectedInstance:GetAttribute("FigmaSize").Y or 100)
 	)
 
 	local Position = Vector2.new(
-		ToNumber(data.Position and data.Position.X, selectedInstance:GetAttribute("FigmaPosition") and selectedInstance:GetAttribute("FigmaPosition").X or 0),
-		ToNumber(data.Position and data.Position.Y, selectedInstance:GetAttribute("FigmaPosition") and selectedInstance:GetAttribute("FigmaPosition").Y or 0)
+		Utility.ToNumber(data.Position and data.Position.X, selectedInstance:GetAttribute("FigmaPosition") and selectedInstance:GetAttribute("FigmaPosition").X or 0),
+		Utility.ToNumber(data.Position and data.Position.Y, selectedInstance:GetAttribute("FigmaPosition") and selectedInstance:GetAttribute("FigmaPosition").Y or 0)
 	)
 
 	Utility.CreateUndoMarkerStart()
 
 	local SettingAttributes = {}
-	for SettingName, SettingValue in pairs(data.Settings or {}) do
-		SettingAttributes[`FigmaSetting_{SettingName}`] = SettingValue
+
+	for settingName, settingValue in data.Settings or {} do
+		SettingAttributes[`FigmaSetting_{settingName}`] = settingValue
 	end
 
 	local SettingSeamProperties = {}
-	for AttributeName, AttributeValue in pairs(SettingAttributes) do
-		SettingSeamProperties[Seam.Attribute(AttributeName)] = AttributeValue
+
+	for attributeName, attributeValue in SettingAttributes do
+		SettingSeamProperties[Seam.Attribute(attributeName)] = attributeValue
 	end
+
 	Seam.New(selectedInstance, SettingSeamProperties)
 
 	if selectedInstance:IsA("ScreenGui") then
@@ -155,11 +149,11 @@ function Applicator:ApplyChangesFromData(selectedInstance : Instance, data : {[s
 	end
 
 	local AnchorPoint = Vector2.new(
-		ToNumber(data.AnchorPoint and data.AnchorPoint.X, selectedInstance.AnchorPoint.X),
-		ToNumber(data.AnchorPoint and data.AnchorPoint.Y, selectedInstance.AnchorPoint.Y)
+		Utility.ToNumber(data.AnchorPoint and data.AnchorPoint.X, selectedInstance.AnchorPoint.X),
+		Utility.ToNumber(data.AnchorPoint and data.AnchorPoint.Y, selectedInstance.AnchorPoint.Y)
 	)
 
-	local Stroke = ToNumber(data.Stroke, selectedInstance:GetAttribute("FigmaStrokeThickness") or 0)
+	local Stroke = Utility.ToNumber(data.Stroke, selectedInstance:GetAttribute("FigmaStrokeThickness") or 0)
 	local ShadowExpansion, ShadowOffset = GetShadowExpansionAndOffset(data.Shadow)
 	local CorrectedSize = Size + Vector2.new(Stroke * 2, Stroke * 2) + ShadowExpansion * 2 + ShadowOffset
 	local CorrectedPosition = Position - Vector2.new(Stroke, Stroke) - ShadowExpansion + ShadowOffset / 2
@@ -191,7 +185,7 @@ function Applicator:ApplyChangesFromData(selectedInstance : Instance, data : {[s
 		end
 	end
 
-	local Rotation = ToNumber(data.Rotation, selectedInstance.Rotation)
+	local Rotation = Utility.ToNumber(data.Rotation, selectedInstance.Rotation)
 	local FinalPositionWithAnchor = nil
 	local A, B, C, D, X, Y = ReadRelativeTransformComponents(data)
 
@@ -213,7 +207,7 @@ function Applicator:ApplyChangesFromData(selectedInstance : Instance, data : {[s
 
 	Seam.New(selectedInstance, {
 		ClipsDescendants = data.Settings and data.Settings.ClipDescendants ~= nil and data.Settings.ClipDescendants or selectedInstance.ClipsDescendants,
-		LayoutOrder = ToNumber(data.LayoutOrder, selectedInstance.LayoutOrder),
+		LayoutOrder = Utility.ToNumber(data.LayoutOrder, selectedInstance.LayoutOrder),
 		Size = ScaledSize,
 		Position = ScaledPosition,
 		Name = data.Name or selectedInstance.Name,
@@ -223,11 +217,11 @@ function Applicator:ApplyChangesFromData(selectedInstance : Instance, data : {[s
 
 	local AspectRatio = if GeometrySize.Y ~= 0 then GeometrySize.X / GeometrySize.Y else 1
 
-	EnsureAspectRatioConstraint(
-		selectedInstance,
-		data.Settings and data.Settings.IsAspectRatioConstrained == true,
-		AspectRatio
-	)
+	if data.Settings and data.Settings.IsAspectRatioConstrained == true then
+		ApplyAspectRatioConstraint(selectedInstance, AspectRatio)
+	else
+		RemoveAspectRatioConstraint(selectedInstance)
+	end
 
 	Utility.ApplyImage(selectedInstance, data.Image)
 

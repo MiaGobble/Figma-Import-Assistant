@@ -1,8 +1,8 @@
 -- Services
-local RunService = game:GetService("RunService")
+const RunService = game:GetService("RunService")
 
 if RunService:IsRunning() then
-    return
+	return
 end
 
 -- Imports
@@ -14,31 +14,31 @@ local CorrectionHandler = require(script.CorrectionHandler)
 local ImageMapper = require(script.ImageMapper)
 
 local function Init()
-    local Scope = Seam.Scope(Seam)
+	local Scope = Seam.Scope(Seam)
 
-    local Toolbar = Scope:New(Jian.Toolbar, {
-        Name = "Figma Import Assistant",
-    })
+	local Toolbar = Scope:New(Jian.Toolbar, {
+		Name = "Figma Import Assistant",
+	})
 
-    local Button = Scope:New(Jian.ToolbarButton, {
-        Toolbar = Toolbar,
-        Active = true,
-        ToolTip = "Open Figma Import Assistant",
-        Image = "rbxassetid://17426758390",
-        Name = "Open",
-    })
-    
-    Interface.Init()
-    ImageMapper.Init()
-    CorrectionHandler:Init()
-    
-    Button.Click:Connect(function()
-        Interface.ToggleVisibility()
-    end)
+	local Button = Scope:New(Jian.ToolbarButton, {
+		Toolbar = Toolbar,
+		Active = true,
+		ToolTip = "Open Figma Import Assistant",
+		Image = "rbxassetid://17426758390",
+		Name = "Open",
+	})
 
-    Interface.OnOpenImageMapper(function()
-        ImageMapper.Toggle()
-    end)
+	Interface.Init()
+	ImageMapper.Init()
+	CorrectionHandler.Init()
+
+	Button.Click:Connect(function()
+		Interface.ToggleVisibility()
+	end)
+
+	Interface.OnOpenImageMapper(function()
+		ImageMapper.Toggle()
+	end)
 end
 
 Init()
