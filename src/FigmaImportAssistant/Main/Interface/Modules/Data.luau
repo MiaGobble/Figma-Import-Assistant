@@ -125,6 +125,7 @@ function Data.ApplySelectionToInputs(selected : Instance?, inputRefs : {[string]
 		DefaultMiddleAnchor = {"FigmaSetting_DefaultMiddleAnchor", false},
 		ClipImportedFrames = {"FigmaSetting_ClipImportedFrames", true},
 		RoundedFramesAsCanvasGroups = {"FigmaSetting_RoundedFramesAsCanvasGroups", false},
+		UseUIShadows = {"FigmaSetting_UseUIShadows", true},
 	}
 
 	for settingName, mappingData in Mapping do
@@ -177,6 +178,7 @@ function Data.CollectApplyData(selected : Instance?, readText : (string) -> stri
 			DefaultMiddleAnchor = settingValues.DefaultMiddleAnchor.Value,
 			ClipImportedFrames = settingValues.ClipImportedFrames.Value,
 			RoundedFramesAsCanvasGroups = settingValues.RoundedFramesAsCanvasGroups.Value,
+			UseUIShadows = settingValues.UseUIShadows.Value,
 		},
 		Shadow = {
 			Offset = Vector2.new(
@@ -185,6 +187,8 @@ function Data.CollectApplyData(selected : Instance?, readText : (string) -> stri
 			),
 			Spread = Pure.ToNumber(readText("ShadowSpread"), if selected then selected:GetAttribute("FigmaShadowSpread") or 0 else 0),
 			Radius = Pure.ToNumber(readText("ShadowRadius"), if selected then selected:GetAttribute("FigmaShadowRadius") or 0 else 0),
+			Color = Color3.new(0, 0, 0),
+			Transparency = if selected then selected:GetAttribute("FigmaShadowTransparency") or 0.5 else 0.5,
 		},
 	}
 end
@@ -207,6 +211,7 @@ function Data.ApplyImportSettingsToRoot(seam : any, rootGui : Instance?, setting
 		[seam.Attribute("FigmaSetting_DefaultMiddleAnchor")] = settingValues.DefaultMiddleAnchor.Value,
 		[seam.Attribute("FigmaSetting_ClipImportedFrames")] = settingValues.ClipImportedFrames.Value,
 		[seam.Attribute("FigmaSetting_RoundedFramesAsCanvasGroups")] = settingValues.RoundedFramesAsCanvasGroups.Value,
+		[seam.Attribute("FigmaSetting_UseUIShadows")] = settingValues.UseUIShadows.Value,
 	})
 end
 

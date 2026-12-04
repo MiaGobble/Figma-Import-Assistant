@@ -35,6 +35,7 @@ local SettingValues = {
 	RespectCornerRadius = Scope:Value(true),
 	RespectFrameOpacity = Scope:Value(true),
 	DefaultMiddleAnchor = Scope:Value(false),
+	UseUIShadows = Scope:Value(true),
 }
 
 local IsDefaultElementEnabled = Scope:Computed(function(Use)
@@ -131,6 +132,9 @@ local function BuildInterface()
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildCheckbox(Scope, Jian, "Aspect Ratio Constraint", IsAnyUIObjectElementEnabled, SettingValues.KeepAspectRatio, UDim2.fromScale(0.45, 1)),
 			Builders.BuildCheckbox(Scope, Jian, "Clip Descendants", IsAnyUIObjectElementEnabled, SettingValues.ClipDescendants, UDim2.fromScale(0.45, 1)),
+		}, 22),
+		Builders.BuildRow(Scope, Seam, Jian, {
+			Builders.BuildCheckbox(Scope, Jian, "UI Shadows", IsAnyUIObjectElementEnabled, SettingValues.UseUIShadows, UDim2.fromScale(0.45, 1)),
 		}, 22),
 	}, ScrollingList)
 
@@ -294,6 +298,10 @@ local function BuildInterface()
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildCheckbox(Scope, Jian, "Clip Frames", IsAutoImportElementEnabled, SettingValues.ClipImportedFrames),
 			Builders.BuildCheckbox(Scope, Jian, "Rounded As CanvasGroup", IsAutoImportElementEnabled, SettingValues.RoundedFramesAsCanvasGroups),
+		}, 22),
+
+		Builders.BuildRow(Scope, Seam, Jian, {
+			Builders.BuildCheckbox(Scope, Jian, "UI Shadows", IsAutoImportElementEnabled, SettingValues.UseUIShadows),
 		}, 22),
 
 		InputRefs.ImportJSON,

@@ -4,7 +4,10 @@ local Applicator = {}
 local Main = script.Parent.Parent
 local Packages = Main.Parent.Packages
 local Utility = require(Main.Utility)
+local Pure = require(Main.Pure)
 local Seam = require(Packages.Seam)
+
+const FIGMA_UI_SHADOW_NAME = "FigmaUIShadow"
 
 local function GetShadowExpansionAndOffset(shadow : {[string] : any}?) : (Vector2, Vector2)
 	local SafeShadow = shadow or {}
@@ -101,6 +104,103 @@ local function GetContextualParentSizeForChild(selectedInstance : Instance) : Ve
 	)
 end
 
+local function ShouldUseUIShadow(selectedInstance : Instance, data : {[string] : any}) : boolean
+	if Pure.IsImageClass(selectedInstance) then
+		return false
+	end
+
+	if data.Settings and data.Settings.UseUIShadows == false then
+		return false
+	end
+
+	return Pure.HasMeaningfulShadow(data.Shadow)
+end
+
+local function ReadShadowOffset(shadow : {[string] : any}?) : Vector2
+	local RawOffset = shadow and shadow.Offset
+
+	if typeof(RawOffset) == "Vector2" then
+		return RawOffset
+	end
+
+	if type(RawOffset) == "table" then
+		return Vector2.new(
+			tonumber(RawOffset.X or RawOffset.x) or 0,
+			tonumber(RawOffset.Y or RawOffset.y) or 0
+		)
+	end
+
+	return Vector2.new(0, 0)
+end
+
+local function ResolveShadowReferenceSize(selectedInstance : Instance, figmaSize : Vector2) : Vector2
+	local AbsoluteSize = selectedInstance.AbsoluteSize
+
+	-- UIShadow multiplies scale by AbsoluteSize. Using AbsoluteSize as the
+	-- denominator keeps rendered blur/offset/spread at full Figma pixels.
+	-- Falling back to Figma Size only when layout has not resolved yet.
+	if AbsoluteSize.X > 1 and AbsoluteSize.Y > 1 then
+		return AbsoluteSize
+	end
+
+	return Vector2.new(math.max(figmaSize.X, 1), math.max(figmaSize.Y, 1))
+end
+
+local function SyncUIShadow(
+	selectedInstance : Instance,
+	shadow : {[string] : any}?,
+	figmaSize : Vector2,
+	strokePixels : number,
+	useUIShadow : boolean
+)
+	local Existing = selectedInstance:FindFirstChild(FIGMA_UI_SHADOW_NAME)
+
+	if not Existing or not Existing:IsA("UIShadow") then
+		Existing = selectedInstance:FindFirstChildOfClass("UIShadow")
+	end
+
+	if not useUIShadow then
+		if Existing then
+			Existing:Destroy()
+		end
+
+		return
+	end
+
+	if not Existing then
+		Existing = Instance.new("UIShadow")
+		Existing.Name = FIGMA_UI_SHADOW_NAME
+		Existing.Parent = selectedInstance
+	end
+
+	local SafeShadow = shadow or {}
+	local Offset = ReadShadowOffset(SafeShadow)
+	local Radius = tonumber(SafeShadow.Radius) or 0
+	local Spread = tonumber(SafeShadow.Spread) or 0
+	local ReferenceSize = ResolveShadowReferenceSize(selectedInstance, figmaSize)
+	local SizeX = math.max(ReferenceSize.X, 1)
+	local SizeY = math.max(ReferenceSize.Y, 1)
+	local MinAxis = math.min(SizeX, SizeY)
+
+	-- Figma drop shadows are cast from the stroked outer edge. Roblox UIShadow
+	-- is cast from the GuiObject rect while UIStroke (Outer) sits outside that
+	-- rect. Push the offset further in the same direction as Figma's offset by
+	-- the outer stroke width (do not add +stroke to negative axes or left/up
+	-- shadows collapse under the stroke).
+	local OuterStroke = math.max(strokePixels, 0)
+	local OffsetX = Offset.X + math.sign(Offset.X) * OuterStroke
+	local OffsetY = Offset.Y + math.sign(Offset.Y) * OuterStroke
+
+	Existing.Mode = Enum.ApplyShadowMode.Shape
+	Existing.BlurRadius = UDim.new(Radius / MinAxis, 0)
+	Existing.Offset = UDim2.fromScale(OffsetX / SizeX, OffsetY / SizeY)
+	Existing.Spread = UDim2.fromScale(Spread / SizeX, Spread / SizeY)
+	Existing.Color = SafeShadow.Color or Color3.new(0, 0, 0)
+	Existing.Transparency = tonumber(SafeShadow.Transparency) or 0.5
+	Existing.ShowBehindParent = false
+	Existing.Enabled = true
+end
+
 function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[string] : any})
 	if not selectedInstance then
 		return
@@ -154,9 +254,17 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 	)
 
 	local Stroke = Utility.ToNumber(data.Stroke, selectedInstance:GetAttribute("FigmaStrokeThickness") or 0)
+	local UseUIShadow = ShouldUseUIShadow(selectedInstance, data)
 	local ShadowExpansion, ShadowOffset = GetShadowExpansionAndOffset(data.Shadow)
-	local CorrectedSize = Size + Vector2.new(Stroke * 2, Stroke * 2) + ShadowExpansion * 2 + ShadowOffset
-	local CorrectedPosition = Position - Vector2.new(Stroke, Stroke) - ShadowExpansion + ShadowOffset / 2
+
+	-- UIShadow is visual-only, so do not inflate layout for native shadows.
+	if UseUIShadow then
+		ShadowExpansion = Vector2.new(0, 0)
+	end
+
+	local LayoutShadowOffset = if UseUIShadow then Vector2.new(0, 0) else ShadowOffset
+	local CorrectedSize = Size + Vector2.new(Stroke * 2, Stroke * 2) + ShadowExpansion * 2 + LayoutShadowOffset
+	local CorrectedPosition = Position - Vector2.new(Stroke, Stroke) - ShadowExpansion + LayoutShadowOffset / 2
 
 	Seam.New(selectedInstance, {
 		[Seam.Attribute("FigmaSize")] = Size,
@@ -164,6 +272,7 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 		[Seam.Attribute("FigmaShadowOffset")] = ShadowOffset,
 		[Seam.Attribute("FigmaShadowRadius")] = data.Shadow and data.Shadow.Radius or 0,
 		[Seam.Attribute("FigmaShadowSpread")] = data.Shadow and data.Shadow.Spread or 0,
+		[Seam.Attribute("FigmaShadowTransparency")] = data.Shadow and data.Shadow.Transparency or 0.5,
 	})
 
 	local UsesLegacyXYPosition = data.PositionSource ~= "relativeTransform"
@@ -205,8 +314,15 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 	local ScaledSize = UDim2.fromScale(GeometrySize.X / ParentContextSize.X, GeometrySize.Y / ParentContextSize.Y)
 	local ScaledPosition = Utility.ConvertToContextualScale(selectedInstance, FinalPositionWithAnchor)
 
+	-- Drop shadows paint outside the rect; clipping the host hides the offset.
+	local ClipsDescendants = data.Settings and data.Settings.ClipDescendants ~= nil and data.Settings.ClipDescendants or selectedInstance.ClipsDescendants
+
+	if UseUIShadow then
+		ClipsDescendants = false
+	end
+
 	Seam.New(selectedInstance, {
-		ClipsDescendants = data.Settings and data.Settings.ClipDescendants ~= nil and data.Settings.ClipDescendants or selectedInstance.ClipsDescendants,
+		ClipsDescendants = ClipsDescendants,
 		LayoutOrder = Utility.ToNumber(data.LayoutOrder, selectedInstance.LayoutOrder),
 		Size = ScaledSize,
 		Position = ScaledPosition,
@@ -224,6 +340,7 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 	end
 
 	Utility.ApplyImage(selectedInstance, data.Image)
+	SyncUIShadow(selectedInstance, data.Shadow, Size, Stroke, UseUIShadow)
 
 	Seam.New(selectedInstance, {
 		[Seam.Attribute("FigmaStrokeThickness")] = Stroke,

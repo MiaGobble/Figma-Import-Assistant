@@ -175,6 +175,7 @@ local function ApplyImportEnhancements(object : Instance, child : {[string] : an
 
 			ExistingStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 			ExistingStroke.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+			ExistingStroke.BorderStrokePosition = Enum.BorderStrokePosition.Outer
 			ExistingStroke.Thickness = ToScaledStrokeThickness(
 				tonumber(child.Stroke) or 1,
 				tonumber(child.Size and child.Size.X) or 0,
@@ -279,10 +280,18 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 	local ClipImportedFrames = Gui:GetAttribute("FigmaSetting_ClipImportedFrames") ~= false
 	local RoundedFramesAsCanvasGroups = Gui:GetAttribute("FigmaSetting_RoundedFramesAsCanvasGroups") == true
 	local RespectCornerRadius = Gui:GetAttribute("FigmaSetting_RespectAutoImportCornerRadius") ~= false
+	local UseUIShadows = Gui:GetAttribute("FigmaSetting_UseUIShadows") ~= false
 
-	for _, child in data.Root do
+	local Root = data and data.Root
+
+	if type(Root) ~= "table" then
+		return
+	end
+
+	for _, child in Root do
 		child.Settings = child.Settings or {}
 		child.Settings.IsAspectRatioConstrained = Gui:GetAttribute("FigmaSetting_IsAspectRatioConstrained") ~= false
+		child.Settings.UseUIShadows = UseUIShadows
 
 		if Gui:GetAttribute("FigmaSetting_DefaultMiddleAnchor") == true then
 			child.AnchorPoint = {
@@ -328,6 +337,7 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 
 		local CornerRadiusPixels = tonumber(child.CornerRadius) or 0
 		local IsPlainFrame = Object.ClassName == "Frame"
+		local HasUIShadow = UseUIShadows and not Pure.IsImageClass(Object) and Pure.HasMeaningfulShadow(child.Shadow)
 
 		if RoundedFramesAsCanvasGroups and RespectCornerRadius and IsPlainFrame and CornerRadiusPixels > 0 then
 			Object:Destroy()
@@ -338,6 +348,12 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 
 		if ClipImportedFrames and (Object:IsA("Frame") or Object:IsA("ScrollingFrame") or Object:IsA("CanvasGroup")) then
 			ShouldClip = true
+		end
+
+		-- UIShadow draws outside the host rect; ClipsDescendants would hide offsets.
+		-- (CanvasGroup still masks children; UIShadow on the group itself still renders.)
+		if HasUIShadow then
+			ShouldClip = false
 		end
 
 		child.Settings.ClipDescendants = ShouldClip
@@ -370,7 +386,7 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 		ApplyImportedTextProperties(Object, child, Gui)
 		ApplyImportEnhancements(Object, child, Gui)
 
-		if not Actions.BreakAfter and child.Children then
+		if not Actions.BreakAfter and child.Children and child.Children.Root then
 			CreateRecursive(Object, child.Children)
 		end
 	end

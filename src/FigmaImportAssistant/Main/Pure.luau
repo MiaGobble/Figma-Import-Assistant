@@ -112,4 +112,35 @@ function Pure.ToScaledStrokeThickness(strokePixels : number, sizeX : number, siz
 	return StrokePixels / ElementMinAxis
 end
 
+function Pure.HasMeaningfulShadow(shadow : {[string] : any}?) : boolean
+	if type(shadow) ~= "table" then
+		return false
+	end
+
+	local Radius = tonumber(shadow.Radius) or 0
+	local Spread = tonumber(shadow.Spread) or 0
+
+	if Radius > 0 or Spread > 0 then
+		return true
+	end
+
+	local Offset = shadow.Offset
+	local OffsetX = 0
+	local OffsetY = 0
+
+	if typeof(Offset) == "Vector2" then
+		OffsetX = Offset.X
+		OffsetY = Offset.Y
+	elseif type(Offset) == "table" then
+		OffsetX = tonumber(Offset.X or Offset.x) or 0
+		OffsetY = tonumber(Offset.Y or Offset.y) or 0
+	end
+
+	return (OffsetX * OffsetX + OffsetY * OffsetY) > 0
+end
+
+function Pure.IsImageClass(instance : Instance) : boolean
+	return instance:IsA("ImageLabel") or instance:IsA("ImageButton")
+end
+
 return Pure

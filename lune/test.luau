@@ -82,6 +82,22 @@ Expect(
 Expect(Pure.ToScaledStrokeThickness(5, 0, 0, 888.5) == 5 / 888.5, "ToScaledStrokeThickness falls back to viewport min axis")
 Expect(Pure.ToScaledStrokeThickness(0, 100, 100) == 0, "ToScaledStrokeThickness is zero for no stroke")
 
+Expect(Pure.HasMeaningfulShadow({
+	Offset = {X = 0, Y = 0},
+	Radius = 0,
+	Spread = 0,
+}) == false, "HasMeaningfulShadow rejects empty shadows")
+Expect(Pure.HasMeaningfulShadow({
+	Offset = {X = 2, Y = 4},
+	Radius = 0,
+	Spread = 0,
+}) == true, "HasMeaningfulShadow accepts offset-only shadows")
+Expect(Pure.HasMeaningfulShadow({
+	Offset = {X = 0, Y = 0},
+	Radius = 8,
+	Spread = 0,
+}) == true, "HasMeaningfulShadow accepts blur-only shadows")
+
 if Failed > 0 then
 	print(`\n{Failed} test(s) failed`)
 	process.exit(1)

@@ -44,47 +44,69 @@ local function GetStrokeColor(child : {[string] : any}) : Color3
 end
 
 local function CompileShadowData(child : {[string] : any}) : {[string] : any}
-	local ShadowData = {}
+	local Chosen = nil
+	local ChosenScore = -1
 
 	if child.effects then
 		for _, effect in child.effects do
-			if effect.type == "DROP_SHADOW" then
-				if effect.visible == false then
-					continue
-				end
-
-				table.insert(ShadowData, {
-					Offset = Vector2.new(effect.offset.x, effect.offset.y),
-					Radius = effect.radius,
-					Spread = effect.spread,
-				})
+			if effect.type ~= "DROP_SHADOW" then
+				continue
 			end
+
+			if effect.visible == false then
+				continue
+			end
+
+			local Offset = Vector2.new(
+				if effect.offset then effect.offset.x else 0,
+				if effect.offset then effect.offset.y else 0
+			)
+			local Radius = tonumber(effect.radius) or 0
+			local Spread = tonumber(effect.spread) or 0
+			local Score = Offset.Magnitude + Radius + Spread
+
+			if Score <= ChosenScore then
+				continue
+			end
+
+			local Color = Color3.new(0, 0, 0)
+			local Transparency = 0.5
+
+			if effect.color then
+				Color = Color3.new(effect.color.r or 0, effect.color.g or 0, effect.color.b or 0)
+				local Alpha = effect.color.a
+
+				if type(Alpha) == "number" then
+					Transparency = 1 - Alpha
+				end
+			end
+
+			if type(effect.opacity) == "number" then
+				Transparency = 1 - effect.opacity
+			end
+
+			Chosen = {
+				Offset = Offset,
+				Radius = Radius,
+				Spread = Spread,
+				Color = Color,
+				Transparency = Transparency,
+			}
+			ChosenScore = Score
 		end
 	end
 
-	local MaxOffset = Vector2.new(0, 0)
-	local MaxRadius = 0
-	local MaxSpread = 0
-
-	for _, shadow in ShadowData do
-		if shadow.Offset.Magnitude > MaxOffset.Magnitude then
-			MaxOffset = shadow.Offset
-		end
-
-		if shadow.Radius > MaxRadius then
-			MaxRadius = shadow.Radius
-		end
-
-		if shadow.Spread > MaxSpread then
-			MaxSpread = shadow.Spread
-		end
+	if not Chosen then
+		return {
+			Offset = Vector2.new(0, 0),
+			Radius = 0,
+			Spread = 0,
+			Color = Color3.new(0, 0, 0),
+			Transparency = 0.5,
+		}
 	end
 
-	return {
-		Offset = MaxOffset,
-		Radius = MaxRadius,
-		Spread = MaxSpread,
-	}
+	return Chosen
 end
 
 local function ReadRelativeTransform(child : {[string] : any}) : {{number}}?
@@ -274,7 +296,9 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 		if child.children then
 			Interpretation.Children = ReadRecursive(child.children)
 		else
-			Interpretation.Children = {}
+			Interpretation.Children = {
+				Root = {},
+			}
 		end
 
 		table.insert(ChildTable.Root, Interpretation)
