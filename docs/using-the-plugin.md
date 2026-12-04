@@ -1,64 +1,82 @@
----
-sidebar_position: 2
----
-
 # Using the Plugin
-To begin, if you haven’t already, create a `ScreenGui` instance under `StarterGui`. Open the Roblox plugin and select it. 
 
-In Figma, your imported UI **must** be in a parent frame. For example, if you’re exporting a settings window, place that settings window in a 1920x1080 frame to simulate a 16:9 viewport. If your parent frame is already 1920x1080, then don’t worry about changing any values! It is defaulted to this for `ScreenGui`.
+Create a `ScreenGui` under `StarterGui`, open the Roblox plugin, and select that `ScreenGui` (or any `GuiObject` under it). Properties, settings, and auto import all work on a `ScreenGui` or a child `GuiObject`. Auto import settings always live on the owning `ScreenGui`.
 
-:::danger
-Your imports **will break** if they are not in a parent frame. Please use 1920x1080 parent frames for the easiest workflow!
+In Figma, put the UI you care about inside a parent frame that matches your target viewport. A 1920x1080 frame is the usual 16:9 setup, and it matches the plugin’s default parent size when no Figma size is stored yet.
+
+::: warning
+Exports that are not wrapped in a clear parent frame are harder to scale and position. Prefer a 1920x1080 (or other fixed) parent frame for the smoothest workflow.
 :::
 
-# Figma Properties
-![](../static/figma-properties.png)
+## Figma Properties
 
-These are Figma-like properties you can set for UI elements. With an element selected, you can change the following like it's in Figma:
-* X Position
-* Y Position
-* Width
-* Height
-* Stroke Thickness
-* Shadow X Offset
-* Shadow Y Offset
-* Shadow Spread
-* Shadow Radius
+![](/figma-properties.png)
 
-There are also additional fields for Roblox-related properties, such as:
-* Image Id
-* Anchor Point X
-* Anchor Point Y
-* Name
-* Rotation
+These are Figma-like properties you can set for UI elements. With an element selected, you can change:
 
-To apply these, click *Apply* at the bottom of the plugin.
+- X Position
+- Y Position
+- Width
+- Height
+- Stroke Thickness
+- Shadow X Offset
+- Shadow Y Offset
+- Shadow Spread
+- Shadow Radius
 
-# Settings
-![](../static/settings.png)
+There are also Roblox-related fields:
 
-You have two settings that you can change per-instance:
-* *Aspect Ratio Constraint*: When enabled, the instance will maintain a correct aspect ratio based on Figma size properties
-* *Clip Descendants*: When enabled, the instance will clip descendants
+- Image Id
+- Anchor Point X
+- Anchor Point Y
+- Name
+- Rotation
 
-To apply these, select an instance, select your settings, and click *Apply* at the bottom of the plugin.
+Click **Apply Changes** at the bottom of the plugin to write them.
 
-# Instance Building
-![](../static/instance-building.png)
+## Settings
 
-These are easy-to-access buttons to quickly build instances. By clicking the buttons, you can create gui objects instantly.
+![](/settings.png)
 
-# Convert Selected
-![](../static/convert-selected.png)
+Per-instance toggles:
 
-These are quick conversion tools to convert the selected instance into another of a said type. For example, to convert an `ImageLabel` into an `ImageButton`, select the label and click *To ImageButton*.
+- **Aspect Ratio Constraint**: Keep the Figma aspect ratio on the instance
+- **Clip Descendants**: Clip children to the instance bounds
+- **UI Shadows**: Prefer native `UIShadow` for drop shadows (same toggle used by Auto Import)
 
-# Image Mapping
-![](../static/image-mapping.png)
+Select an instance, set the toggles, then click **Apply Changes**.
 
-This is a tool that allows you to bulk-apply images to your imported UI. Read the [Image Mapping](./image-mapping.md) page for more information on this.
+## Instance Building
 
-# Auto Import
-![](../static/auto-import.png)
+![](/instance-building.png)
 
-This is a tool that allows you to automatically import UI from Figma. Read the [Auto Importing](./auto-importing.md) page for more information on this.
+Quick-create buttons for:
+
+- ImageLabel, ImageButton
+- TextLabel, TextButton, TextBox
+- Frame, ScrollingFrame
+- UICorner, UIStroke
+
+## Convert Selected
+
+![](/convert-selected.png)
+
+Convert the selection to another class while keeping what can be copied across:
+
+- To ImageLabel / ImageButton
+- To Frame / ScrollingFrame
+- To TextLabel / TextButton / TextBox
+
+Example: select an `ImageLabel`, click **To ImageButton**.
+
+## Image Mapping
+
+![](/image-mapping.png)
+
+Bulk-apply image IDs after import. See [Image Mapping](./image-mapping.md).
+
+## Auto Import
+
+![](/auto-import.png)
+
+Paste Figma export JSON and generate the tree. See [Auto Importing](./auto-importing.md) for settings, tags, shadows, gradients, and the full workflow.

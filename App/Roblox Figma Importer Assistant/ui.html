@@ -117,12 +117,7 @@
 <main class="stack">
   <section class="panel">
     <h1 class="title">Figma Import Assistant Export</h1>
-    <p class="muted">Select one or more root nodes and export JSON for the Roblox plugin.</p>
-
-    <div class="row">
-      <label><input type="radio" name="mode" value="classic"> Classic</label>
-      <label><input type="radio" name="mode" value="opportunistic" checked> Opportunistic</label>
-    </div>
+    <p class="muted">Select any frame or subtree (full UI or a child section) and export JSON for the Roblox plugin.</p>
 
     <div class="row">
       <button id="exportButton" class="btn primary">Export Selection</button>
@@ -169,11 +164,6 @@
     status.textContent = text;
   }
 
-  function getMode() {
-    const selected = document.querySelector("input[name='mode']:checked");
-    return selected ? selected.value : "classic";
-  }
-
   function tryCopyWithExecCommand(text) {
     output.focus();
     output.select();
@@ -192,7 +182,6 @@
       {
         pluginMessage: {
           type: "export",
-          mode: getMode(),
         },
       },
       "*"

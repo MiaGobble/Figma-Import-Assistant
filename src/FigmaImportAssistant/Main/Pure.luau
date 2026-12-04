@@ -1,0 +1,506 @@
+local Pure = {}
+
+-- Constants
+const TAG_ACTIONS = {
+	GROUP = "BreakAfter",
+	IGNORE = "Continue",
+	TEXT = "ClassTextLabel",
+	TYPE_IMAGE = "ClassImageLabel",
+	TYPE_BUTTON = "ClassImageButton",
+	TYPE_FRAME = "ClassFrame",
+	TYPE_SCROLLING_FRAME = "ClassScrollingFrame",
+}
+
+function Pure.ToNumber(value : unknown, fallback : number) : number
+	local Number = tonumber(value)
+
+	if Number == nil then
+		return fallback
+	end
+
+	return Number
+end
+
+function Pure.GetDictionaryLength(dictionary : {[any] : any}) : number
+	local Count = 0
+
+	for _ in dictionary do
+		Count += 1
+	end
+
+	return Count
+end
+
+function Pure.GetActionsFromName(name : string) : ({[string] : boolean}, string)
+	local RawTags = string.split(name, "@")
+	local BaseName = RawTags[1]
+	local Actions = {}
+
+	for index, tag in RawTags do
+		if index > 1 and TAG_ACTIONS[tag] then
+			Actions[TAG_ACTIONS[tag]] = true
+		end
+	end
+
+	return Actions, BaseName
+end
+
+-- Figma often leaves strokeWeight set even when strokes is empty. A stroke only
+-- counts if weight is positive and at least one stroke paint is visible.
+function Pure.HasVisibleStroke(node : {[string] : any}) : boolean
+	local StrokeWeight = tonumber(node.strokeWeight)
+
+	if StrokeWeight == nil or StrokeWeight <= 0 then
+		return false
+	end
+
+	local Strokes = node.strokes
+
+	if type(Strokes) ~= "table" then
+		return false
+	end
+
+	for _, stroke in Strokes do
+		if type(stroke) ~= "table" then
+			continue
+		end
+
+		if stroke.visible == false then
+			continue
+		end
+
+		local Opacity = stroke.opacity
+
+		if type(Opacity) == "number" and Opacity <= 0 then
+			continue
+		end
+
+		return true
+	end
+
+	return false
+end
+
+function Pure.GetStrokeWeight(node : {[string] : any}) : number
+	if not Pure.HasVisibleStroke(node) then
+		return 0
+	end
+
+	return tonumber(node.strokeWeight) or 0
+end
+
+-- UIStroke ScaledSize thickness is a fraction of the GuiObject's size. Match Figma
+-- pixels with strokePixels / min(width, height). For text, prefer TextSize when it is
+-- smaller than the label bounds so Contextual strokes track glyphs, not padded boxes.
+function Pure.ToScaledStrokeThickness(
+	strokePixels : number,
+	sizeX : number,
+	sizeY : number,
+	fallbackMinAxis : number?,
+	textSize : number?
+) : number
+	local StrokePixels = tonumber(strokePixels) or 0
+	local ElementMinAxis = math.min(tonumber(sizeX) or 0, tonumber(sizeY) or 0)
+	local TextSize = tonumber(textSize) or 0
+	local Axis = ElementMinAxis
+
+	if TextSize > 0 then
+		if Axis <= 0 then
+			Axis = TextSize
+		else
+			Axis = math.min(Axis, TextSize)
+		end
+	end
+
+	if Axis <= 0 then
+		local Fallback = tonumber(fallbackMinAxis) or 0
+
+		if Fallback <= 0 or StrokePixels <= 0 then
+			return 0
+		end
+
+		return StrokePixels / Fallback
+	end
+
+	if StrokePixels <= 0 then
+		return 0
+	end
+
+	return StrokePixels / Axis
+end
+
+function Pure.HasMeaningfulShadow(shadow : {[string] : any}?) : boolean
+	if type(shadow) ~= "table" then
+		return false
+	end
+
+	local Radius = tonumber(shadow.Radius) or 0
+	local Spread = tonumber(shadow.Spread) or 0
+
+	if Radius > 0 or Spread > 0 then
+		return true
+	end
+
+	local Offset = shadow.Offset
+	local OffsetX = 0
+	local OffsetY = 0
+
+	if typeof(Offset) == "Vector2" then
+		OffsetX = Offset.X
+		OffsetY = Offset.Y
+	elseif type(Offset) == "table" then
+		OffsetX = tonumber(Offset.X or Offset.x) or 0
+		OffsetY = tonumber(Offset.Y or Offset.y) or 0
+	end
+
+	return (OffsetX * OffsetX + OffsetY * OffsetY) > 0
+end
+
+function Pure.IsImageClass(instance : Instance) : boolean
+	return instance:IsA("ImageLabel") or instance:IsA("ImageButton")
+end
+
+-- Figma cornerRadius / cornerRadii → Roblox UICorner per-corner px values.
+function Pure.CompileCornerRadii(source : unknown, fallbackRadius : unknown) : {[string] : any}
+	local Fallback = tonumber(fallbackRadius) or 0
+	local TopLeft = Fallback
+	local TopRight = Fallback
+	local BottomRight = Fallback
+	local BottomLeft = Fallback
+
+	if type(source) == "table" then
+		local Radii = source :: {[string] : any}
+		TopLeft = tonumber(Radii.topLeft or Radii.TopLeft) or Fallback
+		TopRight = tonumber(Radii.topRight or Radii.TopRight) or Fallback
+		BottomRight = tonumber(Radii.bottomRight or Radii.BottomRight) or Fallback
+		BottomLeft = tonumber(Radii.bottomLeft or Radii.BottomLeft) or Fallback
+	elseif type(source) == "number" then
+		local Uniform = source
+		TopLeft = Uniform
+		TopRight = Uniform
+		BottomRight = Uniform
+		BottomLeft = Uniform
+	end
+
+	local Max = math.max(TopLeft, TopRight, BottomRight, BottomLeft)
+	local UniformCorners = TopLeft == TopRight and TopRight == BottomRight and BottomRight == BottomLeft
+
+	return {
+		TopLeft = TopLeft,
+		TopRight = TopRight,
+		BottomRight = BottomRight,
+		BottomLeft = BottomLeft,
+		Max = Max,
+		Uniform = UniformCorners,
+	}
+end
+
+function Pure.HasCornerRadius(corners : {[string] : any}?) : boolean
+	return type(corners) == "table" and (tonumber(corners.Max) or 0) > 0
+end
+
+-- True for a Figma export node (has type/name). False for envelope keys like meta.
+function Pure.IsImportNode(node : unknown) : boolean
+	if type(node) ~= "table" then
+		return false
+	end
+
+	return type((node :: any).type) == "string" or type((node :: any).name) == "string"
+end
+
+-- Pull the nodes array out of `{ meta, nodes }`, `{ Root }`, or a bare array.
+-- Never return the envelope itself (that created AUTOIMPORT stubs from meta/nodes).
+function Pure.ExtractImportNodes(data : unknown) : {any}
+	if type(data) ~= "table" then
+		return {}
+	end
+
+	local TableData = data :: {[any] : any}
+	local Candidates = {
+		TableData.nodes,
+		TableData.Nodes,
+		TableData.Root,
+	}
+
+	for _, candidate in Candidates do
+		if type(candidate) ~= "table" then
+			continue
+		end
+
+		-- Already-interpreted shape `{ Root = { ... } }`.
+		if type(candidate.Root) == "table" then
+			return Pure.ExtractImportNodes(candidate)
+		end
+
+		local Extracted = {}
+
+		for _, entry in candidate do
+			if Pure.IsImportNode(entry) then
+				table.insert(Extracted, entry)
+			end
+		end
+
+		if #Extracted > 0 then
+			return Extracted
+		end
+	end
+
+	-- Bare array of nodes.
+	if Pure.IsImportNode(TableData[1]) then
+		local Extracted = {}
+
+		for _, entry in TableData do
+			if Pure.IsImportNode(entry) then
+				table.insert(Extracted, entry)
+			end
+		end
+
+		return Extracted
+	end
+
+	return {}
+end
+
+-- Figma textAlignHorizontal → Roblox TextXAlignment name.
+-- JUSTIFIED has no Roblox equivalent; fall back to Left.
+function Pure.MapFigmaTextXAlignment(value : unknown) : string
+	local Normalized = string.upper(tostring(value or "LEFT"))
+
+	if Normalized == "CENTER" then
+		return "Center"
+	end
+
+	if Normalized == "RIGHT" then
+		return "Right"
+	end
+
+	return "Left"
+end
+
+-- Figma textAlignVertical → Roblox TextYAlignment name.
+function Pure.MapFigmaTextYAlignment(value : unknown) : string
+	local Normalized = string.upper(tostring(value or "TOP"))
+
+	if Normalized == "CENTER" then
+		return "Center"
+	end
+
+	if Normalized == "BOTTOM" then
+		return "Bottom"
+	end
+
+	return "Top"
+end
+
+-- Figma fontName.style (e.g. "Bold Italic") → Roblox FontWeight / FontStyle names.
+function Pure.MapFigmaFontFace(style : unknown) : (string, string)
+	local Normalized = string.lower(tostring(style or "Regular")):gsub("%s+", "")
+	local IsItalic = string.find(Normalized, "italic", 1, true) ~= nil
+	local Weight = "Regular"
+
+	if string.find(Normalized, "thin", 1, true) then
+		Weight = "Thin"
+	elseif string.find(Normalized, "extralight", 1, true) or string.find(Normalized, "ultralight", 1, true) then
+		Weight = "ExtraLight"
+	elseif string.find(Normalized, "light", 1, true) then
+		Weight = "Light"
+	elseif string.find(Normalized, "medium", 1, true) then
+		Weight = "Medium"
+	elseif string.find(Normalized, "semibold", 1, true) or string.find(Normalized, "demibold", 1, true) then
+		Weight = "SemiBold"
+	elseif string.find(Normalized, "extrabold", 1, true) or string.find(Normalized, "ultrabold", 1, true) then
+		Weight = "ExtraBold"
+	elseif string.find(Normalized, "black", 1, true) or string.find(Normalized, "heavy", 1, true) then
+		Weight = "Heavy"
+	elseif string.find(Normalized, "bold", 1, true) then
+		Weight = "Bold"
+	end
+
+	return Weight, if IsItalic then "Italic" else "Normal"
+end
+
+function Pure.MapFigmaGradientType(figmaType : unknown) : string
+	local TypeName = tostring(figmaType or "")
+
+	if TypeName == "GRADIENT_RADIAL" then
+		return "Radial"
+	end
+
+	if TypeName == "GRADIENT_ANGULAR" then
+		return "Conical"
+	end
+
+	if TypeName == "GRADIENT_DIAMOND" then
+		return "Elliptical"
+	end
+
+	return "Linear"
+end
+
+-- UIGradient Rotation is clockwise degrees from left→right.
+function Pure.GradientRotationFromTransform(transform : unknown) : number
+	if type(transform) ~= "table" then
+		return 0
+	end
+
+	local Row1 = (transform :: any)[1]
+
+	if type(Row1) ~= "table" then
+		return 0
+	end
+
+	local A = tonumber(Row1[1]) or 1
+	local B = tonumber(Row1[2]) or 0
+
+	return math.deg(math.atan2(B, A))
+end
+
+local MAX_GRADIENT_STOPS = 6
+
+local function EnsureEndpointKeypoints(keypoints : {{Time : number, [string] : any}})
+	if #keypoints == 0 then
+		return
+	end
+
+	table.sort(keypoints, function(left, right)
+		return left.Time < right.Time
+	end)
+
+	if keypoints[1].Time > 0 then
+		local First = table.clone(keypoints[1])
+		First.Time = 0
+		table.insert(keypoints, 1, First)
+	end
+
+	if keypoints[#keypoints].Time < 1 then
+		local Last = table.clone(keypoints[#keypoints])
+		Last.Time = 1
+		table.insert(keypoints, Last)
+	end
+
+	-- ColorSequence/NumberSequence need unique times; nudge exact dupes.
+	for index = #keypoints, 2, -1 do
+		if keypoints[index].Time == keypoints[index - 1].Time then
+			keypoints[index].Time = math.min(1, keypoints[index].Time + 0.0001 * index)
+		end
+	end
+
+	if #keypoints <= MAX_GRADIENT_STOPS then
+		return
+	end
+
+	local Compact = {keypoints[1]}
+	local InnerCount = MAX_GRADIENT_STOPS - 2
+
+	for index = 1, InnerCount do
+		local SourceIndex = 1 + math.floor(index * (#keypoints - 1) / (InnerCount + 1))
+		table.insert(Compact, keypoints[SourceIndex])
+	end
+
+	table.insert(Compact, keypoints[#keypoints])
+	table.clear(keypoints)
+
+	for _, point in Compact do
+		table.insert(keypoints, point)
+	end
+end
+
+-- Topmost visible SOLID or GRADIENT_* fill (Figma paints stack bottom→top).
+function Pure.GetPrimaryFill(fills : unknown) : {[string] : any}?
+	if type(fills) ~= "table" then
+		return nil
+	end
+
+	local Chosen = nil
+
+	for _, fill in fills :: {any} do
+		if type(fill) ~= "table" then
+			continue
+		end
+
+		if fill.visible == false then
+			continue
+		end
+
+		-- Keep opacity 0 fills: they mean fully transparent paint, not "no fill".
+		local FillType = tostring(fill.type or "")
+
+		if FillType == "SOLID" or string.sub(FillType, 1, 9) == "GRADIENT_" then
+			Chosen = fill
+		end
+	end
+
+	return Chosen
+end
+
+function Pure.CompileGradientFromFill(fill : {[string] : any}?) : {[string] : any}?
+	if type(fill) ~= "table" then
+		return nil
+	end
+
+	local FillType = tostring(fill.type or "")
+
+	if string.sub(FillType, 1, 9) ~= "GRADIENT_" then
+		return nil
+	end
+
+	local FillOpacity = tonumber(fill.opacity) or 1
+
+	if FillOpacity <= 0 then
+		return nil
+	end
+
+	local Stops = fill.gradientStops
+
+	if type(Stops) ~= "table" then
+		return nil
+	end
+	local Colors = {}
+	local Transparencies = {}
+
+	for _, stop in Stops do
+		if type(stop) ~= "table" then
+			continue
+		end
+
+		local Color = stop.color
+
+		if type(Color) ~= "table" then
+			continue
+		end
+
+		local Time = math.clamp(tonumber(stop.position) or 0, 0, 1)
+		local Alpha = math.clamp((tonumber(Color.a) or 1) * FillOpacity, 0, 1)
+
+		table.insert(Colors, {
+			Time = Time,
+			R = tonumber(Color.r) or 0,
+			G = tonumber(Color.g) or 0,
+			B = tonumber(Color.b) or 0,
+		})
+		table.insert(Transparencies, {
+			Time = Time,
+			Transparency = 1 - Alpha,
+		})
+	end
+
+	if #Colors < 2 then
+		return nil
+	end
+
+	EnsureEndpointKeypoints(Colors)
+	EnsureEndpointKeypoints(Transparencies)
+
+	return {
+		Type = Pure.MapFigmaGradientType(FillType),
+		Rotation = Pure.GradientRotationFromTransform(fill.gradientTransform),
+		Colors = Colors,
+		Transparencies = Transparencies,
+	}
+end
+
+function Pure.HasGradient(gradient : {[string] : any}?) : boolean
+	return type(gradient) == "table" and type(gradient.Colors) == "table" and #gradient.Colors >= 2
+end
+
+return Pure

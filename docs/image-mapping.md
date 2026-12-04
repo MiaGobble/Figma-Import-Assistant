@@ -1,12 +1,11 @@
----
-sidebar_position: 4
----
-
 # Image Mapping
-Image mapping is used to bulk edit images in your elements.
 
-To open the mapping tool, click *Open Image Mapping Widget* inside of the *Image Mapping* section. You should see something like this:
+Image mapping bulk-edits image IDs on imported UI after you have uploaded assets to Roblox.
 
-![](../static/image-mapping-widget.gif)
+Select a `ScreenGui` (or any descendant under one), then click **Open Image Mapping Widget** in the Image Mapping section. You should see something like this:
 
-The tool is super simple! Just apply all image IDs to their respective instances, and when finished, click "apply all images".
+![](/image-mapping-widget.gif)
+
+The tree only lists branches that contain an `ImageLabel` or `ImageButton`. Rows without an ID are highlighted so missing images are easy to spot. Indent follows hierarchy depth.
+
+Enter each `rbxassetid` (with or without the `rbxassetid://` prefix), then click **Apply All Images**. The widget refreshes when your selection changes and again after apply.

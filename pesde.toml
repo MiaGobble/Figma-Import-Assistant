@@ -1,0 +1,23 @@
+name = "miagobble/figma_import_assistant"
+version = "0.1.0"
+description = "Roblox Studio plugin that helps import Figma designs"
+authors = ["Mia Gobble"]
+license = "MIT"
+private = true
+
+[target]
+environment = "roblox"
+
+[indices]
+default = "https://github.com/pesde-pkg/index"
+
+[wally_indices]
+default = "https://github.com/UpliftGames/wally-index"
+
+[engines]
+pesde = "^0.7.0"
+
+[dependencies]
+# Neither package is published to the pesde index at the versions this plugin uses.
+Jian = { wally = "miagobble/jian", version = "=0.1.1" }
+Seam = { wally = "miagobble/seam", version = "=0.5.6" }

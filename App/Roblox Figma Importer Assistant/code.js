@@ -114,6 +114,40 @@ function autoLayoutPropsForNode(node) {
     };
 }
 
+function cornerRadiiForNode(node) {
+    const fallback = safeNumber(node.cornerRadius, 0);
+
+    if (
+        "topLeftRadius" in node ||
+        "topRightRadius" in node ||
+        "bottomRightRadius" in node ||
+        "bottomLeftRadius" in node
+    ) {
+        return {
+            topLeft: safeNumber(node.topLeftRadius, fallback),
+            topRight: safeNumber(node.topRightRadius, fallback),
+            bottomRight: safeNumber(node.bottomRightRadius, fallback),
+            bottomLeft: safeNumber(node.bottomLeftRadius, fallback),
+        };
+    }
+
+    if (Array.isArray(node.rectangleCornerRadii) && node.rectangleCornerRadii.length >= 4) {
+        return {
+            topLeft: safeNumber(node.rectangleCornerRadii[0], fallback),
+            topRight: safeNumber(node.rectangleCornerRadii[1], fallback),
+            bottomRight: safeNumber(node.rectangleCornerRadii[2], fallback),
+            bottomLeft: safeNumber(node.rectangleCornerRadii[3], fallback),
+        };
+    }
+
+    return {
+        topLeft: fallback,
+        topRight: fallback,
+        bottomRight: fallback,
+        bottomLeft: fallback,
+    };
+}
+
 function relativeTransformForNode(node) {
     if (!("relativeTransform" in node)) {
         return null;
@@ -142,7 +176,7 @@ function relativeTransformForNode(node) {
     ];
 }
 
-async function readNode(node, mode) {
+async function readNode(node) {
     if (!("opacity" in node || "fills" in node || "children" in node)) {
         return null;
     }
@@ -154,7 +188,6 @@ async function readNode(node, mode) {
     const exportData = {
         id: node.id,
         type: node.type,
-        mode,
         name: node.name,
         visible: node.visible,
         width: safeNumber(node.width, 0),
@@ -170,14 +203,24 @@ async function readNode(node, mode) {
         strokes: "strokes" in node ? node.strokes : [],
         effects: "effects" in node ? node.effects : [],
         cornerRadius: safeNumber(node.cornerRadius, 0),
+        cornerRadii: cornerRadiiForNode(node),
         text: textPropsForNode(node),
         autoLayout: autoLayoutPropsForNode(node),
         children: [],
     };
 
+    // When corners differ, Figma reports cornerRadius as mixed (not a number).
+    // Prefer the max of the per-corner values so consumers still see a radius.
+    exportData.cornerRadius = Math.max(
+        exportData.cornerRadii.topLeft,
+        exportData.cornerRadii.topRight,
+        exportData.cornerRadii.bottomRight,
+        exportData.cornerRadii.bottomLeft
+    );
+
     if ("children" in node) {
         for (const child of node.children) {
-            const childExportData = await readNode(child, mode);
+            const childExportData = await readNode(child);
             if (childExportData) {
                 exportData.children.push(childExportData);
             }
@@ -187,16 +230,16 @@ async function readNode(node, mode) {
     return exportData;
 }
 
-async function exportSelection(mode) {
+async function exportSelection() {
     const selectedRoots = figma.currentPage.selection;
 
     if (selectedRoots.length === 0) {
-        throw new Error("Select at least one root node before exporting.");
+        throw new Error("Select at least one node (full UI or a child subtree) before exporting.");
     }
 
     const nodes = [];
     for (const root of selectedRoots) {
-        const exported = await readNode(root, mode);
+        const exported = await readNode(root);
         if (exported) {
             nodes.push(exported);
         }
@@ -204,7 +247,6 @@ async function exportSelection(mode) {
 
     return {
         meta: {
-            mode,
             plugin: "roblox-figma-importer-assistant",
             schemaVersion: 2,
         },
@@ -255,8 +297,7 @@ figma.ui.onmessage = async (message) => {
         }
 
         if (message.type === "export") {
-            const mode = message.mode === "opportunistic" ? "opportunistic" : "classic";
-            const payload = await exportSelection(mode);
+            const payload = await exportSelection();
             const payloadString = JSON.stringify(payload, null, 2);
 
             figma.ui.postMessage({

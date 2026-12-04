@@ -1,0 +1,522 @@
+local Creator = {}
+
+-- Constants
+const SIZE_DERIVATIVE_REF = Vector2.new(1920, 1080)
+const FONT_FAMILY_MAP = {
+	fredokaone = "FredokaOne",
+	gotham = "Gotham",
+	arial = "Arial",
+	sourcesans = "SourceSansPro",
+	sourcesanspro = "SourceSansPro",
+	buildersans = "BuilderSans",
+	inter = "BuilderSans",
+	roboto = "Roboto",
+	robotomono = "RobotoMono",
+	nunito = "Nunito",
+	oswald = "Oswald",
+	ubuntu = "Ubuntu",
+	bangers = "Bangers",
+	cartoon = "Cartoon",
+	code = "Code",
+	fantasy = "Fantasy",
+	highway = "Highway",
+	legacy = "Legacy",
+	scifi = "SciFi",
+	kalam = "Kalam",
+	josefinsans = "JosefinSans",
+	indiflower = "IndieFlower",
+	titilliumweb = "TitilliumWeb",
+}
+
+-- Imports
+local Applicator = require(script.Parent.Applicator)
+local AppImportInterpreter = require(script.Parent.AppImportInterpreter)
+local Pure = require(script.Parent.Parent.Pure)
+
+local function InterpretActions(name : string) : ({[string] : boolean}, string)
+	return AppImportInterpreter.GetActionsFromName(name)
+end
+
+local function Clamp(value : number, minimum : number, maximum : number) : number
+	return math.max(minimum, math.min(maximum, value))
+end
+
+local function ToScaleFromPixels(pixels : number, axisSize : number) : number
+	local SafeAxis = tonumber(axisSize) or 0
+
+	if SafeAxis <= 0 then
+		return 0
+	end
+
+	return Clamp((tonumber(pixels) or 0) / SafeAxis, 0, 1)
+end
+
+local function ToScaledStrokeThickness(
+	strokePixels : number,
+	sizeX : number,
+	sizeY : number,
+	gui : ScreenGui,
+	textSize : number?
+) : number
+	local ViewportSize = gui:GetAttribute("FigmaSize") or SIZE_DERIVATIVE_REF
+	local ViewportMinAxis = math.min(ViewportSize.X, ViewportSize.Y)
+
+	return Pure.ToScaledStrokeThickness(strokePixels, sizeX, sizeY, ViewportMinAxis, textSize)
+end
+
+local function ResolveFontFamilyName(family : unknown) : string
+	local FamilyName = tostring(family or "")
+	local NormalizedFamilyName = string.lower(FamilyName):gsub("[^%w]", "")
+
+	if FONT_FAMILY_MAP[NormalizedFamilyName] then
+		return FONT_FAMILY_MAP[NormalizedFamilyName]
+	end
+
+	-- Figma often exports "Source Sans" / "Source Sans 3"; Roblox uses SourceSansPro.
+	if string.sub(NormalizedFamilyName, 1, 10) == "sourcesans" then
+		return "SourceSansPro"
+	end
+
+	return FamilyName:gsub("%s+", "")
+end
+
+local function ResolveFontFromFigma(family : unknown, style : unknown) : Font?
+	local MappedFamily = ResolveFontFamilyName(family)
+	local WeightName, StyleName = Pure.MapFigmaFontFace(style)
+	local Weight = Enum.FontWeight[WeightName]
+	local FontStyle = Enum.FontStyle[StyleName]
+
+	local Success, FontFace = pcall(Font.fromName, MappedFamily, Weight, FontStyle)
+
+	if Success and FontFace then
+		return FontFace
+	end
+
+	-- Retry family alone in case this face is missing, then keep weight/style on fallback.
+	local BuilderSansSuccess, BuilderSans = pcall(Font.fromName, "BuilderSans", Weight, FontStyle)
+
+	if BuilderSansSuccess and BuilderSans then
+		return BuilderSans
+	end
+
+	return nil
+end
+
+local function ApplyImportedTextProperties(object : Instance, child : {[string] : any}, gui : ScreenGui)
+	local RespectText = gui:GetAttribute("FigmaSetting_ImportTextAsText") ~= false
+	local ScaleText = gui:GetAttribute("FigmaSetting_ScaleText") ~= false
+
+	if not RespectText then
+		return
+	end
+
+	if not (object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")) then
+		return
+	end
+
+	object.Text = child.Text or object.Text
+	local BaseTextSize = tonumber(child.TextSize) or object.TextSize
+	object.TextSize = BaseTextSize
+	object.TextColor3 = child.TextColor or object.TextColor3
+	object.TextXAlignment = Enum.TextXAlignment[Pure.MapFigmaTextXAlignment(child.TextAlignHorizontal)]
+	object.TextYAlignment = Enum.TextYAlignment[Pure.MapFigmaTextYAlignment(child.TextAlignVertical)]
+
+	local ResolvedFont = ResolveFontFromFigma(child.TextFontFamily, child.TextFontStyle)
+
+	if ResolvedFont then
+		object.FontFace = ResolvedFont
+	end
+
+	local ExistingPadding = object:FindFirstChild("FigmaTextPadding")
+
+	if ScaleText then
+		object.TextScaled = true
+
+		if not ExistingPadding then
+			ExistingPadding = Instance.new("UIPadding")
+			ExistingPadding.Name = "FigmaTextPadding"
+			ExistingPadding.Parent = object
+		end
+
+		local ElementHeight = tonumber(child.Size and child.Size.Y) or 0
+		local TargetTextHeight = tonumber(child.TextSize) or 0
+
+		-- Keep text visually close to the exported size without over-shrinking TextScaled labels.
+		local VerticalPaddingScale = 0
+
+		if ElementHeight > 0 and TargetTextHeight > 0 then
+			local UnusedSpaceRatio = Clamp(1 - (TargetTextHeight / ElementHeight), 0, 1)
+			VerticalPaddingScale = Clamp(UnusedSpaceRatio * 0.1, 0, 0.04)
+		end
+
+		local Padding = UDim.new(VerticalPaddingScale, 0)
+		ExistingPadding.PaddingTop = Padding
+		ExistingPadding.PaddingBottom = Padding
+		ExistingPadding.PaddingLeft = UDim.new(0, 0)
+		ExistingPadding.PaddingRight = UDim.new(0, 0)
+	else
+		object.TextScaled = false
+
+		if ExistingPadding and ExistingPadding:IsA("UIPadding") then
+			ExistingPadding:Destroy()
+		end
+	end
+end
+
+local FIGMA_UI_GRADIENT_NAME = "FigmaUIGradient"
+
+local function MapGradientType(typeName : unknown) : Enum.GradientType
+	local Name = tostring(typeName or "Linear")
+
+	if Name == "Radial" then
+		return Enum.GradientType.Radial
+	end
+
+	if Name == "Conical" then
+		return Enum.GradientType.Conical
+	end
+
+	if Name == "Elliptical" then
+		return Enum.GradientType.Elliptical
+	end
+
+	return Enum.GradientType.Linear
+end
+
+local function CanHostUIGradient(object : Instance) : boolean
+	-- Image classes keep their own paint; ScrollingFrame/TextBox do not support UIGradient.
+	if object:IsA("ImageLabel") or object:IsA("ImageButton") then
+		return false
+	end
+
+	if object:IsA("ScrollingFrame") or object:IsA("TextBox") then
+		return false
+	end
+
+	return object:IsA("Frame")
+		or object:IsA("CanvasGroup")
+		or object:IsA("TextLabel")
+		or object:IsA("TextButton")
+		or object:IsA("ViewportFrame")
+end
+
+local function SyncUIGradient(object : Instance, gradient : {[string] : any}?, useUIGradients : boolean)
+	local Existing = object:FindFirstChild(FIGMA_UI_GRADIENT_NAME)
+
+	if not Existing or not Existing:IsA("UIGradient") then
+		Existing = object:FindFirstChildOfClass("UIGradient")
+	end
+
+	local ShouldApply = useUIGradients and CanHostUIGradient(object) and Pure.HasGradient(gradient)
+
+	if not ShouldApply then
+		if Existing then
+			Existing:Destroy()
+		end
+
+		return
+	end
+
+	if not Existing then
+		Existing = Instance.new("UIGradient")
+		Existing.Name = FIGMA_UI_GRADIENT_NAME
+		Existing.Parent = object
+	end
+
+	local ColorKeypoints = {}
+	local TransparencyKeypoints = {}
+
+	for _, stop in gradient.Colors do
+		table.insert(ColorKeypoints, ColorSequenceKeypoint.new(
+			math.clamp(tonumber(stop.Time) or 0, 0, 1),
+			Color3.new(tonumber(stop.R) or 0, tonumber(stop.G) or 0, tonumber(stop.B) or 0)
+		))
+	end
+
+	for _, stop in gradient.Transparencies do
+		table.insert(TransparencyKeypoints, NumberSequenceKeypoint.new(
+			math.clamp(tonumber(stop.Time) or 0, 0, 1),
+			math.clamp(tonumber(stop.Transparency) or 0, 0, 1)
+		))
+	end
+
+	Existing.Type = MapGradientType(gradient.Type)
+	Existing.Rotation = tonumber(gradient.Rotation) or 0
+	Existing.Offset = Vector2.new(0, 0)
+	Existing.Color = ColorSequence.new(ColorKeypoints)
+	Existing.Transparency = NumberSequence.new(TransparencyKeypoints)
+	Existing.Enabled = true
+end
+
+local function ApplyImportEnhancements(object : Instance, child : {[string] : any}, gui : ScreenGui)
+	local RespectProperties = gui:GetAttribute("FigmaSetting_ApplyBackgroundColor") ~= false
+	local RespectStroke = gui:GetAttribute("FigmaSetting_ImportStrokesAsUIStroke") ~= false
+	local RespectAutoLayout = gui:GetAttribute("FigmaSetting_ApplyAutoLayout") ~= false
+	local UseUIGradients = gui:GetAttribute("FigmaSetting_UseUIGradients") ~= false
+
+	if object:IsA("TextLabel") then
+		object.BackgroundTransparency = 1
+	end
+
+	if (object:IsA("Frame") or object:IsA("CanvasGroup")) and RespectProperties then
+		object.BackgroundTransparency = 1 - (child.Opacity or 1)
+		object.BorderSizePixel = 0
+		object.BackgroundColor3 = child.Color or Color3.fromRGB(255, 255, 255)
+	end
+
+	SyncUIGradient(object, child.Gradient, UseUIGradients)
+
+	if object:IsA("GuiObject") then
+		local ExistingStroke = object:FindFirstChildOfClass("UIStroke")
+		local IsImageClass = object:IsA("ImageLabel") or object:IsA("ImageButton")
+
+		if IsImageClass then
+			if ExistingStroke then
+				ExistingStroke:Destroy()
+			end
+		elseif child.HasStroke and RespectStroke then
+			if not ExistingStroke then
+				ExistingStroke = Instance.new("UIStroke")
+				ExistingStroke.Parent = object
+			end
+
+			local IsTextClass = object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")
+			local StrokeTextSize = if IsTextClass then tonumber(child.TextSize) else nil
+
+			ExistingStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+			ExistingStroke.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+			ExistingStroke.BorderStrokePosition = Enum.BorderStrokePosition.Outer
+			ExistingStroke.Thickness = ToScaledStrokeThickness(
+				tonumber(child.Stroke) or 1,
+				tonumber(child.Size and child.Size.X) or 0,
+				tonumber(child.Size and child.Size.Y) or 0,
+				gui,
+				StrokeTextSize
+			)
+			ExistingStroke.Color = child.StrokeColor or child.Color or Color3.fromRGB(255, 255, 255)
+		elseif ExistingStroke then
+			ExistingStroke:Destroy()
+		end
+	end
+
+	if child.HasAutoLayout and RespectAutoLayout and object:IsA("GuiObject") then
+		local ExistingLayout = object:FindFirstChildOfClass("UIListLayout")
+
+		if not ExistingLayout then
+			ExistingLayout = Instance.new("UIListLayout")
+			ExistingLayout.Parent = object
+		end
+
+		local IsHorizontal = child.LayoutMode == "HORIZONTAL"
+		ExistingLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		ExistingLayout.FillDirection = if IsHorizontal then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
+		ExistingLayout.Wraps = child.LayoutWrap == "WRAP"
+		local ContainerWidth = tonumber(child.Size and child.Size.X) or 0
+		local ContainerHeight = tonumber(child.Size and child.Size.Y) or 0
+		local LayoutAxisSize = if IsHorizontal then ContainerWidth else ContainerHeight
+		ExistingLayout.Padding = UDim.new(ToScaleFromPixels(tonumber(child.LayoutSpacing) or 0, LayoutAxisSize), 0)
+
+		-- Disable flex sizing to avoid unexpected shrinking/growing of auto layout children.
+		ExistingLayout.HorizontalFlex = Enum.UIFlexAlignment.None
+		ExistingLayout.VerticalFlex = Enum.UIFlexAlignment.None
+
+		local PrimaryAlignment = child.PrimaryAxisAlignItems
+
+		if PrimaryAlignment == "MIN" then
+			ExistingLayout.HorizontalAlignment = if IsHorizontal then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center
+			ExistingLayout.VerticalAlignment = if IsHorizontal then Enum.VerticalAlignment.Center else Enum.VerticalAlignment.Top
+		elseif PrimaryAlignment == "CENTER" then
+			ExistingLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			ExistingLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		elseif PrimaryAlignment == "MAX" then
+			ExistingLayout.HorizontalAlignment = if IsHorizontal then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Center
+			ExistingLayout.VerticalAlignment = if IsHorizontal then Enum.VerticalAlignment.Center else Enum.VerticalAlignment.Bottom
+		end
+
+		local CounterAlignment = child.CounterAxisAlignItems
+
+		if CounterAlignment == "MIN" then
+			if IsHorizontal then
+				ExistingLayout.VerticalAlignment = Enum.VerticalAlignment.Top
+			else
+				ExistingLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+			end
+		elseif CounterAlignment == "CENTER" then
+			if IsHorizontal then
+				ExistingLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+			else
+				ExistingLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			end
+		elseif CounterAlignment == "MAX" then
+			if IsHorizontal then
+				ExistingLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+			else
+				ExistingLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+			end
+		end
+
+		local ExistingPadding = object:FindFirstChildOfClass("UIPadding")
+
+		if not ExistingPadding then
+			ExistingPadding = Instance.new("UIPadding")
+			ExistingPadding.Parent = object
+		end
+
+		local PaddingTop = tonumber(child.LayoutPaddingTop) or tonumber(child.LayoutPadding) or 0
+		local PaddingBottom = tonumber(child.LayoutPaddingBottom) or tonumber(child.LayoutPadding) or 0
+		local PaddingLeft = tonumber(child.LayoutPaddingLeft) or tonumber(child.LayoutPadding) or 0
+		local PaddingRight = tonumber(child.LayoutPaddingRight) or tonumber(child.LayoutPadding) or 0
+
+		ExistingPadding.PaddingTop = UDim.new(ToScaleFromPixels(PaddingTop, ContainerHeight), 0)
+		ExistingPadding.PaddingBottom = UDim.new(ToScaleFromPixels(PaddingBottom, ContainerHeight), 0)
+		ExistingPadding.PaddingLeft = UDim.new(ToScaleFromPixels(PaddingLeft, ContainerWidth), 0)
+		ExistingPadding.PaddingRight = UDim.new(ToScaleFromPixels(PaddingRight, ContainerWidth), 0)
+
+		object:SetAttribute("FigmaAutoLayoutPaddingTop", PaddingTop)
+		object:SetAttribute("FigmaAutoLayoutPaddingBottom", PaddingBottom)
+		object:SetAttribute("FigmaAutoLayoutPaddingLeft", PaddingLeft)
+		object:SetAttribute("FigmaAutoLayoutPaddingRight", PaddingRight)
+	end
+end
+
+local function CreateRecursive(parent : Instance, data : {[string] : any})
+	local Gui = if parent:IsA("ScreenGui") then parent else parent:FindFirstAncestorWhichIsA("ScreenGui")
+
+	if not Gui then
+		warn(`Auto import parent must be a ScreenGui or under one\n{debug.traceback()}`)
+		return
+	end
+
+	local ClipImportedFrames = Gui:GetAttribute("FigmaSetting_ClipImportedFrames") ~= false
+	local RoundedFramesAsCanvasGroups = Gui:GetAttribute("FigmaSetting_RoundedFramesAsCanvasGroups") == true
+	local RespectCornerRadius = Gui:GetAttribute("FigmaSetting_RespectAutoImportCornerRadius") ~= false
+	local UseUIShadows = Gui:GetAttribute("FigmaSetting_UseUIShadows") ~= false
+
+	local Root = data and data.Root
+
+	if type(Root) ~= "table" then
+		return
+	end
+
+	for _, child in Root do
+		child.Settings = child.Settings or {}
+		child.Settings.IsAspectRatioConstrained = Gui:GetAttribute("FigmaSetting_IsAspectRatioConstrained") ~= false
+		child.Settings.UseUIShadows = UseUIShadows
+
+		if Gui:GetAttribute("FigmaSetting_DefaultMiddleAnchor") == true then
+			child.AnchorPoint = {
+				X = 0.5,
+				Y = 0.5,
+			}
+		end
+
+		local Actions, Name = InterpretActions(child.Name)
+
+		if Actions.Continue then
+			continue
+		end
+
+		local Object
+
+		for action in Actions do
+			if action:find("Class") then
+				local InstanceType = action:gsub("Class", "")
+				Object = Instance.new(InstanceType)
+				break
+			end
+		end
+
+		if not Object then
+			Object = Instance.new(child.Type)
+
+			if child.RawType == "GROUP" then
+				Object:Destroy()
+				Object = Instance.new("Frame")
+			end
+
+			if child.Type == "ImageLabel" then
+				if (child.RawType == "FRAME" or child.RawType == "GROUP") and Gui:GetAttribute("FigmaSetting_ImportFramesAsFrames") ~= false then
+					Object:Destroy()
+					Object = Instance.new("Frame")
+				elseif child.IsText and Gui:GetAttribute("FigmaSetting_ImportTextAsText") ~= false then
+					Object:Destroy()
+					Object = Instance.new("TextLabel")
+				end
+			end
+		end
+
+		local CornerRadii = child.CornerRadii or Pure.CompileCornerRadii(nil, child.CornerRadius)
+		local CornerRadiusPixels = tonumber(CornerRadii.Max) or tonumber(child.CornerRadius) or 0
+		local IsPlainFrame = Object.ClassName == "Frame"
+		local HasUIShadow = UseUIShadows and not Pure.IsImageClass(Object) and Pure.HasMeaningfulShadow(child.Shadow)
+
+		if RoundedFramesAsCanvasGroups and RespectCornerRadius and IsPlainFrame and Pure.HasCornerRadius(CornerRadii) then
+			Object:Destroy()
+			Object = Instance.new("CanvasGroup")
+		end
+
+		local ShouldClip = if child.clipsContent ~= nil then child.clipsContent else false
+
+		if ClipImportedFrames and (Object:IsA("Frame") or Object:IsA("ScrollingFrame") or Object:IsA("CanvasGroup")) then
+			ShouldClip = true
+		end
+
+		-- UIShadow draws outside the host rect; ClipsDescendants would hide offsets.
+		-- (CanvasGroup still masks children; UIShadow on the group itself still renders.)
+		if HasUIShadow then
+			ShouldClip = false
+		end
+
+		child.Settings.ClipDescendants = ShouldClip
+		Object.ClipsDescendants = ShouldClip
+
+		local CanStyleAsFrame = Object:IsA("Frame") or Object:IsA("CanvasGroup")
+
+		if CanStyleAsFrame and Gui:GetAttribute("FigmaSetting_RespectAutoImportFrameOpacity") then
+			Object.BackgroundTransparency = 1 - child.Opacity
+			Object.BorderSizePixel = 0
+			Object.BackgroundColor3 = child.Color
+		else
+			Object.BackgroundTransparency = 1
+		end
+
+		if Pure.HasCornerRadius(CornerRadii) and RespectCornerRadius then
+			local Corner = Instance.new("UICorner")
+			Corner.Parent = Object
+
+			local MinAxis = math.min(tonumber(child.Size and child.Size.X) or 0, tonumber(child.Size and child.Size.Y) or 0)
+			-- Same px→scale as strokes: Figma corner radius / min axis (no canvas derivative boost).
+			local function ScaleCorner(pixels : number) : UDim
+				return UDim.new(ToScaleFromPixels(pixels, MinAxis), 0)
+			end
+
+			if CornerRadii.Uniform then
+				Corner.CornerRadius = ScaleCorner(CornerRadiusPixels)
+			else
+				-- Set individual corners only; writing CornerRadius overwrites all four.
+				Corner.TopLeftRadius = ScaleCorner(tonumber(CornerRadii.TopLeft) or 0)
+				Corner.TopRightRadius = ScaleCorner(tonumber(CornerRadii.TopRight) or 0)
+				Corner.BottomRightRadius = ScaleCorner(tonumber(CornerRadii.BottomRight) or 0)
+				Corner.BottomLeftRadius = ScaleCorner(tonumber(CornerRadii.BottomLeft) or 0)
+			end
+		end
+
+		Object.Parent = parent
+		Object:SetAttribute("IsFigmaImportGroup", child.IsGroup)
+		child.Name = Name
+
+		Applicator.ApplyChangesFromData(Object, child)
+		ApplyImportedTextProperties(Object, child, Gui)
+		ApplyImportEnhancements(Object, child, Gui)
+
+		if not Actions.BreakAfter and child.Children and child.Children.Root then
+			CreateRecursive(Object, child.Children)
+		end
+	end
+end
+
+function Creator.CreateFromData(selectedInstance : Instance, data : {[string] : any})
+	CreateRecursive(selectedInstance, data)
+end
+
+return Creator
