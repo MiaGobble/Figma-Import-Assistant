@@ -12,9 +12,8 @@
           "$className": "Folder",
           "$path": "src/FigmaImportAssistant",
 
-          "Packages" : {
-            "$className": "Folder",
-            "$path": "Packages"
+          "Packages": {
+            "$path": "roblox_packages"
           }
         }
       }

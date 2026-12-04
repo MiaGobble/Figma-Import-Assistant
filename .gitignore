@@ -51,3 +51,10 @@ vendor
 Gemfile.lock
 .bundle
 /build
+
+# Source map
+sourcemap.json
+
+# Pesde
+roblox_packages
+pesde.lock
