@@ -51,11 +51,17 @@ local function ToScaleFromPixels(pixels : number, axisSize : number) : number
 	return Clamp((tonumber(pixels) or 0) / SafeAxis, 0, 1)
 end
 
-local function ToScaledStrokeThickness(strokePixels : number, sizeX : number, sizeY : number, gui : ScreenGui) : number
+local function ToScaledStrokeThickness(
+	strokePixels : number,
+	sizeX : number,
+	sizeY : number,
+	gui : ScreenGui,
+	textSize : number?
+) : number
 	local ViewportSize = gui:GetAttribute("FigmaSize") or SIZE_DERIVATIVE_REF
 	local ViewportMinAxis = math.min(ViewportSize.X, ViewportSize.Y)
 
-	return Pure.ToScaledStrokeThickness(strokePixels, sizeX, sizeY, ViewportMinAxis)
+	return Pure.ToScaledStrokeThickness(strokePixels, sizeX, sizeY, ViewportMinAxis, textSize)
 end
 
 local function ResolveFontFamilyName(family : unknown) : string
@@ -274,6 +280,9 @@ local function ApplyImportEnhancements(object : Instance, child : {[string] : an
 				ExistingStroke.Parent = object
 			end
 
+			local IsTextClass = object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")
+			local StrokeTextSize = if IsTextClass then tonumber(child.TextSize) else nil
+
 			ExistingStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 			ExistingStroke.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
 			ExistingStroke.BorderStrokePosition = Enum.BorderStrokePosition.Outer
@@ -281,7 +290,8 @@ local function ApplyImportEnhancements(object : Instance, child : {[string] : an
 				tonumber(child.Stroke) or 1,
 				tonumber(child.Size and child.Size.X) or 0,
 				tonumber(child.Size and child.Size.Y) or 0,
-				gui
+				gui,
+				StrokeTextSize
 			)
 			ExistingStroke.Color = child.StrokeColor or child.Color or Color3.fromRGB(255, 255, 255)
 		elseif ExistingStroke then

@@ -81,6 +81,18 @@ Expect(
 )
 Expect(Pure.ToScaledStrokeThickness(5, 0, 0, 888.5) == 5 / 888.5, "ToScaledStrokeThickness falls back to viewport min axis")
 Expect(Pure.ToScaledStrokeThickness(0, 100, 100) == 0, "ToScaledStrokeThickness is zero for no stroke")
+Expect(
+	math.abs(Pure.ToScaledStrokeThickness(2, 200, 40, nil, 24) - (2 / 24)) < 1e-9,
+	"ToScaledStrokeThickness uses TextSize when smaller than label"
+)
+Expect(
+	math.abs(Pure.ToScaledStrokeThickness(2, 80, 18, nil, 24) - (2 / 18)) < 1e-9,
+	"ToScaledStrokeThickness keeps label min axis when tighter than TextSize"
+)
+Expect(
+	math.abs(Pure.ToScaledStrokeThickness(1, 0, 0, 888.5, 14) - (1 / 14)) < 1e-9,
+	"ToScaledStrokeThickness prefers TextSize over viewport fallback"
+)
 
 Expect(Pure.HasMeaningfulShadow({
 	Offset = {X = 0, Y = 0},

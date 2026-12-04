@@ -90,12 +90,29 @@ function Pure.GetStrokeWeight(node : {[string] : any}) : number
 end
 
 -- UIStroke ScaledSize thickness is a fraction of the GuiObject's size. Match Figma
--- pixels with strokePixels / min(width, height). No boost or artificial ceiling.
-function Pure.ToScaledStrokeThickness(strokePixels : number, sizeX : number, sizeY : number, fallbackMinAxis : number?) : number
+-- pixels with strokePixels / min(width, height). For text, prefer TextSize when it is
+-- smaller than the label bounds so Contextual strokes track glyphs, not padded boxes.
+function Pure.ToScaledStrokeThickness(
+	strokePixels : number,
+	sizeX : number,
+	sizeY : number,
+	fallbackMinAxis : number?,
+	textSize : number?
+) : number
 	local StrokePixels = tonumber(strokePixels) or 0
 	local ElementMinAxis = math.min(tonumber(sizeX) or 0, tonumber(sizeY) or 0)
+	local TextSize = tonumber(textSize) or 0
+	local Axis = ElementMinAxis
 
-	if ElementMinAxis <= 0 then
+	if TextSize > 0 then
+		if Axis <= 0 then
+			Axis = TextSize
+		else
+			Axis = math.min(Axis, TextSize)
+		end
+	end
+
+	if Axis <= 0 then
 		local Fallback = tonumber(fallbackMinAxis) or 0
 
 		if Fallback <= 0 or StrokePixels <= 0 then
@@ -109,7 +126,7 @@ function Pure.ToScaledStrokeThickness(strokePixels : number, sizeX : number, siz
 		return 0
 	end
 
-	return StrokePixels / ElementMinAxis
+	return StrokePixels / Axis
 end
 
 function Pure.HasMeaningfulShadow(shadow : {[string] : any}?) : boolean
