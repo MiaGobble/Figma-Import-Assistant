@@ -74,9 +74,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
 
-      - name: Install Moonwave
-        run: npm i -g moonwave@latest
+      - name: Install dependencies
+        run: npm ci
 
       - name: Build docs
-        run: moonwave build --code src
+        run: npm run docs:build

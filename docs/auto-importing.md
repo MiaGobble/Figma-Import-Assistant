@@ -1,50 +1,114 @@
----
-sidebar_position: 3
----
-
 # Auto Importing
+
 The biggest feature of this plugin is automatic importing from Figma.
 
-:::warning
+::: warning
 You will need the Figma plugin for this to work. See [Getting Started](./intro.md) for more info on installation!
 :::
 
 Your Figma plugin should look like this:
 
-![](../static/figma-plugin.png)
+![](/figma-plugin.png)
 
-Auto import infers frames, text, strokes, layout, corners (including per-corner radii), gradients (with alpha), and related styling from the Figma export. Turn **Infer Gradients** off if you do not want `UIGradient` instances. Gradients are not applied to `ImageLabel` / `ImageButton` (keep those as image paint). Per-corner rounding needs Studio's **New UI Capabilities** beta for independent `UICorner` radii.
+Auto import builds Roblox UI from the Figma export: frames, text, strokes, auto layout, corners (including per-corner radii), drop shadows as `UIShadow`, gradients as `UIGradient`, fonts, and text alignment. Most of that is controlled by the Auto Import checkboxes in Studio (defaults are on for the sensible path).
 
-# How to Import
-To import, first apply tags (see the tags section below) using the Figma plugin. Then select what you want to export: the full UI, or just a child section (for example only the sidebar or one settings panel).
+## How to Import
 
-![](../static/selected-frame.png)
+1. Apply tags in Figma when you need a specific class or to skip / group nodes (see [Tags](#tags)).
+2. Select what you want to export: the full UI, or a child section (sidebar, one panel, etc.).
+3. Click **Export Selection**, then **Copy JSON**. You can also clear the export buffer with **Clear**.
 
-Click *export selection*, then *copy JSON*.
+![](/selected-frame.png)
 
-In Roblox Studio, select the parent that should receive those nodes:
-* a `ScreenGui` for a full import, or
-* a child `GuiObject` under that `ScreenGui` when you only exported a subtree from Figma
+4. In Roblox Studio, select the parent that should receive those nodes:
+   - a `ScreenGui` for a full import, or
+   - a child `GuiObject` under that `ScreenGui` when you only exported a subtree from Figma
+5. Paste the JSON into the Auto Import box and click **Auto Import**. Settings are stored as attributes on the owning `ScreenGui`.
 
-Paste the JSON into the auto import section and click *auto import*. Settings still live on the owning `ScreenGui`.
+::: tip
+Paste accepts plain JSON or JSON wrapped in a markdown code fence. Invisible layers still export (their `visible` flag is stored). Only `@IGNORE` drops a node from the tree.
+:::
 
-**You will need to upload the images and apply them yourself!** You can apply images either through:
-* Property input (not recommended)
-* Image mapping (recommended)
+**You still upload images yourself.** Apply them through:
 
-See the [Image Mapping](./image-mapping.md) page for more information.
+- Property input (not recommended)
+- Image mapping (recommended)
 
-# Tags
-You can apply any of the following tags in Figma:
-* `@GROUP`: Does not export child elements
-* `@IGNORE`: Does not export the element
-* `@TEXT`: Exports the element as a text label
-* `@TYPE_IMAGE`: Exports the element as an image label
-* `@TYPE_BUTTON`: Exports the element as an image button
-* `@TYPE_FRAME`: Exports the element as a frame
-* `@TYPE_SCROLLING_FRAME`: Exports the element as a scrolling frame
+See [Image Mapping](./image-mapping.md).
 
-Tags are used to change import behavior. You can manually add tags by appending them to element names, or by selecting elements and clicking tag buttons in the plugin.
+## Auto Import Settings
 
-# Issues?
-You might have issues when auto-importing. Check out the [Common Issues](./common-issues.md) page for more info.
+These live on the owning `ScreenGui` and apply to the next import. Defaults match the usual “make it look like Figma” workflow.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Infer Aspect Ratio | On | Adds aspect-ratio constraints from Figma size |
+| Default Middle Anchor | Off | Uses `0.5, 0.5` anchors (helps rotated / centered layouts) |
+| Infer Frames | On | FRAME / GROUP nodes become `Frame` instead of `ImageLabel` |
+| Infer Text | On | TEXT nodes become `TextLabel` |
+| Scale Text | On | Sets `TextScaled` and vertical padding so text fits the box |
+| Infer Opacity | On | Applies Figma fill / layer opacity |
+| Infer Strokes | On | Creates `UIStroke` from visible Figma strokes |
+| Infer Color | On | Applies solid fill color as `BackgroundColor3` |
+| Infer Layout | On | Builds `UIListLayout` + padding from Figma auto layout |
+| Infer Corners | On | Creates `UICorner` (uniform or per-corner) |
+| Clip Frames | On | Sets `ClipsDescendants` from Figma clip / rounded hosts |
+| Rounded As CanvasGroup | Off | Upgrades rounded frames to `CanvasGroup` (still runs when shadowed) |
+| UI Shadows | On | Maps Figma drop shadows to native `UIShadow` |
+| Infer Gradients | On | Maps gradient fills to `UIGradient` |
+
+Without tags and with Infer Frames / Infer Text off, nodes default to `ImageLabel`. Turn inference on (or tag) when you want Frames and TextLabels.
+
+## What Gets Mapped
+
+### Shadows (`UIShadow`)
+
+With **UI Shadows** on (default), Figma `DROP_SHADOW` effects become a `UIShadow` instance. Offset, blur, and spread are converted to scale against the element size. Stroke width is compensated so Roblox’s unstroked shadow edge lines up with Figma’s stroked edge.
+
+- Image classes never get `UIShadow`
+- Multiple drop shadows: the strongest one wins; inner shadows are ignored
+- Hosts with `UIShadow` do **not** clip descendants (clipping would hide the offset)
+- Native shadows do not inflate layout size
+
+Turn **UI Shadows** off only if you want the older layout-inflation / property-field shadow path.
+
+### Gradients (`UIGradient`)
+
+The topmost visible gradient fill becomes a `UIGradient` (color + transparency stops, rotation, type). Linear, radial, angular (conical), and diamond (elliptical) are supported. Solid white sits under the gradient so the tint reads correctly.
+
+- Applied on Frame, CanvasGroup, TextLabel, TextButton, ViewportFrame
+- **Not** applied on `ImageLabel` / `ImageButton` (keep those as image paint), or on `ScrollingFrame` / `TextBox`
+- Roughly six color stops max
+- Fully transparent fills stay transparent; they are not “missing color” fallbacks
+
+### Corners
+
+Corner radius is Figma pixels divided by the element’s min axis (scale). Uniform radii set `CornerRadius`. Per-corner values (`topLeftRadius`, etc.) set the independent `UICorner` radii. That needs Studio’s **New UI Capabilities** beta.
+
+### Text, fonts, and strokes
+
+- Horizontal / vertical text align map to `TextXAlignment` / `TextYAlignment` (`JUSTIFIED` becomes Left)
+- Font family + style become `Font.fromName` (styles like `Bold Italic` split into weight + style). Source Sans* maps to `SourceSansPro`; Inter maps toward BuilderSans; unknown families fall back to BuilderSans
+- Strokes only import when weight is greater than zero and a paint is visible. Text strokes scale with glyph size so padded labels do not get huge outlines. Image classes strip `UIStroke`.
+
+### Auto layout
+
+Figma auto layout becomes `UIListLayout` (direction, wrap, spacing, alignment) plus padding attributes. Child sizing respects the padded parent box.
+
+## Tags
+
+Apply tags in Figma by appending them to the layer name, or with the tag buttons (add **and** remove) in the Figma plugin:
+
+- `@GROUP`: Exports as a Frame container; does **not** export children
+- `@IGNORE`: Does not export the element
+- `@TEXT`: Exports as a text label
+- `@TYPE_IMAGE`: Exports as an image label
+- `@TYPE_BUTTON`: Exports as an image button
+- `@TYPE_FRAME`: Exports as a frame
+- `@TYPE_SCROLLING_FRAME`: Exports as a scrolling frame
+
+Tags override the default class when inference alone is not enough.
+
+## Issues?
+
+See [Common Issues](./common-issues.md) if sizing, shadows, or rotation look wrong.

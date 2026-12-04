@@ -58,3 +58,8 @@ sourcemap.json
 # Pesde
 roblox_packages
 pesde.lock
+
+# Node / VitePress
+node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
