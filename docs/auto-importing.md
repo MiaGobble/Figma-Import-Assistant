@@ -13,16 +13,14 @@ Your Figma plugin should look like this:
 
 ![](../static/figma-plugin.png)
 
-There are two distinct modes for automatic importing:
-* *Opportunistic*: Introduced in v2 of the plugin, it imports things as frames, text, strokes, layout, etc from inference
-* *Classic*: The original way of importing from v1, everything is imported as image labels by default
+Auto import infers frames, text, strokes, layout, corners, and related styling from the Figma export.
 
 # How to Import
 To import, first apply tags (see the tags section below) using the Figma plugin. Then, select your element that you're exporting (not the parent frame), such as this example:
 
 ![](../static/selected-frame.png)
 
-Select your mode (opportunistic is recommended), and then click *export selection*. To copy your data, click *copy JSON*.
+Click *export selection*, then *copy JSON*.
 
 Now in Roblox Studio, select a `ScreenGui` instance, paste the JSON snippet you copied into the auto import section of the plugin, and click *auto import*.
 

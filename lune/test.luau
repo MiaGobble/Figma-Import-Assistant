@@ -20,11 +20,6 @@ Expect(Pure.ToNumber(nil, 3) == 3, "ToNumber falls back on nil")
 Expect(Pure.GetDictionaryLength({A = 1, B = 2, C = 3}) == 3, "GetDictionaryLength counts dictionary keys")
 Expect(Pure.GetDictionaryLength({}) == 0, "GetDictionaryLength handles empty tables")
 
-Expect(Pure.ResolveImportMode(nil) == "classic", "ResolveImportMode defaults nil to classic")
-Expect(Pure.ResolveImportMode("CLASSIC") == "classic", "ResolveImportMode normalizes classic")
-Expect(Pure.ResolveImportMode("opportunistic") == "opportunistic", "ResolveImportMode keeps opportunistic")
-Expect(Pure.ResolveImportMode("other") == "classic", "ResolveImportMode rejects unknown modes")
-
 local Actions, BaseName = Pure.GetActionsFromName("Hero@GROUP@IGNORE")
 Expect(BaseName == "Hero", "GetActionsFromName returns base name")
 Expect(Actions.BreakAfter == true, "GetActionsFromName maps GROUP")

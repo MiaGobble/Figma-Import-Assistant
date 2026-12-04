@@ -142,7 +142,7 @@ function relativeTransformForNode(node) {
     ];
 }
 
-async function readNode(node, mode) {
+async function readNode(node) {
     if (!("opacity" in node || "fills" in node || "children" in node)) {
         return null;
     }
@@ -154,7 +154,6 @@ async function readNode(node, mode) {
     const exportData = {
         id: node.id,
         type: node.type,
-        mode,
         name: node.name,
         visible: node.visible,
         width: safeNumber(node.width, 0),
@@ -177,7 +176,7 @@ async function readNode(node, mode) {
 
     if ("children" in node) {
         for (const child of node.children) {
-            const childExportData = await readNode(child, mode);
+            const childExportData = await readNode(child);
             if (childExportData) {
                 exportData.children.push(childExportData);
             }
@@ -187,7 +186,7 @@ async function readNode(node, mode) {
     return exportData;
 }
 
-async function exportSelection(mode) {
+async function exportSelection() {
     const selectedRoots = figma.currentPage.selection;
 
     if (selectedRoots.length === 0) {
@@ -196,7 +195,7 @@ async function exportSelection(mode) {
 
     const nodes = [];
     for (const root of selectedRoots) {
-        const exported = await readNode(root, mode);
+        const exported = await readNode(root);
         if (exported) {
             nodes.push(exported);
         }
@@ -204,7 +203,6 @@ async function exportSelection(mode) {
 
     return {
         meta: {
-            mode,
             plugin: "roblox-figma-importer-assistant",
             schemaVersion: 2,
         },
@@ -255,8 +253,7 @@ figma.ui.onmessage = async (message) => {
         }
 
         if (message.type === "export") {
-            const mode = message.mode === "opportunistic" ? "opportunistic" : "classic";
-            const payload = await exportSelection(mode);
+            const payload = await exportSelection();
             const payloadString = JSON.stringify(payload, null, 2);
 
             figma.ui.postMessage({

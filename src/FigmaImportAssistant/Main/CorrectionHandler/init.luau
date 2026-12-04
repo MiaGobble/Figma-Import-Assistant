@@ -23,27 +23,14 @@ function CorrectionHandler.Init()
 		Applicator.ApplyChangesFromData(selected, data)
 	end)
 
-	Interface.OnAutoImport(function(modeOrImportDataJSON, importDataJSONOrSelected, selectedMaybe)
-		local Mode = nil
-		local ImportDataJSON = nil
-		local Selected = nil
-
-		if selectedMaybe ~= nil then
-			Mode = modeOrImportDataJSON
-			ImportDataJSON = importDataJSONOrSelected
-			Selected = selectedMaybe
-		else
-			ImportDataJSON = modeOrImportDataJSON
-			Selected = importDataJSONOrSelected
-		end
-
-		if not Selected or not Selected:IsA("ScreenGui") then
+	Interface.OnAutoImport(function(importDataJSON, selected)
+		if not selected or not selected:IsA("ScreenGui") then
 			warn(`Auto import requires a selected ScreenGui\n{debug.traceback()}`)
 			return
 		end
 
 		local Success, InterpretedData = pcall(function()
-			return AppImportInterpreter.InterpretJSONData(ImportDataJSON, Mode)
+			return AppImportInterpreter.InterpretJSONData(importDataJSON)
 		end)
 
 		if not Success then
@@ -53,7 +40,7 @@ function CorrectionHandler.Init()
 
 		if InterpretedData and #InterpretedData.Root > 0 then
 			Utility.CreateUndoMarkerStart()
-			Creator.CreateFromData(Selected, InterpretedData, InterpretedData.Mode or Mode)
+			Creator.CreateFromData(selected, InterpretedData)
 			Utility.CreateUndoMarkerEnd()
 		end
 	end)

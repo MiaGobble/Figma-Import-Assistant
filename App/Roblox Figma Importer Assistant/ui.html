@@ -120,11 +120,6 @@
     <p class="muted">Select one or more root nodes and export JSON for the Roblox plugin.</p>
 
     <div class="row">
-      <label><input type="radio" name="mode" value="classic"> Classic</label>
-      <label><input type="radio" name="mode" value="opportunistic" checked> Opportunistic</label>
-    </div>
-
-    <div class="row">
       <button id="exportButton" class="btn primary">Export Selection</button>
       <button id="copyButton" class="btn">Copy JSON</button>
       <button id="clearButton" class="btn danger">Clear</button>
@@ -169,11 +164,6 @@
     status.textContent = text;
   }
 
-  function getMode() {
-    const selected = document.querySelector("input[name='mode']:checked");
-    return selected ? selected.value : "classic";
-  }
-
   function tryCopyWithExecCommand(text) {
     output.focus();
     output.select();
@@ -192,7 +182,6 @@
       {
         pluginMessage: {
           type: "export",
-          mode: getMode(),
         },
       },
       "*"

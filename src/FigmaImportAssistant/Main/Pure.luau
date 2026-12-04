@@ -31,20 +31,6 @@ function Pure.GetDictionaryLength(dictionary : {[any] : any}) : number
 	return Count
 end
 
-function Pure.ResolveImportMode(mode : unknown) : string
-	if type(mode) ~= "string" then
-		return "classic"
-	end
-
-	local LowerMode = string.lower(mode)
-
-	if LowerMode == "opportunistic" then
-		return "opportunistic"
-	end
-
-	return "classic"
-end
-
 function Pure.GetActionsFromName(name : string) : ({[string] : boolean}, string)
 	local RawTags = string.split(name, "@")
 	local BaseName = RawTags[1]

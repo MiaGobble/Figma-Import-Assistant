@@ -144,11 +144,7 @@ local function ApplyImportedTextProperties(object : Instance, child : {[string] 
 	end
 end
 
-local function IsOpportunisticMode(mode : string) : boolean
-	return Pure.ResolveImportMode(mode) == "opportunistic"
-end
-
-local function ApplyOpportunisticEnhancements(object : Instance, child : {[string] : any}, gui : ScreenGui)
+local function ApplyImportEnhancements(object : Instance, child : {[string] : any}, gui : ScreenGui)
 	local RespectProperties = gui:GetAttribute("FigmaSetting_ApplyBackgroundColor") ~= false
 	local RespectStroke = gui:GetAttribute("FigmaSetting_ImportStrokesAsUIStroke") ~= false
 	local RespectAutoLayout = gui:GetAttribute("FigmaSetting_ApplyAutoLayout") ~= false
@@ -157,7 +153,7 @@ local function ApplyOpportunisticEnhancements(object : Instance, child : {[strin
 		object.BackgroundTransparency = 1
 	end
 
-	if object:IsA("Frame") and RespectProperties then
+	if (object:IsA("Frame") or object:IsA("CanvasGroup")) and RespectProperties then
 		object.BackgroundTransparency = 1 - (child.Opacity or 1)
 		object.BorderSizePixel = 0
 		object.BackgroundColor3 = child.Color or Color3.fromRGB(255, 255, 255)
@@ -271,7 +267,7 @@ local function ApplyOpportunisticEnhancements(object : Instance, child : {[strin
 	end
 end
 
-local function CreateRecursive(parent : Instance, data : {[string] : any}, mode : string)
+local function CreateRecursive(parent : Instance, data : {[string] : any})
 	local Gui = nil
 
 	if parent:IsA("ScreenGui") then
@@ -319,7 +315,7 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, mode 
 				Object = Instance.new("Frame")
 			end
 
-			if IsOpportunisticMode(mode) and child.Type == "ImageLabel" then
+			if child.Type == "ImageLabel" then
 				if (child.RawType == "FRAME" or child.RawType == "GROUP") and Gui:GetAttribute("FigmaSetting_ImportFramesAsFrames") ~= false then
 					Object:Destroy()
 					Object = Instance.new("Frame")
@@ -349,7 +345,7 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, mode 
 
 		local CanStyleAsFrame = Object:IsA("Frame") or Object:IsA("CanvasGroup")
 
-		if IsOpportunisticMode(mode) and CanStyleAsFrame and Gui:GetAttribute("FigmaSetting_RespectAutoImportFrameOpacity") then
+		if CanStyleAsFrame and Gui:GetAttribute("FigmaSetting_RespectAutoImportFrameOpacity") then
 			Object.BackgroundTransparency = 1 - child.Opacity
 			Object.BorderSizePixel = 0
 			Object.BackgroundColor3 = child.Color
@@ -372,20 +368,16 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, mode 
 
 		Applicator.ApplyChangesFromData(Object, child)
 		ApplyImportedTextProperties(Object, child, Gui)
-
-		if IsOpportunisticMode(mode) then
-			ApplyOpportunisticEnhancements(Object, child, Gui)
-		end
+		ApplyImportEnhancements(Object, child, Gui)
 
 		if not Actions.BreakAfter and child.Children then
-			CreateRecursive(Object, child.Children, mode)
+			CreateRecursive(Object, child.Children)
 		end
 	end
 end
 
-function Creator.CreateFromData(selectedInstance : Instance, data : {[string] : any}, mode : string?)
-	local ResolvedMode = Pure.ResolveImportMode(mode or data.Mode or "classic")
-	CreateRecursive(selectedInstance, data, ResolvedMode)
+function Creator.CreateFromData(selectedInstance : Instance, data : {[string] : any})
+	CreateRecursive(selectedInstance, data)
 end
 
 return Creator

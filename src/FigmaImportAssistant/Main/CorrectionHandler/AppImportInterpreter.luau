@@ -6,36 +6,6 @@ const HttpService = game:GetService("HttpService")
 -- Imports
 local Pure = require(script.Parent.Parent.Pure)
 
-local function InferModeFromPayload(payload : any) : string?
-	if type(payload) ~= "table" then
-		return nil
-	end
-
-	local Meta = payload.meta or payload.Meta
-
-	if type(Meta) == "table" then
-		local MetaMode = Meta.mode or Meta.Mode
-
-		if type(MetaMode) == "string" then
-			return MetaMode
-		end
-	end
-
-	local Nodes = payload.nodes or payload.Nodes or payload.Root
-
-	if type(Nodes) == "table" then
-		local FirstNode = Nodes[1]
-
-		if type(FirstNode) == "table" and type(FirstNode.mode) == "string" then
-			return FirstNode.mode
-		end
-	elseif type(payload[1]) == "table" and type(payload[1].mode) == "string" then
-		return payload[1].mode
-	end
-
-	return nil
-end
-
 local function GetOpacityAndColor(child : {[string] : any}) : (number, Color3)
 	local Opacity = child.opacity or 1
 	local Color = Color3.fromRGB(255, 255, 255)
@@ -188,7 +158,7 @@ local function ReadRotation(child : {[string] : any}) : number
 	return -(child.rotation or 0)
 end
 
-local function ReadRecursive(parentTable : {any}, mode : string) : {[string] : any}
+local function ReadRecursive(parentTable : {any}) : {[string] : any}
 	local ChildTable = {
 		Root = {},
 	}
@@ -231,12 +201,6 @@ local function ReadRecursive(parentTable : {any}, mode : string) : {[string] : a
 		local HasAutoLayout = LayoutMode ~= nil and LayoutMode ~= "NONE"
 		local HasStroke = Pure.HasVisibleStroke(child)
 		local StrokeWeight = Pure.GetStrokeWeight(child)
-
-		local DefaultType = "ImageLabel"
-
-		if mode ~= "opportunistic" and IsGroup then
-			DefaultType = "Frame"
-		end
 
 		if IsGroup then
 			Opacity = 0
@@ -304,11 +268,11 @@ local function ReadRecursive(parentTable : {any}, mode : string) : {[string] : a
 			Shadow = CompileShadowData(child),
 
 			-- Unique data from import
-			Type = DefaultType,
+			Type = "ImageLabel",
 		}
 
 		if child.children then
-			Interpretation.Children = ReadRecursive(child.children, mode)
+			Interpretation.Children = ReadRecursive(child.children)
 		else
 			Interpretation.Children = {}
 		end
@@ -319,10 +283,8 @@ local function ReadRecursive(parentTable : {any}, mode : string) : {[string] : a
 	return ChildTable
 end
 
-function AppImportInterpreter.InterpretJSONData(jsonData : string, mode : string?) : {[string] : any}
+function AppImportInterpreter.InterpretJSONData(jsonData : string) : {[string] : any}
 	local Data = HttpService:JSONDecode(jsonData)
-	local PayloadMode = InferModeFromPayload(Data)
-	local ResolvedMode = Pure.ResolveImportMode(PayloadMode or mode)
 
 	local Nodes = Data
 
@@ -330,10 +292,7 @@ function AppImportInterpreter.InterpretJSONData(jsonData : string, mode : string
 		Nodes = Data.nodes or Data.Nodes or Data.Root or Data
 	end
 
-	local Interpretation = ReadRecursive(Nodes, ResolvedMode)
-	Interpretation.Mode = ResolvedMode
-
-	return Interpretation
+	return ReadRecursive(Nodes)
 end
 
 function AppImportInterpreter.GetActionsFromName(name : string) : ({[string] : boolean}, string)

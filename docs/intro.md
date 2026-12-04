@@ -8,7 +8,7 @@ It’s a shame that Roblox Studio doesn’t natively support Figma imports, but 
 This plugin gives you tools to either manually or automatically import your UI from Figma into Roblox.
 
 Features include:
-* Auto importing that's opportunistic towards, frames, text, strokes, and more
+* Auto importing that infers frames, text, strokes, layout, and more
 * Manual importing tools that allow you to work in Figma measurements instead of Roblox
 * Scaling and aspect ratio tools so that your UI works across many devices
 * A companion plugin for Figma to apply tags and export
