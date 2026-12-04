@@ -157,10 +157,96 @@ local function ApplyImportedTextProperties(object : Instance, child : {[string] 
 	end
 end
 
+local FIGMA_UI_GRADIENT_NAME = "FigmaUIGradient"
+
+local function MapGradientType(typeName : unknown) : Enum.GradientType
+	local Name = tostring(typeName or "Linear")
+
+	if Name == "Radial" then
+		return Enum.GradientType.Radial
+	end
+
+	if Name == "Conical" then
+		return Enum.GradientType.Conical
+	end
+
+	if Name == "Elliptical" then
+		return Enum.GradientType.Elliptical
+	end
+
+	return Enum.GradientType.Linear
+end
+
+local function CanHostUIGradient(object : Instance) : boolean
+	-- Image classes keep their own paint; ScrollingFrame/TextBox do not support UIGradient.
+	if object:IsA("ImageLabel") or object:IsA("ImageButton") then
+		return false
+	end
+
+	if object:IsA("ScrollingFrame") or object:IsA("TextBox") then
+		return false
+	end
+
+	return object:IsA("Frame")
+		or object:IsA("CanvasGroup")
+		or object:IsA("TextLabel")
+		or object:IsA("TextButton")
+		or object:IsA("ViewportFrame")
+end
+
+local function SyncUIGradient(object : Instance, gradient : {[string] : any}?, useUIGradients : boolean)
+	local Existing = object:FindFirstChild(FIGMA_UI_GRADIENT_NAME)
+
+	if not Existing or not Existing:IsA("UIGradient") then
+		Existing = object:FindFirstChildOfClass("UIGradient")
+	end
+
+	local ShouldApply = useUIGradients and CanHostUIGradient(object) and Pure.HasGradient(gradient)
+
+	if not ShouldApply then
+		if Existing then
+			Existing:Destroy()
+		end
+
+		return
+	end
+
+	if not Existing then
+		Existing = Instance.new("UIGradient")
+		Existing.Name = FIGMA_UI_GRADIENT_NAME
+		Existing.Parent = object
+	end
+
+	local ColorKeypoints = {}
+	local TransparencyKeypoints = {}
+
+	for _, stop in gradient.Colors do
+		table.insert(ColorKeypoints, ColorSequenceKeypoint.new(
+			math.clamp(tonumber(stop.Time) or 0, 0, 1),
+			Color3.new(tonumber(stop.R) or 0, tonumber(stop.G) or 0, tonumber(stop.B) or 0)
+		))
+	end
+
+	for _, stop in gradient.Transparencies do
+		table.insert(TransparencyKeypoints, NumberSequenceKeypoint.new(
+			math.clamp(tonumber(stop.Time) or 0, 0, 1),
+			math.clamp(tonumber(stop.Transparency) or 0, 0, 1)
+		))
+	end
+
+	Existing.Type = MapGradientType(gradient.Type)
+	Existing.Rotation = tonumber(gradient.Rotation) or 0
+	Existing.Offset = Vector2.new(0, 0)
+	Existing.Color = ColorSequence.new(ColorKeypoints)
+	Existing.Transparency = NumberSequence.new(TransparencyKeypoints)
+	Existing.Enabled = true
+end
+
 local function ApplyImportEnhancements(object : Instance, child : {[string] : any}, gui : ScreenGui)
 	local RespectProperties = gui:GetAttribute("FigmaSetting_ApplyBackgroundColor") ~= false
 	local RespectStroke = gui:GetAttribute("FigmaSetting_ImportStrokesAsUIStroke") ~= false
 	local RespectAutoLayout = gui:GetAttribute("FigmaSetting_ApplyAutoLayout") ~= false
+	local UseUIGradients = gui:GetAttribute("FigmaSetting_UseUIGradients") ~= false
 
 	if object:IsA("TextLabel") then
 		object.BackgroundTransparency = 1
@@ -171,6 +257,8 @@ local function ApplyImportEnhancements(object : Instance, child : {[string] : an
 		object.BorderSizePixel = 0
 		object.BackgroundColor3 = child.Color or Color3.fromRGB(255, 255, 255)
 	end
+
+	SyncUIGradient(object, child.Gradient, UseUIGradients)
 
 	if object:IsA("GuiObject") then
 		local ExistingStroke = object:FindFirstChildOfClass("UIStroke")

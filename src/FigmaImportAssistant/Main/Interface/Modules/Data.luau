@@ -126,6 +126,7 @@ function Data.ApplySelectionToInputs(selected : Instance?, inputRefs : {[string]
 		ClipImportedFrames = {"FigmaSetting_ClipImportedFrames", true},
 		RoundedFramesAsCanvasGroups = {"FigmaSetting_RoundedFramesAsCanvasGroups", false},
 		UseUIShadows = {"FigmaSetting_UseUIShadows", true},
+		UseUIGradients = {"FigmaSetting_UseUIGradients", true},
 	}
 
 	for settingName, mappingData in Mapping do
@@ -179,6 +180,7 @@ function Data.CollectApplyData(selected : Instance?, readText : (string) -> stri
 			ClipImportedFrames = settingValues.ClipImportedFrames.Value,
 			RoundedFramesAsCanvasGroups = settingValues.RoundedFramesAsCanvasGroups.Value,
 			UseUIShadows = settingValues.UseUIShadows.Value,
+			UseUIGradients = settingValues.UseUIGradients.Value,
 		},
 		Shadow = {
 			Offset = Vector2.new(
@@ -214,6 +216,7 @@ function Data.ApplyImportSettingsToRoot(seam : any, selected : Instance?, settin
 		[seam.Attribute("FigmaSetting_ClipImportedFrames")] = settingValues.ClipImportedFrames.Value,
 		[seam.Attribute("FigmaSetting_RoundedFramesAsCanvasGroups")] = settingValues.RoundedFramesAsCanvasGroups.Value,
 		[seam.Attribute("FigmaSetting_UseUIShadows")] = settingValues.UseUIShadows.Value,
+		[seam.Attribute("FigmaSetting_UseUIGradients")] = settingValues.UseUIGradients.Value,
 	})
 end
 

@@ -36,6 +36,7 @@ local SettingValues = {
 	RespectFrameOpacity = Scope:Value(true),
 	DefaultMiddleAnchor = Scope:Value(false),
 	UseUIShadows = Scope:Value(true),
+	UseUIGradients = Scope:Value(true),
 }
 
 local IsDefaultElementEnabled = Scope:Computed(function(Use)
@@ -312,6 +313,7 @@ local function BuildInterface()
 
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildCheckbox(Scope, Jian, "UI Shadows", IsAutoImportElementEnabled, SettingValues.UseUIShadows),
+			Builders.BuildCheckbox(Scope, Jian, "Infer Gradients", IsAutoImportElementEnabled, SettingValues.UseUIGradients),
 		}, 22),
 
 		InputRefs.ImportJSON,

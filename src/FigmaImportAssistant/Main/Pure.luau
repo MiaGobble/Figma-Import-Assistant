@@ -263,4 +263,188 @@ function Pure.MapFigmaFontFace(style : unknown) : (string, string)
 	return Weight, if IsItalic then "Italic" else "Normal"
 end
 
+function Pure.MapFigmaGradientType(figmaType : unknown) : string
+	local TypeName = tostring(figmaType or "")
+
+	if TypeName == "GRADIENT_RADIAL" then
+		return "Radial"
+	end
+
+	if TypeName == "GRADIENT_ANGULAR" then
+		return "Conical"
+	end
+
+	if TypeName == "GRADIENT_DIAMOND" then
+		return "Elliptical"
+	end
+
+	return "Linear"
+end
+
+-- UIGradient Rotation is clockwise degrees from left→right.
+function Pure.GradientRotationFromTransform(transform : unknown) : number
+	if type(transform) ~= "table" then
+		return 0
+	end
+
+	local Row1 = (transform :: any)[1]
+
+	if type(Row1) ~= "table" then
+		return 0
+	end
+
+	local A = tonumber(Row1[1]) or 1
+	local B = tonumber(Row1[2]) or 0
+
+	return math.deg(math.atan2(B, A))
+end
+
+local MAX_GRADIENT_STOPS = 6
+
+local function EnsureEndpointKeypoints(keypoints : {{Time : number, [string] : any}})
+	if #keypoints == 0 then
+		return
+	end
+
+	table.sort(keypoints, function(left, right)
+		return left.Time < right.Time
+	end)
+
+	if keypoints[1].Time > 0 then
+		local First = table.clone(keypoints[1])
+		First.Time = 0
+		table.insert(keypoints, 1, First)
+	end
+
+	if keypoints[#keypoints].Time < 1 then
+		local Last = table.clone(keypoints[#keypoints])
+		Last.Time = 1
+		table.insert(keypoints, Last)
+	end
+
+	-- ColorSequence/NumberSequence need unique times; nudge exact dupes.
+	for index = #keypoints, 2, -1 do
+		if keypoints[index].Time == keypoints[index - 1].Time then
+			keypoints[index].Time = math.min(1, keypoints[index].Time + 0.0001 * index)
+		end
+	end
+
+	if #keypoints <= MAX_GRADIENT_STOPS then
+		return
+	end
+
+	local Compact = {keypoints[1]}
+	local InnerCount = MAX_GRADIENT_STOPS - 2
+
+	for index = 1, InnerCount do
+		local SourceIndex = 1 + math.floor(index * (#keypoints - 1) / (InnerCount + 1))
+		table.insert(Compact, keypoints[SourceIndex])
+	end
+
+	table.insert(Compact, keypoints[#keypoints])
+	table.clear(keypoints)
+
+	for _, point in Compact do
+		table.insert(keypoints, point)
+	end
+end
+
+-- Topmost visible SOLID or GRADIENT_* fill (Figma paints stack bottom→top).
+function Pure.GetPrimaryFill(fills : unknown) : {[string] : any}?
+	if type(fills) ~= "table" then
+		return nil
+	end
+
+	local Chosen = nil
+
+	for _, fill in fills :: {any} do
+		if type(fill) ~= "table" then
+			continue
+		end
+
+		if fill.visible == false then
+			continue
+		end
+
+		-- Keep opacity 0 fills: they mean fully transparent paint, not "no fill".
+		local FillType = tostring(fill.type or "")
+
+		if FillType == "SOLID" or string.sub(FillType, 1, 9) == "GRADIENT_" then
+			Chosen = fill
+		end
+	end
+
+	return Chosen
+end
+
+function Pure.CompileGradientFromFill(fill : {[string] : any}?) : {[string] : any}?
+	if type(fill) ~= "table" then
+		return nil
+	end
+
+	local FillType = tostring(fill.type or "")
+
+	if string.sub(FillType, 1, 9) ~= "GRADIENT_" then
+		return nil
+	end
+
+	local FillOpacity = tonumber(fill.opacity) or 1
+
+	if FillOpacity <= 0 then
+		return nil
+	end
+
+	local Stops = fill.gradientStops
+
+	if type(Stops) ~= "table" then
+		return nil
+	end
+	local Colors = {}
+	local Transparencies = {}
+
+	for _, stop in Stops do
+		if type(stop) ~= "table" then
+			continue
+		end
+
+		local Color = stop.color
+
+		if type(Color) ~= "table" then
+			continue
+		end
+
+		local Time = math.clamp(tonumber(stop.position) or 0, 0, 1)
+		local Alpha = math.clamp((tonumber(Color.a) or 1) * FillOpacity, 0, 1)
+
+		table.insert(Colors, {
+			Time = Time,
+			R = tonumber(Color.r) or 0,
+			G = tonumber(Color.g) or 0,
+			B = tonumber(Color.b) or 0,
+		})
+		table.insert(Transparencies, {
+			Time = Time,
+			Transparency = 1 - Alpha,
+		})
+	end
+
+	if #Colors < 2 then
+		return nil
+	end
+
+	EnsureEndpointKeypoints(Colors)
+	EnsureEndpointKeypoints(Transparencies)
+
+	return {
+		Type = Pure.MapFigmaGradientType(FillType),
+		Rotation = Pure.GradientRotationFromTransform(fill.gradientTransform),
+		Colors = Colors,
+		Transparencies = Transparencies,
+	}
+end
+
+function Pure.HasGradient(gradient : {[string] : any}?) : boolean
+	return type(gradient) == "table" and type(gradient.Colors) == "table" and #gradient.Colors >= 2
+end
+
 return Pure

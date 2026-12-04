@@ -6,23 +6,36 @@ const HttpService = game:GetService("HttpService")
 -- Imports
 local Pure = require(script.Parent.Parent.Pure)
 
-local function GetOpacityAndColor(child : {[string] : any}) : (number, Color3)
-	local Opacity = child.opacity or 1
-	local Color = Color3.fromRGB(255, 255, 255)
-
-	if child.fills then
-		Opacity = 0
-
-		for _, fill in child.fills do
-			if fill.type == "SOLID" then
-				Color = Color3.fromRGB(fill.color.r * 255, fill.color.g * 255, fill.color.b * 255)
-			end
-
-			Opacity += fill.opacity
-		end
+local function GetOpacityAndColor(child : {[string] : any}, gradient : {[string] : any}?) : (number, Color3)
+	-- White base under UIGradient so ColorSequence multiplies cleanly.
+	-- Stop alpha / fill opacity live on the gradient Transparency sequence.
+	if Pure.HasGradient(gradient) then
+		return 1, Color3.new(1, 1, 1)
 	end
 
-	return Opacity, Color
+	local Color = Color3.fromRGB(255, 255, 255)
+	local PrimaryFill = Pure.GetPrimaryFill(child.fills)
+
+	if PrimaryFill and tostring(PrimaryFill.type or "") == "SOLID" and type(PrimaryFill.color) == "table" then
+		local FillColor = PrimaryFill.color
+		Color = Color3.new(FillColor.r or 1, FillColor.g or 1, FillColor.b or 1)
+		local FillOpacity = tonumber(PrimaryFill.opacity) or 1
+		local Alpha = tonumber(FillColor.a) or 1
+
+		return FillOpacity * Alpha, Color
+	end
+
+	if PrimaryFill and string.sub(tostring(PrimaryFill.type or ""), 1, 9) == "GRADIENT_" then
+		-- Fully transparent gradient fill (not compiled): treat as no paint.
+		return 0, Color
+	end
+
+	-- Figma `fills: []` / all invisible → transparent (same as pre-gradient import).
+	if type(child.fills) == "table" then
+		return 0, Color
+	end
+
+	return child.opacity or 1, Color
 end
 
 local function GetStrokeColor(child : {[string] : any}) : Color3
@@ -193,7 +206,8 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 		local PositionX, PositionY, PositionSource = ReadPosition(child)
 		local Rotation = ReadRotation(child)
 		local RelativeTransform = ReadRelativeTransform(child)
-		local Opacity, Color = GetOpacityAndColor(child)
+		local Gradient = Pure.CompileGradientFromFill(Pure.GetPrimaryFill(child.fills))
+		local Opacity, Color = GetOpacityAndColor(child, Gradient)
 		local StrokeColor = GetStrokeColor(child)
 
 		local TextData = child.text or {}
@@ -294,6 +308,7 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			Color = Color or Color3.fromRGB(255, 255, 255),
 			CornerRadius = child.cornerRadius or 0,
 			Shadow = CompileShadowData(child),
+			Gradient = Gradient,
 
 			-- Unique data from import
 			Type = "ImageLabel",

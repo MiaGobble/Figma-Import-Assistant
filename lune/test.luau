@@ -130,6 +130,55 @@ local Extracted = Pure.ExtractImportNodes({
 Expect(#Extracted == 1 and Extracted[1].name == "Settings", "ExtractImportNodes reads envelope.nodes")
 Expect(#Pure.ExtractImportNodes({meta = {plugin = "x"}, nodes = {}}) == 0, "ExtractImportNodes ignores empty nodes")
 
+Expect(Pure.MapFigmaGradientType("GRADIENT_LINEAR") == "Linear", "MapFigmaGradientType linear")
+Expect(Pure.MapFigmaGradientType("GRADIENT_RADIAL") == "Radial", "MapFigmaGradientType radial")
+Expect(Pure.MapFigmaGradientType("GRADIENT_ANGULAR") == "Conical", "MapFigmaGradientType angular")
+Expect(Pure.MapFigmaGradientType("GRADIENT_DIAMOND") == "Elliptical", "MapFigmaGradientType diamond")
+
+local GradRotation = Pure.GradientRotationFromTransform({
+	{0, 1, 0},
+	{-1, 0, 0},
+})
+Expect(math.abs(GradRotation - 90) < 0.01, "GradientRotationFromTransform 90deg")
+
+local SolidPrimary = Pure.GetPrimaryFill({
+	{type = "SOLID", visible = true, opacity = 1, color = {r = 1, g = 0, b = 0, a = 1}},
+	{type = "GRADIENT_LINEAR", visible = true, opacity = 1, gradientStops = {
+		{position = 0, color = {r = 1, g = 0, b = 0, a = 1}},
+		{position = 1, color = {r = 0, g = 0, b = 1, a = 0.5}},
+	}},
+})
+Expect(SolidPrimary ~= nil and SolidPrimary.type == "GRADIENT_LINEAR", "GetPrimaryFill prefers topmost gradient")
+
+local Compiled = Pure.CompileGradientFromFill({
+	type = "GRADIENT_LINEAR",
+	opacity = 0.8,
+	gradientTransform = {{1, 0, 0}, {0, 1, 0}},
+	gradientStops = {
+		{position = 0.25, color = {r = 1, g = 0, b = 0, a = 1}},
+		{position = 0.75, color = {r = 0, g = 0, b = 1, a = 0.5}},
+	},
+})
+Expect(Pure.HasGradient(Compiled), "CompileGradientFromFill builds gradient")
+Expect(Compiled.Type == "Linear", "CompileGradientFromFill type")
+Expect(#Compiled.Colors >= 2, "CompileGradientFromFill colors")
+Expect(Compiled.Colors[1].Time == 0 and Compiled.Colors[#Compiled.Colors].Time == 1, "CompileGradientFromFill endpoints")
+Expect(math.abs(Compiled.Transparencies[1].Transparency - 0.2) < 0.001, "CompileGradientFromFill alpha*opacity at start")
+Expect(Pure.CompileGradientFromFill({type = "SOLID", color = {r = 1, g = 1, b = 1, a = 1}}) == nil, "CompileGradientFromFill ignores solid")
+
+local TransparentPrimary = Pure.GetPrimaryFill({
+	{type = "SOLID", visible = true, opacity = 0, color = {r = 1, g = 0, b = 0, a = 1}},
+})
+Expect(TransparentPrimary ~= nil and TransparentPrimary.opacity == 0, "GetPrimaryFill keeps fully transparent solid")
+Expect(Pure.CompileGradientFromFill({
+	type = "GRADIENT_LINEAR",
+	opacity = 0,
+	gradientStops = {
+		{position = 0, color = {r = 1, g = 0, b = 0, a = 1}},
+		{position = 1, color = {r = 0, g = 0, b = 1, a = 1}},
+	},
+}) == nil, "CompileGradientFromFill skips zero-opacity gradient")
+
 if Failed > 0 then
 	print(`\n{Failed} test(s) failed`)
 	process.exit(1)
