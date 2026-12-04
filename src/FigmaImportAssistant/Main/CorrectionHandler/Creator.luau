@@ -61,25 +61,8 @@ end
 local function ToScaledStrokeThickness(strokePixels : number, sizeX : number, sizeY : number, gui : ScreenGui) : number
 	local ViewportSize = gui:GetAttribute("FigmaSize") or SIZE_DERIVATIVE_REF
 	local ViewportMinAxis = math.min(ViewportSize.X, ViewportSize.Y)
-	local ElementMinAxis = math.min(tonumber(sizeX) or 0, tonumber(sizeY) or 0)
-	local StrokePixels = tonumber(strokePixels) or 0
 
-	if ViewportMinAxis <= 0 then
-		return 0.006
-	end
-
-	if ElementMinAxis <= 0 then
-		local FallbackScale = StrokePixels / ViewportMinAxis
-		return Clamp(FallbackScale * 2.6, 0.0011, 0.035)
-	end
-
-	-- Blend element-relative and viewport-relative stroke scales so thin/small and large
-	-- elements both stay visually closer to expected thickness.
-	local RelativeToElement = StrokePixels / ElementMinAxis
-	local RelativeToViewport = StrokePixels / ViewportMinAxis
-	local HybridScale = (RelativeToElement * 0.75) + (RelativeToViewport * 0.25)
-
-	return Clamp(HybridScale * 2.4, 0.0011, 0.035)
+	return Pure.ToScaledStrokeThickness(strokePixels, sizeX, sizeY, ViewportMinAxis)
 end
 
 local function ResolveFontFromFigma(family : unknown) : Font?

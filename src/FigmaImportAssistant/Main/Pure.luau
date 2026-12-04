@@ -103,4 +103,27 @@ function Pure.GetStrokeWeight(node : {[string] : any}) : number
 	return tonumber(node.strokeWeight) or 0
 end
 
+-- UIStroke ScaledSize thickness is a fraction of the GuiObject's size. Match Figma
+-- pixels with strokePixels / min(width, height). No boost or artificial ceiling.
+function Pure.ToScaledStrokeThickness(strokePixels : number, sizeX : number, sizeY : number, fallbackMinAxis : number?) : number
+	local StrokePixels = tonumber(strokePixels) or 0
+	local ElementMinAxis = math.min(tonumber(sizeX) or 0, tonumber(sizeY) or 0)
+
+	if ElementMinAxis <= 0 then
+		local Fallback = tonumber(fallbackMinAxis) or 0
+
+		if Fallback <= 0 or StrokePixels <= 0 then
+			return 0
+		end
+
+		return StrokePixels / Fallback
+	end
+
+	if StrokePixels <= 0 then
+		return 0
+	end
+
+	return StrokePixels / ElementMinAxis
+end
+
 return Pure

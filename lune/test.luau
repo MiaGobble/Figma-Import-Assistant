@@ -76,6 +76,17 @@ Expect(Pure.GetStrokeWeight({
 	},
 }) == 5, "GetStrokeWeight keeps weight for visible strokes")
 
+Expect(
+	math.abs(Pure.ToScaledStrokeThickness(5, 1265, 743) - (5 / 743)) < 1e-9,
+	"ToScaledStrokeThickness uses element min axis for large frames"
+)
+Expect(
+	math.abs(Pure.ToScaledStrokeThickness(3, 200, 33) - (3 / 33)) < 1e-9,
+	"ToScaledStrokeThickness keeps small-element strokes proportional"
+)
+Expect(Pure.ToScaledStrokeThickness(5, 0, 0, 888.5) == 5 / 888.5, "ToScaledStrokeThickness falls back to viewport min axis")
+Expect(Pure.ToScaledStrokeThickness(0, 100, 100) == 0, "ToScaledStrokeThickness is zero for no stroke")
+
 if Failed > 0 then
 	print(`\n{Failed} test(s) failed`)
 	process.exit(1)
