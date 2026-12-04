@@ -1,0 +1,10 @@
+{
+  "name": "FigmaImportAssistant",
+  "tree": {
+    "$className": "Folder",
+    "$path": "src/FigmaImportAssistant",
+    "Packages": {
+      "$path": "roblox_packages"
+    }
+  }
+}

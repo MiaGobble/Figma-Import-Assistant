@@ -1,0 +1,4462 @@
+{
+    "meta": {
+      "mode": "opportunistic",
+      "plugin": "roblox-figma-importer-assistant",
+      "schemaVersion": 2
+    },
+    "nodes": [
+      {
+        "id": "326:4",
+        "type": "FRAME",
+        "mode": "opportunistic",
+        "name": "Settings@TYPE_FRAME",
+        "visible": true,
+        "width": 1411.5,
+        "height": 888.5000610351562,
+        "x": 230,
+        "y": 94.99996948242188,
+        "relativeTransform": [
+          [
+            1,
+            0,
+            230
+          ],
+          [
+            0,
+            1,
+            94.99996948242188
+          ]
+        ],
+        "strokeWeight": 1,
+        "opacity": 1,
+        "rotation": 0,
+        "clipsContent": false,
+        "fills": [],
+        "strokes": [],
+        "effects": [],
+        "cornerRadius": 0,
+        "text": null,
+        "autoLayout": {
+          "layoutMode": "NONE",
+          "layoutWrap": "NO_WRAP",
+          "primaryAxisSizingMode": "AUTO",
+          "counterAxisSizingMode": "FIXED",
+          "primaryAxisAlignItems": "MIN",
+          "counterAxisAlignItems": "MIN",
+          "itemSpacing": 0,
+          "paddingTop": 0,
+          "paddingBottom": 0,
+          "paddingLeft": 0,
+          "paddingRight": 0
+        },
+        "children": [
+          {
+            "id": "326:5",
+            "type": "VECTOR",
+            "mode": "opportunistic",
+            "name": "Shape2",
+            "visible": true,
+            "width": 164.5,
+            "height": 131.5,
+            "x": 1247,
+            "y": 757.0000610351562,
+            "relativeTransform": [
+              [
+                1,
+                0,
+                1247
+              ],
+              [
+                0,
+                1,
+                757.0000610351562
+              ]
+            ],
+            "strokeWeight": 1,
+            "opacity": 1,
+            "rotation": 0,
+            "clipsContent": false,
+            "fills": [
+              {
+                "type": "SOLID",
+                "visible": true,
+                "opacity": 1,
+                "blendMode": "NORMAL",
+                "color": {
+                  "r": 0,
+                  "g": 0,
+                  "b": 0
+                },
+                "boundVariables": {}
+              }
+            ],
+            "strokes": [],
+            "effects": [],
+            "cornerRadius": 27,
+            "text": null,
+            "autoLayout": null,
+            "children": []
+          },
+          {
+            "id": "326:6",
+            "type": "VECTOR",
+            "mode": "opportunistic",
+            "name": "Shape1",
+            "visible": true,
+            "width": 196.3495330810547,
+            "height": 131.5,
+            "x": 235.93701171875,
+            "y": 113.22891235351562,
+            "relativeTransform": [
+              [
+                -0.861056387424469,
+                -0.5085094571113586,
+                235.93701171875
+              ],
+              [
+                0.5085094571113586,
+                -0.861056387424469,
+                113.22891235351562
+              ]
+            ],
+            "strokeWeight": 1,
+            "opacity": 1,
+            "rotation": -149.43540315837467,
+            "clipsContent": false,
+            "fills": [
+              {
+                "type": "SOLID",
+                "visible": true,
+                "opacity": 1,
+                "blendMode": "NORMAL",
+                "color": {
+                  "r": 0,
+                  "g": 0,
+                  "b": 0
+                },
+                "boundVariables": {}
+              }
+            ],
+            "strokes": [],
+            "effects": [],
+            "cornerRadius": 27,
+            "text": null,
+            "autoLayout": null,
+            "children": []
+          },
+          {
+            "id": "326:7",
+            "type": "FRAME",
+            "mode": "opportunistic",
+            "name": "Content",
+            "visible": true,
+            "width": 1265,
+            "height": 743,
+            "x": 97,
+            "y": 91.00003051757812,
+            "relativeTransform": [
+              [
+                1,
+                0,
+                97
+              ],
+              [
+                0,
+                1,
+                91.00003051757812
+              ]
+            ],
+            "strokeWeight": 5,
+            "opacity": 1,
+            "rotation": 0,
+            "clipsContent": true,
+            "fills": [
+              {
+                "type": "SOLID",
+                "visible": true,
+                "opacity": 1,
+                "blendMode": "NORMAL",
+                "color": {
+                  "r": 1,
+                  "g": 1,
+                  "b": 1
+                },
+                "boundVariables": {}
+              }
+            ],
+            "strokes": [
+              {
+                "type": "SOLID",
+                "visible": true,
+                "opacity": 1,
+                "blendMode": "NORMAL",
+                "color": {
+                  "r": 0,
+                  "g": 0,
+                  "b": 0
+                },
+                "boundVariables": {}
+              }
+            ],
+            "effects": [
+              {
+                "type": "DROP_SHADOW",
+                "visible": true,
+                "radius": 0,
+                "boundVariables": {},
+                "color": {
+                  "r": 0,
+                  "g": 0,
+                  "b": 0,
+                  "a": 1
+                },
+                "offset": {
+                  "x": -10,
+                  "y": 10
+                },
+                "spread": 0,
+                "blendMode": "NORMAL",
+                "showShadowBehindNode": false
+              }
+            ],
+            "cornerRadius": 20,
+            "text": null,
+            "autoLayout": {
+              "layoutMode": "NONE",
+              "layoutWrap": "NO_WRAP",
+              "primaryAxisSizingMode": "AUTO",
+              "counterAxisSizingMode": "FIXED",
+              "primaryAxisAlignItems": "MIN",
+              "counterAxisAlignItems": "MIN",
+              "itemSpacing": 0,
+              "paddingTop": 0,
+              "paddingBottom": 0,
+              "paddingLeft": 0,
+              "paddingRight": 0
+            },
+            "children": [
+              {
+                "id": "326:8",
+                "type": "FRAME",
+                "mode": "opportunistic",
+                "name": "Title@GROUP",
+                "visible": true,
+                "width": 1265,
+                "height": 56,
+                "x": 0,
+                "y": 0,
+                "relativeTransform": [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    0
+                  ]
+                ],
+                "strokeWeight": 3,
+                "opacity": 1,
+                "rotation": 0,
+                "clipsContent": true,
+                "fills": [
+                  {
+                    "type": "SOLID",
+                    "visible": true,
+                    "opacity": 1,
+                    "blendMode": "NORMAL",
+                    "color": {
+                      "r": 0.08196190744638443,
+                      "g": 0.817342221736908,
+                      "b": 0.9471153616905212
+                    },
+                    "boundVariables": {}
+                  },
+                  {
+                    "type": "PATTERN",
+                    "visible": true,
+                    "opacity": 0.05000000074505806,
+                    "blendMode": "NORMAL",
+                    "sourceNodeId": "6:277",
+                    "tileType": "HORIZONTAL_HEXAGONAL",
+                    "scalingFactor": 0.05000000074505806,
+                    "spacing": {
+                      "x": 1,
+                      "y": 1
+                    },
+                    "horizontalAlignment": "CENTER",
+                    "verticalAlignment": "CENTER"
+                  },
+                  {
+                    "type": "GRADIENT_LINEAR",
+                    "visible": true,
+                    "opacity": 1,
+                    "blendMode": "NORMAL",
+                    "gradientStops": [
+                      {
+                        "color": {
+                          "r": 0.08235294371843338,
+                          "g": 0.8156862854957581,
+                          "b": 0.9490196108818054,
+                          "a": 0
+                        },
+                        "position": 0,
+                        "boundVariables": {}
+                      },
+                      {
+                        "color": {
+                          "r": 0.08235294371843338,
+                          "g": 0.8156862854957581,
+                          "b": 0.9490196108818054,
+                          "a": 1
+                        },
+                        "position": 1,
+                        "boundVariables": {}
+                      }
+                    ],
+                    "gradientTransform": [
+                      [
+                        0,
+                        1,
+                        0
+                      ],
+                      [
+                        -435.7655944824219,
+                        0,
+                        218.38279724121094
+                      ]
+                    ]
+                  }
+                ],
+                "strokes": [],
+                "effects": [
+                  {
+                    "type": "DROP_SHADOW",
+                    "visible": true,
+                    "radius": 0,
+                    "boundVariables": {},
+                    "color": {
+                      "r": 0,
+                      "g": 0,
+                      "b": 0,
+                      "a": 1
+                    },
+                    "offset": {
+                      "x": 0,
+                      "y": 5
+                    },
+                    "spread": 0,
+                    "blendMode": "NORMAL",
+                    "showShadowBehindNode": false
+                  }
+                ],
+                "cornerRadius": 0,
+                "text": null,
+                "autoLayout": {
+                  "layoutMode": "NONE",
+                  "layoutWrap": "NO_WRAP",
+                  "primaryAxisSizingMode": "AUTO",
+                  "counterAxisSizingMode": "FIXED",
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "MIN",
+                  "itemSpacing": 0,
+                  "paddingTop": 0,
+                  "paddingBottom": 0,
+                  "paddingLeft": 0,
+                  "paddingRight": 0
+                },
+                "children": [
+                  {
+                    "id": "326:9",
+                    "type": "TEXT",
+                    "mode": "opportunistic",
+                    "name": "Settings",
+                    "visible": true,
+                    "width": 142,
+                    "height": 50,
+                    "x": 561,
+                    "y": 3,
+                    "relativeTransform": [
+                      [
+                        1,
+                        0,
+                        561
+                      ],
+                      [
+                        0,
+                        1,
+                        3
+                      ]
+                    ],
+                    "strokeWeight": 2,
+                    "opacity": 1,
+                    "rotation": 0,
+                    "clipsContent": false,
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 1,
+                          "g": 1,
+                          "b": 1
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "strokes": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "effects": [],
+                    "cornerRadius": 0,
+                    "text": {
+                      "characters": "Settings",
+                      "textAlignHorizontal": "CENTER",
+                      "textAlignVertical": "TOP",
+                      "textAutoResize": "WIDTH_AND_HEIGHT",
+                      "fontSize": 40,
+                      "fontName": {
+                        "family": "Source Sans Pro",
+                        "style": "Bold Italic"
+                      },
+                      "lineHeight": {
+                        "unit": "AUTO"
+                      },
+                      "letterSpacing": {
+                        "unit": "PERCENT",
+                        "value": 0
+                      }
+                    },
+                    "autoLayout": null,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "id": "326:10",
+                "type": "FRAME",
+                "mode": "opportunistic",
+                "name": "ScrollingFrame@TYPE_FRAME",
+                "visible": true,
+                "width": 976,
+                "height": 606,
+                "x": 289,
+                "y": 137,
+                "relativeTransform": [
+                  [
+                    1,
+                    0,
+                    289
+                  ],
+                  [
+                    0,
+                    1,
+                    137
+                  ]
+                ],
+                "strokeWeight": 1,
+                "opacity": 1,
+                "rotation": 0,
+                "clipsContent": true,
+                "fills": [],
+                "strokes": [],
+                "effects": [],
+                "cornerRadius": 0,
+                "text": null,
+                "autoLayout": {
+                  "layoutMode": "HORIZONTAL",
+                  "layoutWrap": "WRAP",
+                  "primaryAxisSizingMode": "FIXED",
+                  "counterAxisSizingMode": "FIXED",
+                  "primaryAxisAlignItems": "CENTER",
+                  "counterAxisAlignItems": "MIN",
+                  "itemSpacing": 20,
+                  "paddingTop": 15,
+                  "paddingBottom": 15,
+                  "paddingLeft": 10,
+                  "paddingRight": 10
+                },
+                "children": [
+                  {
+                    "id": "326:14",
+                    "type": "FRAME",
+                    "mode": "opportunistic",
+                    "name": "ToggleSetting",
+                    "visible": true,
+                    "width": 458,
+                    "height": 109,
+                    "x": 20,
+                    "y": 15,
+                    "relativeTransform": [
+                      [
+                        1,
+                        0,
+                        20
+                      ],
+                      [
+                        0,
+                        1,
+                        15
+                      ]
+                    ],
+                    "strokeWeight": 3,
+                    "opacity": 1,
+                    "rotation": 0,
+                    "clipsContent": true,
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0.8274509906768799,
+                          "g": 0.8274509906768799,
+                          "b": 0.8274509906768799
+                        },
+                        "boundVariables": {}
+                      },
+                      {
+                        "type": "PATTERN",
+                        "visible": true,
+                        "opacity": 0.05000000074505806,
+                        "blendMode": "NORMAL",
+                        "sourceNodeId": "6:171",
+                        "tileType": "HORIZONTAL_HEXAGONAL",
+                        "scalingFactor": 0.029999999329447746,
+                        "spacing": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "horizontalAlignment": "CENTER",
+                        "verticalAlignment": "CENTER"
+                      },
+                      {
+                        "type": "GRADIENT_LINEAR",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "gradientStops": [
+                          {
+                            "color": {
+                              "r": 0.8274509906768799,
+                              "g": 0.8274509906768799,
+                              "b": 0.8274509906768799,
+                              "a": 0
+                            },
+                            "position": 0,
+                            "boundVariables": {}
+                          },
+                          {
+                            "color": {
+                              "r": 0.8274509906768799,
+                              "g": 0.8274509906768799,
+                              "b": 0.8274509906768799,
+                              "a": 1
+                            },
+                            "position": 1,
+                            "boundVariables": {}
+                          }
+                        ],
+                        "gradientTransform": [
+                          [
+                            1,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            1,
+                            0
+                          ]
+                        ]
+                      }
+                    ],
+                    "strokes": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "effects": [
+                      {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "radius": 0,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 3,
+                          "y": 3
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL",
+                        "showShadowBehindNode": false
+                      },
+                      {
+                        "type": "INNER_SHADOW",
+                        "visible": true,
+                        "radius": 25,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 1,
+                          "g": 1,
+                          "b": 1,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL"
+                      }
+                    ],
+                    "cornerRadius": 5,
+                    "text": null,
+                    "autoLayout": {
+                      "layoutMode": "NONE",
+                      "layoutWrap": "NO_WRAP",
+                      "primaryAxisSizingMode": "FIXED",
+                      "counterAxisSizingMode": "FIXED",
+                      "primaryAxisAlignItems": "CENTER",
+                      "counterAxisAlignItems": "CENTER",
+                      "itemSpacing": 20,
+                      "paddingTop": 22,
+                      "paddingBottom": 22,
+                      "paddingLeft": 18,
+                      "paddingRight": 18
+                    },
+                    "children": [
+                      {
+                        "id": "326:15",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Title",
+                        "visible": true,
+                        "width": 292,
+                        "height": 47,
+                        "x": 12,
+                        "y": 12,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            12
+                          ],
+                          [
+                            0,
+                            1,
+                            12
+                          ]
+                        ],
+                        "strokeWeight": 2,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "Setting",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 35,
+                          "fontName": {
+                            "family": "Fredoka One",
+                            "style": "Regular"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "326:16",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Description",
+                        "visible": true,
+                        "width": 213,
+                        "height": 40,
+                        "x": 12,
+                        "y": 57,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            12
+                          ],
+                          [
+                            0,
+                            1,
+                            57
+                          ]
+                        ],
+                        "strokeWeight": 1,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "This is what the setting does. A description!",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 15,
+                          "fontName": {
+                            "family": "Source Sans Pro",
+                            "style": "Black Italic"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "326:17",
+                        "type": "FRAME",
+                        "mode": "opportunistic",
+                        "name": "Toggle",
+                        "visible": true,
+                        "width": 105,
+                        "height": 33,
+                        "x": 334,
+                        "y": 38,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            334
+                          ],
+                          [
+                            0,
+                            1,
+                            38
+                          ]
+                        ],
+                        "strokeWeight": 3,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": true,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 40,
+                        "text": null,
+                        "autoLayout": {
+                          "layoutMode": "NONE",
+                          "layoutWrap": "NO_WRAP",
+                          "primaryAxisSizingMode": "AUTO",
+                          "counterAxisSizingMode": "FIXED",
+                          "primaryAxisAlignItems": "MIN",
+                          "counterAxisAlignItems": "MIN",
+                          "itemSpacing": 0,
+                          "paddingTop": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "paddingRight": 0
+                        },
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "326:19",
+                    "type": "FRAME",
+                    "mode": "opportunistic",
+                    "name": "ToggleSetting",
+                    "visible": true,
+                    "width": 458,
+                    "height": 109,
+                    "x": 498,
+                    "y": 15,
+                    "relativeTransform": [
+                      [
+                        1,
+                        0,
+                        498
+                      ],
+                      [
+                        0,
+                        1,
+                        15
+                      ]
+                    ],
+                    "strokeWeight": 3,
+                    "opacity": 1,
+                    "rotation": 0,
+                    "clipsContent": true,
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0.8274509906768799,
+                          "g": 0.8274509906768799,
+                          "b": 0.8274509906768799
+                        },
+                        "boundVariables": {}
+                      },
+                      {
+                        "type": "PATTERN",
+                        "visible": true,
+                        "opacity": 0.05000000074505806,
+                        "blendMode": "NORMAL",
+                        "sourceNodeId": "6:171",
+                        "tileType": "HORIZONTAL_HEXAGONAL",
+                        "scalingFactor": 0.029999999329447746,
+                        "spacing": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "horizontalAlignment": "CENTER",
+                        "verticalAlignment": "CENTER"
+                      },
+                      {
+                        "type": "GRADIENT_LINEAR",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "gradientStops": [
+                          {
+                            "color": {
+                              "r": 0.8274509906768799,
+                              "g": 0.8274509906768799,
+                              "b": 0.8274509906768799,
+                              "a": 0
+                            },
+                            "position": 0,
+                            "boundVariables": {}
+                          },
+                          {
+                            "color": {
+                              "r": 0.8274509906768799,
+                              "g": 0.8274509906768799,
+                              "b": 0.8274509906768799,
+                              "a": 1
+                            },
+                            "position": 1,
+                            "boundVariables": {}
+                          }
+                        ],
+                        "gradientTransform": [
+                          [
+                            1,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            1,
+                            0
+                          ]
+                        ]
+                      }
+                    ],
+                    "strokes": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "effects": [
+                      {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "radius": 0,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 3,
+                          "y": 3
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL",
+                        "showShadowBehindNode": false
+                      },
+                      {
+                        "type": "INNER_SHADOW",
+                        "visible": true,
+                        "radius": 25,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 1,
+                          "g": 1,
+                          "b": 1,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL"
+                      }
+                    ],
+                    "cornerRadius": 5,
+                    "text": null,
+                    "autoLayout": {
+                      "layoutMode": "NONE",
+                      "layoutWrap": "NO_WRAP",
+                      "primaryAxisSizingMode": "FIXED",
+                      "counterAxisSizingMode": "FIXED",
+                      "primaryAxisAlignItems": "CENTER",
+                      "counterAxisAlignItems": "CENTER",
+                      "itemSpacing": 20,
+                      "paddingTop": 22,
+                      "paddingBottom": 22,
+                      "paddingLeft": 18,
+                      "paddingRight": 18
+                    },
+                    "children": [
+                      {
+                        "id": "326:20",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Title",
+                        "visible": true,
+                        "width": 292,
+                        "height": 47,
+                        "x": 12,
+                        "y": 12,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            12
+                          ],
+                          [
+                            0,
+                            1,
+                            12
+                          ]
+                        ],
+                        "strokeWeight": 2,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "Setting",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 35,
+                          "fontName": {
+                            "family": "Fredoka One",
+                            "style": "Regular"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "326:21",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Description",
+                        "visible": true,
+                        "width": 213,
+                        "height": 40,
+                        "x": 12,
+                        "y": 57,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            12
+                          ],
+                          [
+                            0,
+                            1,
+                            57
+                          ]
+                        ],
+                        "strokeWeight": 1,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "This is what the setting does. A description!",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 15,
+                          "fontName": {
+                            "family": "Source Sans Pro",
+                            "style": "Black Italic"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "326:22",
+                        "type": "FRAME",
+                        "mode": "opportunistic",
+                        "name": "Toggle",
+                        "visible": true,
+                        "width": 105,
+                        "height": 33,
+                        "x": 334,
+                        "y": 38,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            334
+                          ],
+                          [
+                            0,
+                            1,
+                            38
+                          ]
+                        ],
+                        "strokeWeight": 3,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": true,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 40,
+                        "text": null,
+                        "autoLayout": {
+                          "layoutMode": "NONE",
+                          "layoutWrap": "NO_WRAP",
+                          "primaryAxisSizingMode": "AUTO",
+                          "counterAxisSizingMode": "FIXED",
+                          "primaryAxisAlignItems": "MIN",
+                          "counterAxisAlignItems": "MIN",
+                          "itemSpacing": 0,
+                          "paddingTop": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "paddingRight": 0
+                        },
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "326:28",
+                    "type": "FRAME",
+                    "mode": "opportunistic",
+                    "name": "ToggleSetting",
+                    "visible": true,
+                    "width": 458,
+                    "height": 109,
+                    "x": 20,
+                    "y": 144,
+                    "relativeTransform": [
+                      [
+                        1,
+                        0,
+                        20
+                      ],
+                      [
+                        0,
+                        1,
+                        144
+                      ]
+                    ],
+                    "strokeWeight": 3,
+                    "opacity": 1,
+                    "rotation": 0,
+                    "clipsContent": true,
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0.8274509906768799,
+                          "g": 0.8274509906768799,
+                          "b": 0.8274509906768799
+                        },
+                        "boundVariables": {}
+                      },
+                      {
+                        "type": "PATTERN",
+                        "visible": true,
+                        "opacity": 0.05000000074505806,
+                        "blendMode": "NORMAL",
+                        "sourceNodeId": "6:171",
+                        "tileType": "HORIZONTAL_HEXAGONAL",
+                        "scalingFactor": 0.029999999329447746,
+                        "spacing": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "horizontalAlignment": "CENTER",
+                        "verticalAlignment": "CENTER"
+                      },
+                      {
+                        "type": "GRADIENT_LINEAR",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "gradientStops": [
+                          {
+                            "color": {
+                              "r": 0.8274509906768799,
+                              "g": 0.8274509906768799,
+                              "b": 0.8274509906768799,
+                              "a": 0
+                            },
+                            "position": 0,
+                            "boundVariables": {}
+                          },
+                          {
+                            "color": {
+                              "r": 0.8274509906768799,
+                              "g": 0.8274509906768799,
+                              "b": 0.8274509906768799,
+                              "a": 1
+                            },
+                            "position": 1,
+                            "boundVariables": {}
+                          }
+                        ],
+                        "gradientTransform": [
+                          [
+                            1,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            1,
+                            0
+                          ]
+                        ]
+                      }
+                    ],
+                    "strokes": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "effects": [
+                      {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "radius": 0,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 3,
+                          "y": 3
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL",
+                        "showShadowBehindNode": false
+                      },
+                      {
+                        "type": "INNER_SHADOW",
+                        "visible": true,
+                        "radius": 25,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 1,
+                          "g": 1,
+                          "b": 1,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL"
+                      }
+                    ],
+                    "cornerRadius": 5,
+                    "text": null,
+                    "autoLayout": {
+                      "layoutMode": "NONE",
+                      "layoutWrap": "NO_WRAP",
+                      "primaryAxisSizingMode": "FIXED",
+                      "counterAxisSizingMode": "FIXED",
+                      "primaryAxisAlignItems": "CENTER",
+                      "counterAxisAlignItems": "CENTER",
+                      "itemSpacing": 20,
+                      "paddingTop": 22,
+                      "paddingBottom": 22,
+                      "paddingLeft": 18,
+                      "paddingRight": 18
+                    },
+                    "children": [
+                      {
+                        "id": "326:29",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Title",
+                        "visible": true,
+                        "width": 292,
+                        "height": 47,
+                        "x": 12,
+                        "y": 12,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            12
+                          ],
+                          [
+                            0,
+                            1,
+                            12
+                          ]
+                        ],
+                        "strokeWeight": 2,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "Setting",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 35,
+                          "fontName": {
+                            "family": "Fredoka One",
+                            "style": "Regular"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "326:30",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Description",
+                        "visible": true,
+                        "width": 213,
+                        "height": 40,
+                        "x": 12,
+                        "y": 57,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            12
+                          ],
+                          [
+                            0,
+                            1,
+                            57
+                          ]
+                        ],
+                        "strokeWeight": 1,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "This is what the setting does. A description!",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 15,
+                          "fontName": {
+                            "family": "Source Sans Pro",
+                            "style": "Black Italic"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "326:31",
+                        "type": "FRAME",
+                        "mode": "opportunistic",
+                        "name": "Toggle",
+                        "visible": true,
+                        "width": 105,
+                        "height": 33,
+                        "x": 334,
+                        "y": 38,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            334
+                          ],
+                          [
+                            0,
+                            1,
+                            38
+                          ]
+                        ],
+                        "strokeWeight": 3,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": true,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 40,
+                        "text": null,
+                        "autoLayout": {
+                          "layoutMode": "NONE",
+                          "layoutWrap": "NO_WRAP",
+                          "primaryAxisSizingMode": "AUTO",
+                          "counterAxisSizingMode": "FIXED",
+                          "primaryAxisAlignItems": "MIN",
+                          "counterAxisAlignItems": "MIN",
+                          "itemSpacing": 0,
+                          "paddingTop": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "paddingRight": 0
+                        },
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "326:34",
+                    "type": "FRAME",
+                    "mode": "opportunistic",
+                    "name": "ToggleSetting",
+                    "visible": true,
+                    "width": 458,
+                    "height": 109,
+                    "x": 498,
+                    "y": 144,
+                    "relativeTransform": [
+                      [
+                        1,
+                        0,
+                        498
+                      ],
+                      [
+                        0,
+                        1,
+                        144
+                      ]
+                    ],
+                    "strokeWeight": 3,
+                    "opacity": 1,
+                    "rotation": 0,
+                    "clipsContent": true,
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0.8274509906768799,
+                          "g": 0.8274509906768799,
+                          "b": 0.8274509906768799
+                        },
+                        "boundVariables": {}
+                      },
+                      {
+                        "type": "PATTERN",
+                        "visible": true,
+                        "opacity": 0.05000000074505806,
+                        "blendMode": "NORMAL",
+                        "sourceNodeId": "6:171",
+                        "tileType": "HORIZONTAL_HEXAGONAL",
+                        "scalingFactor": 0.029999999329447746,
+                        "spacing": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "horizontalAlignment": "CENTER",
+                        "verticalAlignment": "CENTER"
+                      },
+                      {
+                        "type": "GRADIENT_LINEAR",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "gradientStops": [
+                          {
+                            "color": {
+                              "r": 0.8274509906768799,
+                              "g": 0.8274509906768799,
+                              "b": 0.8274509906768799,
+                              "a": 0
+                            },
+                            "position": 0,
+                            "boundVariables": {}
+                          },
+                          {
+                            "color": {
+                              "r": 0.8274509906768799,
+                              "g": 0.8274509906768799,
+                              "b": 0.8274509906768799,
+                              "a": 1
+                            },
+                            "position": 1,
+                            "boundVariables": {}
+                          }
+                        ],
+                        "gradientTransform": [
+                          [
+                            1,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            1,
+                            0
+                          ]
+                        ]
+                      }
+                    ],
+                    "strokes": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "effects": [
+                      {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "radius": 0,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 3,
+                          "y": 3
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL",
+                        "showShadowBehindNode": false
+                      },
+                      {
+                        "type": "INNER_SHADOW",
+                        "visible": true,
+                        "radius": 25,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 1,
+                          "g": 1,
+                          "b": 1,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL"
+                      }
+                    ],
+                    "cornerRadius": 5,
+                    "text": null,
+                    "autoLayout": {
+                      "layoutMode": "NONE",
+                      "layoutWrap": "NO_WRAP",
+                      "primaryAxisSizingMode": "FIXED",
+                      "counterAxisSizingMode": "FIXED",
+                      "primaryAxisAlignItems": "CENTER",
+                      "counterAxisAlignItems": "CENTER",
+                      "itemSpacing": 20,
+                      "paddingTop": 22,
+                      "paddingBottom": 22,
+                      "paddingLeft": 18,
+                      "paddingRight": 18
+                    },
+                    "children": [
+                      {
+                        "id": "326:35",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Title",
+                        "visible": true,
+                        "width": 292,
+                        "height": 47,
+                        "x": 12,
+                        "y": 12,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            12
+                          ],
+                          [
+                            0,
+                            1,
+                            12
+                          ]
+                        ],
+                        "strokeWeight": 2,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "Setting",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 35,
+                          "fontName": {
+                            "family": "Fredoka One",
+                            "style": "Regular"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "326:36",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Description",
+                        "visible": true,
+                        "width": 213,
+                        "height": 40,
+                        "x": 12,
+                        "y": 57,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            12
+                          ],
+                          [
+                            0,
+                            1,
+                            57
+                          ]
+                        ],
+                        "strokeWeight": 1,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "This is what the setting does. A description!",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 15,
+                          "fontName": {
+                            "family": "Source Sans Pro",
+                            "style": "Black Italic"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "326:37",
+                        "type": "FRAME",
+                        "mode": "opportunistic",
+                        "name": "Toggle",
+                        "visible": true,
+                        "width": 105,
+                        "height": 33,
+                        "x": 334,
+                        "y": 38,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            334
+                          ],
+                          [
+                            0,
+                            1,
+                            38
+                          ]
+                        ],
+                        "strokeWeight": 3,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": true,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 40,
+                        "text": null,
+                        "autoLayout": {
+                          "layoutMode": "NONE",
+                          "layoutWrap": "NO_WRAP",
+                          "primaryAxisSizingMode": "AUTO",
+                          "counterAxisSizingMode": "FIXED",
+                          "primaryAxisAlignItems": "MIN",
+                          "counterAxisAlignItems": "MIN",
+                          "itemSpacing": 0,
+                          "paddingTop": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "paddingRight": 0
+                        },
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "326:40",
+                    "type": "FRAME",
+                    "mode": "opportunistic",
+                    "name": "ToggleSetting",
+                    "visible": true,
+                    "width": 458,
+                    "height": 109,
+                    "x": 20,
+                    "y": 273,
+                    "relativeTransform": [
+                      [
+                        1,
+                        0,
+                        20
+                      ],
+                      [
+                        0,
+                        1,
+                        273
+                      ]
+                    ],
+                    "strokeWeight": 3,
+                    "opacity": 1,
+                    "rotation": 0,
+                    "clipsContent": true,
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0.8274509906768799,
+                          "g": 0.8274509906768799,
+                          "b": 0.8274509906768799
+                        },
+                        "boundVariables": {}
+                      },
+                      {
+                        "type": "PATTERN",
+                        "visible": true,
+                        "opacity": 0.05000000074505806,
+                        "blendMode": "NORMAL",
+                        "sourceNodeId": "6:171",
+                        "tileType": "HORIZONTAL_HEXAGONAL",
+                        "scalingFactor": 0.029999999329447746,
+                        "spacing": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "horizontalAlignment": "CENTER",
+                        "verticalAlignment": "CENTER"
+                      },
+                      {
+                        "type": "GRADIENT_LINEAR",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "gradientStops": [
+                          {
+                            "color": {
+                              "r": 0.8274509906768799,
+                              "g": 0.8274509906768799,
+                              "b": 0.8274509906768799,
+                              "a": 0
+                            },
+                            "position": 0,
+                            "boundVariables": {}
+                          },
+                          {
+                            "color": {
+                              "r": 0.8274509906768799,
+                              "g": 0.8274509906768799,
+                              "b": 0.8274509906768799,
+                              "a": 1
+                            },
+                            "position": 1,
+                            "boundVariables": {}
+                          }
+                        ],
+                        "gradientTransform": [
+                          [
+                            1,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            1,
+                            0
+                          ]
+                        ]
+                      }
+                    ],
+                    "strokes": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "effects": [
+                      {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "radius": 0,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 3,
+                          "y": 3
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL",
+                        "showShadowBehindNode": false
+                      },
+                      {
+                        "type": "INNER_SHADOW",
+                        "visible": true,
+                        "radius": 25,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 1,
+                          "g": 1,
+                          "b": 1,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL"
+                      }
+                    ],
+                    "cornerRadius": 5,
+                    "text": null,
+                    "autoLayout": {
+                      "layoutMode": "NONE",
+                      "layoutWrap": "NO_WRAP",
+                      "primaryAxisSizingMode": "FIXED",
+                      "counterAxisSizingMode": "FIXED",
+                      "primaryAxisAlignItems": "CENTER",
+                      "counterAxisAlignItems": "CENTER",
+                      "itemSpacing": 20,
+                      "paddingTop": 22,
+                      "paddingBottom": 22,
+                      "paddingLeft": 18,
+                      "paddingRight": 18
+                    },
+                    "children": [
+                      {
+                        "id": "326:41",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Title",
+                        "visible": true,
+                        "width": 292,
+                        "height": 47,
+                        "x": 12,
+                        "y": 12,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            12
+                          ],
+                          [
+                            0,
+                            1,
+                            12
+                          ]
+                        ],
+                        "strokeWeight": 2,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "Setting",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 35,
+                          "fontName": {
+                            "family": "Fredoka One",
+                            "style": "Regular"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "326:42",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Description",
+                        "visible": true,
+                        "width": 213,
+                        "height": 40,
+                        "x": 12,
+                        "y": 57,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            12
+                          ],
+                          [
+                            0,
+                            1,
+                            57
+                          ]
+                        ],
+                        "strokeWeight": 1,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "This is what the setting does. A description!",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 15,
+                          "fontName": {
+                            "family": "Source Sans Pro",
+                            "style": "Black Italic"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "326:43",
+                        "type": "FRAME",
+                        "mode": "opportunistic",
+                        "name": "Toggle",
+                        "visible": true,
+                        "width": 105,
+                        "height": 33,
+                        "x": 334,
+                        "y": 38,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            334
+                          ],
+                          [
+                            0,
+                            1,
+                            38
+                          ]
+                        ],
+                        "strokeWeight": 3,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": true,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 40,
+                        "text": null,
+                        "autoLayout": {
+                          "layoutMode": "NONE",
+                          "layoutWrap": "NO_WRAP",
+                          "primaryAxisSizingMode": "AUTO",
+                          "counterAxisSizingMode": "FIXED",
+                          "primaryAxisAlignItems": "MIN",
+                          "counterAxisAlignItems": "MIN",
+                          "itemSpacing": 0,
+                          "paddingTop": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "paddingRight": 0
+                        },
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "id": "326:46",
+                    "type": "FRAME",
+                    "mode": "opportunistic",
+                    "name": "ToggleSetting",
+                    "visible": true,
+                    "width": 458,
+                    "height": 109,
+                    "x": 498,
+                    "y": 273,
+                    "relativeTransform": [
+                      [
+                        1,
+                        0,
+                        498
+                      ],
+                      [
+                        0,
+                        1,
+                        273
+                      ]
+                    ],
+                    "strokeWeight": 3,
+                    "opacity": 1,
+                    "rotation": 0,
+                    "clipsContent": true,
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0.8274509906768799,
+                          "g": 0.8274509906768799,
+                          "b": 0.8274509906768799
+                        },
+                        "boundVariables": {}
+                      },
+                      {
+                        "type": "PATTERN",
+                        "visible": true,
+                        "opacity": 0.05000000074505806,
+                        "blendMode": "NORMAL",
+                        "sourceNodeId": "6:171",
+                        "tileType": "HORIZONTAL_HEXAGONAL",
+                        "scalingFactor": 0.029999999329447746,
+                        "spacing": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "horizontalAlignment": "CENTER",
+                        "verticalAlignment": "CENTER"
+                      },
+                      {
+                        "type": "GRADIENT_LINEAR",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "gradientStops": [
+                          {
+                            "color": {
+                              "r": 0.8274509906768799,
+                              "g": 0.8274509906768799,
+                              "b": 0.8274509906768799,
+                              "a": 0
+                            },
+                            "position": 0,
+                            "boundVariables": {}
+                          },
+                          {
+                            "color": {
+                              "r": 0.8274509906768799,
+                              "g": 0.8274509906768799,
+                              "b": 0.8274509906768799,
+                              "a": 1
+                            },
+                            "position": 1,
+                            "boundVariables": {}
+                          }
+                        ],
+                        "gradientTransform": [
+                          [
+                            1,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            1,
+                            0
+                          ]
+                        ]
+                      }
+                    ],
+                    "strokes": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "effects": [
+                      {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "radius": 0,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 3,
+                          "y": 3
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL",
+                        "showShadowBehindNode": false
+                      },
+                      {
+                        "type": "INNER_SHADOW",
+                        "visible": true,
+                        "radius": 25,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 1,
+                          "g": 1,
+                          "b": 1,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 0,
+                          "y": 0
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL"
+                      }
+                    ],
+                    "cornerRadius": 5,
+                    "text": null,
+                    "autoLayout": {
+                      "layoutMode": "NONE",
+                      "layoutWrap": "NO_WRAP",
+                      "primaryAxisSizingMode": "FIXED",
+                      "counterAxisSizingMode": "FIXED",
+                      "primaryAxisAlignItems": "CENTER",
+                      "counterAxisAlignItems": "CENTER",
+                      "itemSpacing": 20,
+                      "paddingTop": 22,
+                      "paddingBottom": 22,
+                      "paddingLeft": 18,
+                      "paddingRight": 18
+                    },
+                    "children": [
+                      {
+                        "id": "326:47",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Title",
+                        "visible": true,
+                        "width": 292,
+                        "height": 47,
+                        "x": 12,
+                        "y": 12,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            12
+                          ],
+                          [
+                            0,
+                            1,
+                            12
+                          ]
+                        ],
+                        "strokeWeight": 2,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "Setting",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 35,
+                          "fontName": {
+                            "family": "Fredoka One",
+                            "style": "Regular"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "326:48",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Description",
+                        "visible": true,
+                        "width": 213,
+                        "height": 40,
+                        "x": 12,
+                        "y": 57,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            12
+                          ],
+                          [
+                            0,
+                            1,
+                            57
+                          ]
+                        ],
+                        "strokeWeight": 1,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "This is what the setting does. A description!",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 15,
+                          "fontName": {
+                            "family": "Source Sans Pro",
+                            "style": "Black Italic"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "326:49",
+                        "type": "FRAME",
+                        "mode": "opportunistic",
+                        "name": "Toggle",
+                        "visible": true,
+                        "width": 105,
+                        "height": 33,
+                        "x": 334,
+                        "y": 38,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            334
+                          ],
+                          [
+                            0,
+                            1,
+                            38
+                          ]
+                        ],
+                        "strokeWeight": 3,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": true,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 40,
+                        "text": null,
+                        "autoLayout": {
+                          "layoutMode": "NONE",
+                          "layoutWrap": "NO_WRAP",
+                          "primaryAxisSizingMode": "AUTO",
+                          "counterAxisSizingMode": "FIXED",
+                          "primaryAxisAlignItems": "MIN",
+                          "counterAxisAlignItems": "MIN",
+                          "itemSpacing": 0,
+                          "paddingTop": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "paddingRight": 0
+                        },
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "326:52",
+                "type": "FRAME",
+                "mode": "opportunistic",
+                "name": "Categories",
+                "visible": true,
+                "width": 289,
+                "height": 681,
+                "x": 0,
+                "y": 61,
+                "relativeTransform": [
+                  [
+                    1,
+                    0,
+                    0
+                  ],
+                  [
+                    0,
+                    1,
+                    61
+                  ]
+                ],
+                "strokeWeight": 5,
+                "opacity": 1,
+                "rotation": 0,
+                "clipsContent": true,
+                "fills": [
+                  {
+                    "type": "SOLID",
+                    "visible": true,
+                    "opacity": 1,
+                    "blendMode": "NORMAL",
+                    "color": {
+                      "r": 0.9086538553237915,
+                      "g": 0.9086538553237915,
+                      "b": 0.9086538553237915,
+                      "sourceColor": {
+                        "space": "HSB",
+                        "h": 0,
+                        "s": 0,
+                        "b": 0.9086538553237915
+                      }
+                    },
+                    "boundVariables": {}
+                  }
+                ],
+                "strokes": [
+                  {
+                    "type": "SOLID",
+                    "visible": true,
+                    "opacity": 1,
+                    "blendMode": "NORMAL",
+                    "color": {
+                      "r": 0,
+                      "g": 0,
+                      "b": 0
+                    },
+                    "boundVariables": {}
+                  }
+                ],
+                "effects": [],
+                "cornerRadius": 0,
+                "text": null,
+                "autoLayout": {
+                  "layoutMode": "VERTICAL",
+                  "layoutWrap": "NO_WRAP",
+                  "primaryAxisSizingMode": "FIXED",
+                  "counterAxisSizingMode": "FIXED",
+                  "primaryAxisAlignItems": "MIN",
+                  "counterAxisAlignItems": "CENTER",
+                  "itemSpacing": 15,
+                  "paddingTop": 10,
+                  "paddingBottom": 10,
+                  "paddingLeft": 10,
+                  "paddingRight": 10
+                },
+                "children": [
+                  {
+                    "id": "326:53",
+                    "type": "FRAME",
+                    "mode": "opportunistic",
+                    "name": "Gameplay@GROUP@TYPE_BUTTON",
+                    "visible": true,
+                    "width": 263,
+                    "height": 72,
+                    "x": 13,
+                    "y": 10,
+                    "relativeTransform": [
+                      [
+                        1,
+                        0,
+                        13
+                      ],
+                      [
+                        0,
+                        1,
+                        10
+                      ]
+                    ],
+                    "strokeWeight": 3,
+                    "opacity": 1,
+                    "rotation": 0,
+                    "clipsContent": true,
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 1,
+                          "g": 1,
+                          "b": 1,
+                          "sourceColor": {
+                            "space": "HSB",
+                            "h": 131.00000023841858,
+                            "s": 0,
+                            "b": 1
+                          }
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "strokes": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "effects": [
+                      {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "radius": 0,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 1,
+                          "y": 2
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL",
+                        "showShadowBehindNode": false
+                      }
+                    ],
+                    "cornerRadius": 5.494185924530029,
+                    "text": null,
+                    "autoLayout": {
+                      "layoutMode": "NONE",
+                      "layoutWrap": "NO_WRAP",
+                      "primaryAxisSizingMode": "AUTO",
+                      "counterAxisSizingMode": "FIXED",
+                      "primaryAxisAlignItems": "MIN",
+                      "counterAxisAlignItems": "MIN",
+                      "itemSpacing": 0,
+                      "paddingTop": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "paddingRight": 0
+                    },
+                    "children": [
+                      {
+                        "id": "326:55",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Description",
+                        "visible": true,
+                        "width": 182,
+                        "height": 72,
+                        "x": 81,
+                        "y": 0,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            81
+                          ],
+                          [
+                            0,
+                            1,
+                            0
+                          ]
+                        ],
+                        "strokeWeight": 2,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "Gameplay",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 35,
+                          "fontName": {
+                            "family": "Fredoka One",
+                            "style": "Regular"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "330:91",
+                        "type": "FRAME",
+                        "mode": "opportunistic",
+                        "name": "Frame 1",
+                        "visible": true,
+                        "width": 56,
+                        "height": 56,
+                        "x": 11,
+                        "y": 8,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            11
+                          ],
+                          [
+                            0,
+                            1,
+                            8
+                          ]
+                        ],
+                        "strokeWeight": 3,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": true,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0.23317304253578186,
+                              "g": 1,
+                              "b": 0.1634615659713745,
+                              "sourceColor": {
+                                "space": "HSB",
+                                "h": 115.0000011920929,
+                                "s": 0.8365384340286255,
+                                "b": 1
+                              }
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 56,
+                        "text": null,
+                        "autoLayout": {
+                          "layoutMode": "NONE",
+                          "layoutWrap": "NO_WRAP",
+                          "primaryAxisSizingMode": "AUTO",
+                          "counterAxisSizingMode": "FIXED",
+                          "primaryAxisAlignItems": "MIN",
+                          "counterAxisAlignItems": "MIN",
+                          "itemSpacing": 0,
+                          "paddingTop": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "paddingRight": 0
+                        },
+                        "children": [
+                          {
+                            "id": "330:92",
+                            "type": "VECTOR",
+                            "mode": "opportunistic",
+                            "name": "Vector",
+                            "visible": true,
+                            "width": 40,
+                            "height": 26,
+                            "x": 8,
+                            "y": 15,
+                            "relativeTransform": [
+                              [
+                                1,
+                                0,
+                                8
+                              ],
+                              [
+                                0,
+                                1,
+                                15
+                              ]
+                            ],
+                            "strokeWeight": 2,
+                            "opacity": 1,
+                            "rotation": 0,
+                            "clipsContent": false,
+                            "fills": [
+                              {
+                                "type": "SOLID",
+                                "visible": true,
+                                "opacity": 1,
+                                "blendMode": "NORMAL",
+                                "color": {
+                                  "r": 1,
+                                  "g": 1,
+                                  "b": 1,
+                                  "sourceColor": {
+                                    "space": "HSB",
+                                    "h": 0,
+                                    "s": 0,
+                                    "b": 1
+                                  }
+                                },
+                                "boundVariables": {}
+                              }
+                            ],
+                            "strokes": [
+                              {
+                                "type": "SOLID",
+                                "visible": true,
+                                "opacity": 1,
+                                "blendMode": "NORMAL",
+                                "color": {
+                                  "r": 0,
+                                  "g": 0,
+                                  "b": 0
+                                },
+                                "boundVariables": {}
+                              }
+                            ],
+                            "effects": [],
+                            "cornerRadius": 0,
+                            "text": null,
+                            "autoLayout": null,
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "330:109",
+                    "type": "FRAME",
+                    "mode": "opportunistic",
+                    "name": "Audio@GROUP@TYPE_BUTTON",
+                    "visible": true,
+                    "width": 263,
+                    "height": 72,
+                    "x": 13,
+                    "y": 97,
+                    "relativeTransform": [
+                      [
+                        1,
+                        0,
+                        13
+                      ],
+                      [
+                        0,
+                        1,
+                        97
+                      ]
+                    ],
+                    "strokeWeight": 3,
+                    "opacity": 1,
+                    "rotation": 0,
+                    "clipsContent": true,
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 1,
+                          "g": 1,
+                          "b": 1,
+                          "sourceColor": {
+                            "space": "HSB",
+                            "h": 131.00000023841858,
+                            "s": 0,
+                            "b": 1
+                          }
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "strokes": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "effects": [
+                      {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "radius": 0,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 1,
+                          "y": 2
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL",
+                        "showShadowBehindNode": false
+                      }
+                    ],
+                    "cornerRadius": 5.494185924530029,
+                    "text": null,
+                    "autoLayout": {
+                      "layoutMode": "NONE",
+                      "layoutWrap": "NO_WRAP",
+                      "primaryAxisSizingMode": "AUTO",
+                      "counterAxisSizingMode": "FIXED",
+                      "primaryAxisAlignItems": "MIN",
+                      "counterAxisAlignItems": "MIN",
+                      "itemSpacing": 0,
+                      "paddingTop": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "paddingRight": 0
+                    },
+                    "children": [
+                      {
+                        "id": "330:110",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Description",
+                        "visible": true,
+                        "width": 182,
+                        "height": 72,
+                        "x": 81,
+                        "y": 0,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            81
+                          ],
+                          [
+                            0,
+                            1,
+                            0
+                          ]
+                        ],
+                        "strokeWeight": 2,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "Audio",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 35,
+                          "fontName": {
+                            "family": "Fredoka One",
+                            "style": "Regular"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "330:111",
+                        "type": "FRAME",
+                        "mode": "opportunistic",
+                        "name": "Frame 1",
+                        "visible": true,
+                        "width": 56,
+                        "height": 56,
+                        "x": 11,
+                        "y": 8,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            11
+                          ],
+                          [
+                            0,
+                            1,
+                            8
+                          ]
+                        ],
+                        "strokeWeight": 3,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": true,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0.1634615659713745,
+                              "g": 0.721153736114502,
+                              "b": 1,
+                              "sourceColor": {
+                                "space": "HSB",
+                                "h": 200.00000953674316,
+                                "s": 0.8365384340286255,
+                                "b": 1
+                              }
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 56,
+                        "text": null,
+                        "autoLayout": {
+                          "layoutMode": "NONE",
+                          "layoutWrap": "NO_WRAP",
+                          "primaryAxisSizingMode": "AUTO",
+                          "counterAxisSizingMode": "FIXED",
+                          "primaryAxisAlignItems": "MIN",
+                          "counterAxisAlignItems": "MIN",
+                          "itemSpacing": 0,
+                          "paddingTop": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "paddingRight": 0
+                        },
+                        "children": [
+                          {
+                            "id": "330:128",
+                            "type": "VECTOR",
+                            "mode": "opportunistic",
+                            "name": "Vector",
+                            "visible": true,
+                            "width": 29,
+                            "height": 33,
+                            "x": 13,
+                            "y": 12,
+                            "relativeTransform": [
+                              [
+                                1,
+                                0,
+                                13
+                              ],
+                              [
+                                0,
+                                1,
+                                12
+                              ]
+                            ],
+                            "strokeWeight": 2,
+                            "opacity": 1,
+                            "rotation": 0,
+                            "clipsContent": false,
+                            "fills": [
+                              {
+                                "type": "SOLID",
+                                "visible": true,
+                                "opacity": 1,
+                                "blendMode": "NORMAL",
+                                "color": {
+                                  "r": 1,
+                                  "g": 1,
+                                  "b": 1,
+                                  "sourceColor": {
+                                    "space": "HSB",
+                                    "h": 0,
+                                    "s": 0,
+                                    "b": 1
+                                  }
+                                },
+                                "boundVariables": {}
+                              }
+                            ],
+                            "strokes": [
+                              {
+                                "type": "SOLID",
+                                "visible": true,
+                                "opacity": 1,
+                                "blendMode": "NORMAL",
+                                "color": {
+                                  "r": 0,
+                                  "g": 0,
+                                  "b": 0
+                                },
+                                "boundVariables": {}
+                              }
+                            ],
+                            "effects": [],
+                            "cornerRadius": 0,
+                            "text": null,
+                            "autoLayout": null,
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "330:114",
+                    "type": "FRAME",
+                    "mode": "opportunistic",
+                    "name": "Misc@GROUP@TYPE_BUTTON",
+                    "visible": true,
+                    "width": 263,
+                    "height": 72,
+                    "x": 13,
+                    "y": 184,
+                    "relativeTransform": [
+                      [
+                        1,
+                        0,
+                        13
+                      ],
+                      [
+                        0,
+                        1,
+                        184
+                      ]
+                    ],
+                    "strokeWeight": 3,
+                    "opacity": 1,
+                    "rotation": 0,
+                    "clipsContent": true,
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 1,
+                          "g": 1,
+                          "b": 1,
+                          "sourceColor": {
+                            "space": "HSB",
+                            "h": 131.00000023841858,
+                            "s": 0,
+                            "b": 1
+                          }
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "strokes": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "effects": [
+                      {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "radius": 0,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 1,
+                          "y": 2
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL",
+                        "showShadowBehindNode": false
+                      }
+                    ],
+                    "cornerRadius": 5.494185924530029,
+                    "text": null,
+                    "autoLayout": {
+                      "layoutMode": "NONE",
+                      "layoutWrap": "NO_WRAP",
+                      "primaryAxisSizingMode": "AUTO",
+                      "counterAxisSizingMode": "FIXED",
+                      "primaryAxisAlignItems": "MIN",
+                      "counterAxisAlignItems": "MIN",
+                      "itemSpacing": 0,
+                      "paddingTop": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "paddingRight": 0
+                    },
+                    "children": [
+                      {
+                        "id": "330:115",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Description",
+                        "visible": true,
+                        "width": 182,
+                        "height": 72,
+                        "x": 81,
+                        "y": 0,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            81
+                          ],
+                          [
+                            0,
+                            1,
+                            0
+                          ]
+                        ],
+                        "strokeWeight": 2,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "Misc",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 35,
+                          "fontName": {
+                            "family": "Fredoka One",
+                            "style": "Regular"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "330:116",
+                        "type": "FRAME",
+                        "mode": "opportunistic",
+                        "name": "Frame 1",
+                        "visible": true,
+                        "width": 56,
+                        "height": 56,
+                        "x": 11,
+                        "y": 8,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            11
+                          ],
+                          [
+                            0,
+                            1,
+                            8
+                          ]
+                        ],
+                        "strokeWeight": 3,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": true,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 0.5538461804389954,
+                              "b": 0.1634615659713745,
+                              "sourceColor": {
+                                "space": "HSB",
+                                "h": 28.00000101327896,
+                                "s": 0.8365384340286255,
+                                "b": 1
+                              }
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 56,
+                        "text": null,
+                        "autoLayout": {
+                          "layoutMode": "NONE",
+                          "layoutWrap": "NO_WRAP",
+                          "primaryAxisSizingMode": "AUTO",
+                          "counterAxisSizingMode": "FIXED",
+                          "primaryAxisAlignItems": "MIN",
+                          "counterAxisAlignItems": "MIN",
+                          "itemSpacing": 0,
+                          "paddingTop": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "paddingRight": 0
+                        },
+                        "children": [
+                          {
+                            "id": "330:126",
+                            "type": "VECTOR",
+                            "mode": "opportunistic",
+                            "name": "?",
+                            "visible": true,
+                            "width": 22,
+                            "height": 35,
+                            "x": 17,
+                            "y": 11,
+                            "relativeTransform": [
+                              [
+                                1,
+                                0,
+                                17
+                              ],
+                              [
+                                0,
+                                1,
+                                11
+                              ]
+                            ],
+                            "strokeWeight": 2,
+                            "opacity": 1,
+                            "rotation": 0,
+                            "clipsContent": false,
+                            "fills": [
+                              {
+                                "type": "SOLID",
+                                "visible": true,
+                                "opacity": 1,
+                                "blendMode": "NORMAL",
+                                "color": {
+                                  "r": 1,
+                                  "g": 1,
+                                  "b": 1,
+                                  "sourceColor": {
+                                    "space": "HSB",
+                                    "h": 0,
+                                    "s": 0,
+                                    "b": 1
+                                  }
+                                },
+                                "boundVariables": {}
+                              }
+                            ],
+                            "strokes": [
+                              {
+                                "type": "SOLID",
+                                "visible": true,
+                                "opacity": 1,
+                                "blendMode": "NORMAL",
+                                "color": {
+                                  "r": 0,
+                                  "g": 0,
+                                  "b": 0
+                                },
+                                "boundVariables": {}
+                              }
+                            ],
+                            "effects": [],
+                            "cornerRadius": 0,
+                            "text": null,
+                            "autoLayout": null,
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "id": "330:119",
+                    "type": "FRAME",
+                    "mode": "opportunistic",
+                    "name": "Secrets@GROUP@TYPE_BUTTON",
+                    "visible": true,
+                    "width": 263,
+                    "height": 72,
+                    "x": 13,
+                    "y": 271,
+                    "relativeTransform": [
+                      [
+                        1,
+                        0,
+                        13
+                      ],
+                      [
+                        0,
+                        1,
+                        271
+                      ]
+                    ],
+                    "strokeWeight": 3,
+                    "opacity": 1,
+                    "rotation": 0,
+                    "clipsContent": true,
+                    "fills": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 1,
+                          "g": 1,
+                          "b": 1,
+                          "sourceColor": {
+                            "space": "HSB",
+                            "h": 131.00000023841858,
+                            "s": 0,
+                            "b": 1
+                          }
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "strokes": [
+                      {
+                        "type": "SOLID",
+                        "visible": true,
+                        "opacity": 1,
+                        "blendMode": "NORMAL",
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0
+                        },
+                        "boundVariables": {}
+                      }
+                    ],
+                    "effects": [
+                      {
+                        "type": "DROP_SHADOW",
+                        "visible": true,
+                        "radius": 0,
+                        "boundVariables": {},
+                        "color": {
+                          "r": 0,
+                          "g": 0,
+                          "b": 0,
+                          "a": 1
+                        },
+                        "offset": {
+                          "x": 1,
+                          "y": 2
+                        },
+                        "spread": 0,
+                        "blendMode": "NORMAL",
+                        "showShadowBehindNode": false
+                      }
+                    ],
+                    "cornerRadius": 5.494185924530029,
+                    "text": null,
+                    "autoLayout": {
+                      "layoutMode": "NONE",
+                      "layoutWrap": "NO_WRAP",
+                      "primaryAxisSizingMode": "AUTO",
+                      "counterAxisSizingMode": "FIXED",
+                      "primaryAxisAlignItems": "MIN",
+                      "counterAxisAlignItems": "MIN",
+                      "itemSpacing": 0,
+                      "paddingTop": 0,
+                      "paddingBottom": 0,
+                      "paddingLeft": 0,
+                      "paddingRight": 0
+                    },
+                    "children": [
+                      {
+                        "id": "330:120",
+                        "type": "TEXT",
+                        "mode": "opportunistic",
+                        "name": "Description",
+                        "visible": true,
+                        "width": 181,
+                        "height": 72,
+                        "x": 82,
+                        "y": 0,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            82
+                          ],
+                          [
+                            0,
+                            1,
+                            0
+                          ]
+                        ],
+                        "strokeWeight": 2,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": false,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 1,
+                              "b": 1
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 0,
+                        "text": {
+                          "characters": "Secrets",
+                          "textAlignHorizontal": "LEFT",
+                          "textAlignVertical": "CENTER",
+                          "textAutoResize": "NONE",
+                          "fontSize": 35,
+                          "fontName": {
+                            "family": "Fredoka One",
+                            "style": "Regular"
+                          },
+                          "lineHeight": {
+                            "unit": "AUTO"
+                          },
+                          "letterSpacing": {
+                            "unit": "PERCENT",
+                            "value": 0
+                          }
+                        },
+                        "autoLayout": null,
+                        "children": []
+                      },
+                      {
+                        "id": "330:121",
+                        "type": "FRAME",
+                        "mode": "opportunistic",
+                        "name": "Frame 1",
+                        "visible": true,
+                        "width": 56,
+                        "height": 56,
+                        "x": 11,
+                        "y": 8,
+                        "relativeTransform": [
+                          [
+                            1,
+                            0,
+                            11
+                          ],
+                          [
+                            0,
+                            1,
+                            8
+                          ]
+                        ],
+                        "strokeWeight": 3,
+                        "opacity": 1,
+                        "rotation": 0,
+                        "clipsContent": true,
+                        "fills": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 1,
+                              "g": 0.1634615659713745,
+                              "b": 0.9163458347320557,
+                              "sourceColor": {
+                                "space": "HSB",
+                                "h": 306.00000858306885,
+                                "s": 0.8365384340286255,
+                                "b": 1
+                              }
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "strokes": [
+                          {
+                            "type": "SOLID",
+                            "visible": true,
+                            "opacity": 1,
+                            "blendMode": "NORMAL",
+                            "color": {
+                              "r": 0,
+                              "g": 0,
+                              "b": 0
+                            },
+                            "boundVariables": {}
+                          }
+                        ],
+                        "effects": [],
+                        "cornerRadius": 56,
+                        "text": null,
+                        "autoLayout": {
+                          "layoutMode": "NONE",
+                          "layoutWrap": "NO_WRAP",
+                          "primaryAxisSizingMode": "AUTO",
+                          "counterAxisSizingMode": "FIXED",
+                          "primaryAxisAlignItems": "MIN",
+                          "counterAxisAlignItems": "MIN",
+                          "itemSpacing": 0,
+                          "paddingTop": 0,
+                          "paddingBottom": 0,
+                          "paddingLeft": 0,
+                          "paddingRight": 0
+                        },
+                        "children": [
+                          {
+                            "id": "330:124",
+                            "type": "VECTOR",
+                            "mode": "opportunistic",
+                            "name": "Vector",
+                            "visible": true,
+                            "width": 25,
+                            "height": 37,
+                            "x": 15,
+                            "y": 10,
+                            "relativeTransform": [
+                              [
+                                1,
+                                0,
+                                15
+                              ],
+                              [
+                                0,
+                                1,
+                                10
+                              ]
+                            ],
+                            "strokeWeight": 2,
+                            "opacity": 1,
+                            "rotation": 0,
+                            "clipsContent": false,
+                            "fills": [
+                              {
+                                "type": "SOLID",
+                                "visible": true,
+                                "opacity": 1,
+                                "blendMode": "NORMAL",
+                                "color": {
+                                  "r": 1,
+                                  "g": 1,
+                                  "b": 1,
+                                  "sourceColor": {
+                                    "space": "HSB",
+                                    "h": 0,
+                                    "s": 0,
+                                    "b": 1
+                                  }
+                                },
+                                "boundVariables": {}
+                              }
+                            ],
+                            "strokes": [
+                              {
+                                "type": "SOLID",
+                                "visible": true,
+                                "opacity": 1,
+                                "blendMode": "NORMAL",
+                                "color": {
+                                  "r": 0,
+                                  "g": 0,
+                                  "b": 0
+                                },
+                                "boundVariables": {}
+                              }
+                            ],
+                            "effects": [],
+                            "cornerRadius": 1,
+                            "text": null,
+                            "autoLayout": null,
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "330:130",
+                "type": "TEXT",
+                "mode": "opportunistic",
+                "name": "Description",
+                "visible": true,
+                "width": 538,
+                "height": 71,
+                "x": 309,
+                "y": 66,
+                "relativeTransform": [
+                  [
+                    1,
+                    0,
+                    309
+                  ],
+                  [
+                    0,
+                    1,
+                    66
+                  ]
+                ],
+                "strokeWeight": 2,
+                "opacity": 1,
+                "rotation": 0,
+                "clipsContent": false,
+                "fills": [
+                  {
+                    "type": "SOLID",
+                    "visible": true,
+                    "opacity": 1,
+                    "blendMode": "NORMAL",
+                    "color": {
+                      "r": 0.2313724160194397,
+                      "g": 1,
+                      "b": 0.16470587253570557,
+                      "sourceColor": {
+                        "space": "HSB",
+                        "h": 115.21127343177795,
+                        "s": 0.8352941274642944,
+                        "b": 1
+                      }
+                    },
+                    "boundVariables": {}
+                  }
+                ],
+                "strokes": [
+                  {
+                    "type": "SOLID",
+                    "visible": true,
+                    "opacity": 1,
+                    "blendMode": "NORMAL",
+                    "color": {
+                      "r": 0,
+                      "g": 0,
+                      "b": 0
+                    },
+                    "boundVariables": {}
+                  }
+                ],
+                "effects": [],
+                "cornerRadius": 0,
+                "text": {
+                  "characters": "Gameplay",
+                  "textAlignHorizontal": "LEFT",
+                  "textAlignVertical": "CENTER",
+                  "textAutoResize": "NONE",
+                  "fontSize": 45,
+                  "fontName": {
+                    "family": "Fredoka One",
+                    "style": "Regular"
+                  },
+                  "lineHeight": {
+                    "unit": "AUTO"
+                  },
+                  "letterSpacing": {
+                    "unit": "PERCENT",
+                    "value": 0
+                  }
+                },
+                "autoLayout": null,
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "326:24",
+            "type": "GROUP",
+            "mode": "opportunistic",
+            "name": "CloseButton@GROUP@TYPE_BUTTON",
+            "visible": true,
+            "width": 85.71575927734375,
+            "height": 85.71575927734375,
+            "x": 1315,
+            "y": 38.00003433227539,
+            "relativeTransform": [
+              [
+                1,
+                0,
+                1315
+              ],
+              [
+                0,
+                1,
+                38.00003433227539
+              ]
+            ],
+            "strokeWeight": 0,
+            "opacity": 1,
+            "rotation": 0,
+            "clipsContent": false,
+            "fills": [],
+            "strokes": [],
+            "effects": [
+              {
+                "type": "DROP_SHADOW",
+                "visible": true,
+                "radius": 0,
+                "boundVariables": {},
+                "color": {
+                  "r": 0,
+                  "g": 0,
+                  "b": 0,
+                  "a": 1
+                },
+                "offset": {
+                  "x": 4.226540565490723,
+                  "y": 4.226540565490723
+                },
+                "spread": 0,
+                "blendMode": "NORMAL",
+                "showShadowBehindNode": false
+              }
+            ],
+            "cornerRadius": 0,
+            "text": null,
+            "autoLayout": null,
+            "children": [
+              {
+                "id": "326:25",
+                "type": "RECTANGLE",
+                "mode": "opportunistic",
+                "name": "Rectangle 15",
+                "visible": true,
+                "width": 60.61019515991211,
+                "height": 60.61019515991211,
+                "x": 1315,
+                "y": 80.85791015625,
+                "relativeTransform": [
+                  [
+                    0.7071067690849304,
+                    0.7071067690849304,
+                    1315
+                  ],
+                  [
+                    -0.7071067690849304,
+                    0.7071067690849304,
+                    80.85791015625
+                  ]
+                ],
+                "strokeWeight": 4.707588195800781,
+                "opacity": 1,
+                "rotation": 45,
+                "clipsContent": false,
+                "fills": [
+                  {
+                    "type": "SOLID",
+                    "visible": true,
+                    "opacity": 1,
+                    "blendMode": "NORMAL",
+                    "color": {
+                      "r": 1,
+                      "g": 0.30384624004364014,
+                      "b": 0.12980769574642181
+                    },
+                    "boundVariables": {}
+                  }
+                ],
+                "strokes": [
+                  {
+                    "type": "SOLID",
+                    "visible": true,
+                    "opacity": 1,
+                    "blendMode": "NORMAL",
+                    "color": {
+                      "r": 0,
+                      "g": 0,
+                      "b": 0
+                    },
+                    "boundVariables": {}
+                  }
+                ],
+                "effects": [],
+                "cornerRadius": 12.679621696472168,
+                "text": null,
+                "autoLayout": null,
+                "children": []
+              },
+              {
+                "id": "326:26",
+                "type": "VECTOR",
+                "mode": "opportunistic",
+                "name": "X",
+                "visible": true,
+                "width": 31.16423225402832,
+                "height": 30.599321365356445,
+                "x": 1342.2640380859375,
+                "y": 65.85245132446289,
+                "relativeTransform": [
+                  [
+                    1,
+                    0,
+                    1342.2640380859375
+                  ],
+                  [
+                    0,
+                    1,
+                    65.85245132446289
+                  ]
+                ],
+                "strokeWeight": 0.5884485244750977,
+                "opacity": 1,
+                "rotation": 0,
+                "clipsContent": false,
+                "fills": [
+                  {
+                    "type": "SOLID",
+                    "visible": true,
+                    "opacity": 1,
+                    "blendMode": "NORMAL",
+                    "color": {
+                      "r": 0,
+                      "g": 0,
+                      "b": 0
+                    },
+                    "boundVariables": {}
+                  }
+                ],
+                "strokes": [],
+                "effects": [],
+                "cornerRadius": 2.3537940979003906,
+                "text": null,
+                "autoLayout": null,
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }

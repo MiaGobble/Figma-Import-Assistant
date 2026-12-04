@@ -59,4 +59,48 @@ function Pure.GetActionsFromName(name : string) : ({[string] : boolean}, string)
 	return Actions, BaseName
 end
 
+-- Figma often leaves strokeWeight set even when strokes is empty. A stroke only
+-- counts if weight is positive and at least one stroke paint is visible.
+function Pure.HasVisibleStroke(node : {[string] : any}) : boolean
+	local StrokeWeight = tonumber(node.strokeWeight)
+
+	if StrokeWeight == nil or StrokeWeight <= 0 then
+		return false
+	end
+
+	local Strokes = node.strokes
+
+	if type(Strokes) ~= "table" then
+		return false
+	end
+
+	for _, stroke in Strokes do
+		if type(stroke) ~= "table" then
+			continue
+		end
+
+		if stroke.visible == false then
+			continue
+		end
+
+		local Opacity = stroke.opacity
+
+		if type(Opacity) == "number" and Opacity <= 0 then
+			continue
+		end
+
+		return true
+	end
+
+	return false
+end
+
+function Pure.GetStrokeWeight(node : {[string] : any}) : number
+	if not Pure.HasVisibleStroke(node) then
+		return 0
+	end
+
+	return tonumber(node.strokeWeight) or 0
+end
+
 return Pure

@@ -229,7 +229,8 @@ local function ReadRecursive(parentTable : {any}, mode : string) : {[string] : a
 		local IsText = child.type == "TEXT"
 		local IsGroup = child.type == "GROUP"
 		local HasAutoLayout = LayoutMode ~= nil and LayoutMode ~= "NONE"
-		local HasStroke = child.strokeWeight ~= nil and child.strokeWeight > 0
+		local HasStroke = Pure.HasVisibleStroke(child)
+		local StrokeWeight = Pure.GetStrokeWeight(child)
 
 		local DefaultType = "ImageLabel"
 
@@ -240,6 +241,7 @@ local function ReadRecursive(parentTable : {any}, mode : string) : {[string] : a
 		if IsGroup then
 			Opacity = 0
 			HasStroke = false
+			StrokeWeight = 0
 		end
 
 		local Interpretation = {
@@ -267,7 +269,7 @@ local function ReadRecursive(parentTable : {any}, mode : string) : {[string] : a
 
 			Name = child.name or "AUTOIMPORT",
 			Image = "",
-			Stroke = child.strokeWeight or 0,
+			Stroke = StrokeWeight,
 			Oblique = 0,
 			IsGroup = IsGroup,
 			IsText = IsText,
