@@ -1,5 +1,7 @@
 local process = require("@lune/process")
 local Pure = require("../src/FigmaImportAssistant/Main/Pure")
+local SmokeContract = require("../src/FigmaImportAssistant/Main/SmokeContract")
+local fs = require("@lune/fs")
 
 local Failed = 0
 
@@ -205,6 +207,46 @@ Expect(MixedCorners.Uniform == false, "CompileCornerRadii mixed not uniform")
 Expect(MixedCorners.Max == 16, "CompileCornerRadii max")
 Expect(MixedCorners.TopRight == 0 and MixedCorners.BottomRight == 16, "CompileCornerRadii per-corner values")
 Expect(Pure.HasCornerRadius(Pure.CompileCornerRadii(nil, 0)) == false, "HasCornerRadius false for zero")
+
+Expect(SmokeContract.MainWidgetTitle == "Figma Import Assistant", "SmokeContract main widget title")
+Expect(#SmokeContract.RequiredLabels >= 20, "SmokeContract lists required open UI labels")
+
+local RequiredSet = {}
+local DuplicateLabel = nil
+
+for _, label in SmokeContract.RequiredLabels do
+	Expect(type(label) == "string" and label ~= "", "SmokeContract label is non-empty string")
+
+	if RequiredSet[label] then
+		DuplicateLabel = label
+	end
+
+	RequiredSet[label] = true
+end
+
+Expect(DuplicateLabel == nil, "SmokeContract required labels are unique")
+
+local HealthyPresent = {}
+
+for _, label in SmokeContract.RequiredLabels do
+	HealthyPresent[label] = true
+end
+
+Expect(SmokeContract.IsOpenHealthy(HealthyPresent), "SmokeContract healthy when all labels present")
+Expect(#SmokeContract.FindMissingLabels({Settings = true}) > 0, "SmokeContract reports missing labels")
+Expect(table.find(SmokeContract.FindMissingLabels({Settings = true}), "Infer Gradients") ~= nil, "SmokeContract expects Infer Gradients")
+
+-- Source must still build every required label, or the plugin will fail SmokeOpen on boot.
+local InterfaceSource = fs.readFile("src/FigmaImportAssistant/Main/Interface/init.luau")
+local BuildersSource = fs.readFile("src/FigmaImportAssistant/Main/Interface/Modules/Builders.luau")
+local CombinedUiSource = InterfaceSource .. "\n" .. BuildersSource
+
+for _, label in SmokeContract.RequiredLabels do
+	local Needle = `"{label}"`
+	Expect(string.find(CombinedUiSource, Needle, 1, true) ~= nil, `Interface builds required open label {label}`)
+end
+
+Expect(string.find(InterfaceSource, "SmokeOpen", 1, true) ~= nil, "Interface.Init runs SmokeOpen on boot")
 
 if Failed > 0 then
 	print(`\n{Failed} test(s) failed`)

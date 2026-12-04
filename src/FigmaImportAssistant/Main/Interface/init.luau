@@ -9,6 +9,7 @@ local Seam = require(Packages.Seam)
 local Jian = require(Packages.Jian)
 local Builders = require(script.Modules.Builders)
 local Data = require(script.Modules.Data)
+local SmokeOpen = require(script.Parent.SmokeOpen)
 
 -- Variables
 local Scope = Seam.Scope(Seam)
@@ -361,6 +362,7 @@ function Interface.Init()
 	})
 
 	BuildInterface()
+	SmokeOpen(Widget)
 
 	Scope:New(SelectionService, {
 		[Seam.OnEvent "SelectionChanged"] = function()
@@ -384,6 +386,10 @@ function Interface.Init()
 			Data.ApplySelectionToInputs(nil, InputRefs, SettingValues)
 		end,
 	})
+end
+
+function Interface.GetWidget() : Instance?
+	return Widget
 end
 
 function Interface.ToggleVisibility()

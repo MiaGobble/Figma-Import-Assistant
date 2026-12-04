@@ -1,0 +1,49 @@
+-- Pure open-contract for the main plugin widget. Used by SmokeOpen at boot and by lune tests.
+local SmokeContract = {}
+
+SmokeContract.MainWidgetTitle = "Figma Import Assistant"
+
+-- Labels that must exist after Interface.Init / BuildInterface (sections, settings, auto import).
+SmokeContract.RequiredLabels = {
+	"Figma Properties",
+	"Settings",
+	"Aspect Ratio Constraint",
+	"Clip Descendants",
+	"UI Shadows",
+	"Instance Building",
+	"Convert Selected",
+	"Image Mapping",
+	"Open Image Mapping Widget",
+	"Auto Import",
+	"Infer Aspect Ratio",
+	"Default Middle Anchor",
+	"Infer Frames",
+	"Infer Text",
+	"Scale Text",
+	"Infer Opacity",
+	"Infer Strokes",
+	"Infer Color",
+	"Infer Layout",
+	"Infer Corners",
+	"Clip Frames",
+	"Rounded As CanvasGroup",
+	"Infer Gradients",
+}
+
+function SmokeContract.FindMissingLabels(presentTexts : {[string] : boolean}) : {string}
+	local Missing = {}
+
+	for _, label in SmokeContract.RequiredLabels do
+		if not presentTexts[label] then
+			table.insert(Missing, label)
+		end
+	end
+
+	return Missing
+end
+
+function SmokeContract.IsOpenHealthy(presentTexts : {[string] : boolean}) : boolean
+	return #SmokeContract.FindMissingLabels(presentTexts) == 0
+end
+
+return SmokeContract
