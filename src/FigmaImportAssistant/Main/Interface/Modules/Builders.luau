@@ -1,9 +1,5 @@
 local Builders = {}
 
-export type SectionConfig = {
-	OpenByDefault : boolean?,
-}
-
 function Builders.RegisterInput(inputRefs : {[string] : any}, key : string, input : any) : any
 	inputRefs[key] = input
 	return input
@@ -65,11 +61,10 @@ function Builders.BuildButton(scope : any, seam : any, jian : any, text : string
 	})
 end
 
-function Builders.BuildSection(scope : any, seam : any, jian : any, text : string, children : {any}, parent : Instance?, config : SectionConfig?) : any
+function Builders.BuildSection(scope : any, seam : any, jian : any, text : string, children : {any}, parent : Instance?) : any
 	return scope:New(jian.ListSection, {
 		Text = text,
 		Parent = parent,
-		OpenByDefault = if config then config.OpenByDefault else nil,
 		[seam.Children] = children,
 	})
 end

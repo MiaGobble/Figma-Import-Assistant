@@ -123,14 +123,14 @@ local function BuildInterface()
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "ShadowY", "Shadow Y Offset", IsAnyUIObjectElementEnabled),
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "ShadowSpread", "Shadow Spread", IsAnyUIObjectElementEnabled),
 		}),
-	}, ScrollingList, {OpenByDefault = true})
+	}, ScrollingList)
 
 	Builders.BuildSection(Scope, Seam, Jian, "Settings", {
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildCheckbox(Scope, Jian, "Aspect Ratio Constraint", IsAnyUIObjectElementEnabled, SettingValues.KeepAspectRatio, UDim2.fromScale(0.45, 1)),
 			Builders.BuildCheckbox(Scope, Jian, "Clip Descendants", IsAnyUIObjectElementEnabled, SettingValues.ClipDescendants, UDim2.fromScale(0.45, 1)),
 		}, 22),
-	}, ScrollingList, {OpenByDefault = true})
+	}, ScrollingList)
 
 	Builders.BuildSection(Scope, Seam, Jian, "Instance Building", {
 		Builders.BuildRow(Scope, Seam, Jian, {
@@ -298,7 +298,7 @@ local function BuildInterface()
 				InputRefs.ImportJSON.Text = ""
 			end),
 		}),
-	}, ScrollingList, {OpenByDefault = true})
+	}, ScrollingList)
 
 	Scope:New(Jian.TextButton, {
 		Parent = ScrollingList,
