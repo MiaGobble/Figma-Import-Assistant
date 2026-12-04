@@ -25,6 +25,7 @@ local SettingValues = {
 	KeepAspectRatio = Scope:Value(true),
 	ClipDescendants = Scope:Value(true),
 	ClipImportedFrames = Scope:Value(true),
+	RoundedFramesAsCanvasGroups = Scope:Value(false),
 	ImportFramesAsFrames = Scope:Value(true),
 	ImportTextAsText = Scope:Value(true),
 	ScaleText = Scope:Value(true),
@@ -292,6 +293,7 @@ local function BuildInterface()
 
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildCheckbox(Scope, Jian, "Clip Frames", IsAutoImportElementEnabled, SettingValues.ClipImportedFrames),
+			Builders.BuildCheckbox(Scope, Jian, "Rounded As CanvasGroup", IsAutoImportElementEnabled, SettingValues.RoundedFramesAsCanvasGroups),
 		}, 22),
 
 		InputRefs.ImportJSON,

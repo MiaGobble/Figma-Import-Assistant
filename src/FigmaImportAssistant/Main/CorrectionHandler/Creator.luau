@@ -281,6 +281,8 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, mode 
 	end
 
 	local ClipImportedFrames = Gui:GetAttribute("FigmaSetting_ClipImportedFrames") ~= false
+	local RoundedFramesAsCanvasGroups = Gui:GetAttribute("FigmaSetting_RoundedFramesAsCanvasGroups") == true
+	local RespectCornerRadius = Gui:GetAttribute("FigmaSetting_RespectAutoImportCornerRadius") ~= false
 
 	for _, child in data.Root do
 		child.Settings = child.Settings or {}
@@ -328,16 +330,26 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, mode 
 			end
 		end
 
+		local CornerRadiusPixels = tonumber(child.CornerRadius) or 0
+		local IsPlainFrame = Object.ClassName == "Frame"
+
+		if RoundedFramesAsCanvasGroups and RespectCornerRadius and IsPlainFrame and CornerRadiusPixels > 0 then
+			Object:Destroy()
+			Object = Instance.new("CanvasGroup")
+		end
+
 		local ShouldClip = if child.clipsContent ~= nil then child.clipsContent else false
 
-		if ClipImportedFrames and (Object:IsA("Frame") or Object:IsA("ScrollingFrame")) then
+		if ClipImportedFrames and (Object:IsA("Frame") or Object:IsA("ScrollingFrame") or Object:IsA("CanvasGroup")) then
 			ShouldClip = true
 		end
 
 		child.Settings.ClipDescendants = ShouldClip
 		Object.ClipsDescendants = ShouldClip
 
-		if IsOpportunisticMode(mode) and Object:IsA("Frame") and Gui:GetAttribute("FigmaSetting_RespectAutoImportFrameOpacity") then
+		local CanStyleAsFrame = Object:IsA("Frame") or Object:IsA("CanvasGroup")
+
+		if IsOpportunisticMode(mode) and CanStyleAsFrame and Gui:GetAttribute("FigmaSetting_RespectAutoImportFrameOpacity") then
 			Object.BackgroundTransparency = 1 - child.Opacity
 			Object.BorderSizePixel = 0
 			Object.BackgroundColor3 = child.Color
@@ -345,12 +357,12 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, mode 
 			Object.BackgroundTransparency = 1
 		end
 
-		if child.CornerRadius > 0 and Gui:GetAttribute("FigmaSetting_RespectAutoImportCornerRadius") then
+		if CornerRadiusPixels > 0 and RespectCornerRadius then
 			local CornerRadius = Instance.new("UICorner")
 			CornerRadius.Parent = Object
 
 			local MinAxis = math.min(tonumber(child.Size and child.Size.X) or 0, tonumber(child.Size and child.Size.Y) or 0)
-			local RadiusScale = ToScaleFromPixels(child.CornerRadius * GetGuiSizeDerivative(Gui), MinAxis)
+			local RadiusScale = ToScaleFromPixels(CornerRadiusPixels * GetGuiSizeDerivative(Gui), MinAxis)
 			CornerRadius.CornerRadius = UDim.new(RadiusScale, 0)
 		end
 

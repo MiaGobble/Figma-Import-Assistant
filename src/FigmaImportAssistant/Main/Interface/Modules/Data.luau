@@ -124,6 +124,7 @@ function Data.ApplySelectionToInputs(selected : Instance?, inputRefs : {[string]
 		RespectFrameOpacity = {"FigmaSetting_RespectAutoImportFrameOpacity", true},
 		DefaultMiddleAnchor = {"FigmaSetting_DefaultMiddleAnchor", false},
 		ClipImportedFrames = {"FigmaSetting_ClipImportedFrames", true},
+		RoundedFramesAsCanvasGroups = {"FigmaSetting_RoundedFramesAsCanvasGroups", false},
 	}
 
 	for settingName, mappingData in Mapping do
@@ -175,6 +176,7 @@ function Data.CollectApplyData(selected : Instance?, readText : (string) -> stri
 			RespectAutoImportFrameOpacity = settingValues.RespectFrameOpacity.Value,
 			DefaultMiddleAnchor = settingValues.DefaultMiddleAnchor.Value,
 			ClipImportedFrames = settingValues.ClipImportedFrames.Value,
+			RoundedFramesAsCanvasGroups = settingValues.RoundedFramesAsCanvasGroups.Value,
 		},
 		Shadow = {
 			Offset = Vector2.new(
@@ -204,6 +206,7 @@ function Data.ApplyImportSettingsToRoot(seam : any, rootGui : Instance?, setting
 		[seam.Attribute("FigmaSetting_RespectAutoImportFrameOpacity")] = settingValues.RespectFrameOpacity.Value,
 		[seam.Attribute("FigmaSetting_DefaultMiddleAnchor")] = settingValues.DefaultMiddleAnchor.Value,
 		[seam.Attribute("FigmaSetting_ClipImportedFrames")] = settingValues.ClipImportedFrames.Value,
+		[seam.Attribute("FigmaSetting_RoundedFramesAsCanvasGroups")] = settingValues.RoundedFramesAsCanvasGroups.Value,
 	})
 end
 
