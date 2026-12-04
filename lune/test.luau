@@ -118,6 +118,18 @@ local ItalicWeight, ItalicStyle = Pure.MapFigmaFontFace("Italic")
 Expect(ItalicWeight == "Regular", "MapFigmaFontFace Italic weight")
 Expect(ItalicStyle == "Italic", "MapFigmaFontFace Italic style")
 
+Expect(Pure.IsImportNode({type = "FRAME", name = "Settings"}) == true, "IsImportNode accepts Figma nodes")
+Expect(Pure.IsImportNode({plugin = "x", schemaVersion = 2}) == false, "IsImportNode rejects meta")
+
+local Extracted = Pure.ExtractImportNodes({
+	meta = {plugin = "x"},
+	nodes = {
+		{type = "FRAME", name = "Settings", width = 100, height = 50},
+	},
+})
+Expect(#Extracted == 1 and Extracted[1].name == "Settings", "ExtractImportNodes reads envelope.nodes")
+Expect(#Pure.ExtractImportNodes({meta = {plugin = "x"}, nodes = {}}) == 0, "ExtractImportNodes ignores empty nodes")
+
 if Failed > 0 then
 	print(`\n{Failed} test(s) failed`)
 	process.exit(1)

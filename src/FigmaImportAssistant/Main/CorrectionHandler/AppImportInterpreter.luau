@@ -186,6 +186,10 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 	}
 
 	for index, child in parentTable do
+		if not Pure.IsImportNode(child) then
+			continue
+		end
+
 		local PositionX, PositionY, PositionSource = ReadPosition(child)
 		local Rotation = ReadRotation(child)
 		local RelativeTransform = ReadRelativeTransform(child)
@@ -309,13 +313,20 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 	return ChildTable
 end
 
+local function NormalizeImportJson(jsonData : string) : string
+	local Trimmed = string.match(jsonData, "^%s*(.-)%s*$") or jsonData
+	local Fenced = string.match(Trimmed, "^```[Jj][Ss][Oo][Nn]%s*\r?\n?(.-)\r?\n?```$")
+		or string.match(Trimmed, "^```%s*\r?\n?(.-)\r?\n?```$")
+
+	return Fenced or Trimmed
+end
+
 function AppImportInterpreter.InterpretJSONData(jsonData : string) : {[string] : any}
-	local Data = HttpService:JSONDecode(jsonData)
+	local Data = HttpService:JSONDecode(NormalizeImportJson(jsonData))
+	local Nodes = Pure.ExtractImportNodes(Data)
 
-	local Nodes = Data
-
-	if type(Data) == "table" then
-		Nodes = Data.nodes or Data.Nodes or Data.Root or Data
+	if #Nodes == 0 then
+		error("Import JSON has no Figma nodes. Export a selection from the Figma plugin and paste the full JSON (must include a nodes array).")
 	end
 
 	return ReadRecursive(Nodes)

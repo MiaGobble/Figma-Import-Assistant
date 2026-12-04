@@ -143,6 +143,68 @@ function Pure.IsImageClass(instance : Instance) : boolean
 	return instance:IsA("ImageLabel") or instance:IsA("ImageButton")
 end
 
+-- True for a Figma export node (has type/name). False for envelope keys like meta.
+function Pure.IsImportNode(node : unknown) : boolean
+	if type(node) ~= "table" then
+		return false
+	end
+
+	return type((node :: any).type) == "string" or type((node :: any).name) == "string"
+end
+
+-- Pull the nodes array out of `{ meta, nodes }`, `{ Root }`, or a bare array.
+-- Never return the envelope itself (that created AUTOIMPORT stubs from meta/nodes).
+function Pure.ExtractImportNodes(data : unknown) : {any}
+	if type(data) ~= "table" then
+		return {}
+	end
+
+	local TableData = data :: {[any] : any}
+	local Candidates = {
+		TableData.nodes,
+		TableData.Nodes,
+		TableData.Root,
+	}
+
+	for _, candidate in Candidates do
+		if type(candidate) ~= "table" then
+			continue
+		end
+
+		-- Already-interpreted shape `{ Root = { ... } }`.
+		if type(candidate.Root) == "table" then
+			return Pure.ExtractImportNodes(candidate)
+		end
+
+		local Extracted = {}
+
+		for _, entry in candidate do
+			if Pure.IsImportNode(entry) then
+				table.insert(Extracted, entry)
+			end
+		end
+
+		if #Extracted > 0 then
+			return Extracted
+		end
+	end
+
+	-- Bare array of nodes.
+	if Pure.IsImportNode(TableData[1]) then
+		local Extracted = {}
+
+		for _, entry in TableData do
+			if Pure.IsImportNode(entry) then
+				table.insert(Extracted, entry)
+			end
+		end
+
+		return Extracted
+	end
+
+	return {}
+end
+
 -- Figma textAlignHorizontal → Roblox TextXAlignment name.
 -- JUSTIFIED has no Roblox equivalent; fall back to Left.
 function Pure.MapFigmaTextXAlignment(value : unknown) : string
