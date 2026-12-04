@@ -15,11 +15,19 @@ function Builders.ReadText(inputRefs : {[string] : any}, key : string) : string
 	return Ref.Text or ""
 end
 
-function Builders.BuildRow(scope : any, seam : any, jian : any, children : {any}, height : number?, padding : number?) : any
+function Builders.BuildRow(
+	scope : any,
+	seam : any,
+	jian : any,
+	children : {any},
+	height : number?,
+	padding : number?,
+	horizontalAlignment : Enum.HorizontalAlignment?
+) : any
 	local ChildList = {
 		scope:New(jian.ListLayout, {
 			FillDirection = Enum.FillDirection.Horizontal,
-			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			HorizontalAlignment = horizontalAlignment or Enum.HorizontalAlignment.Center,
 			Padding = UDim.new(0, padding or 8),
 		}),
 	}

@@ -143,10 +143,10 @@ local function BuildInterface()
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildCheckbox(Scope, Jian, "Aspect Ratio Constraint", IsAnyUIObjectElementEnabled, SettingValues.KeepAspectRatio, UDim2.fromScale(0.45, 1)),
 			Builders.BuildCheckbox(Scope, Jian, "Clip Descendants", IsAnyUIObjectElementEnabled, SettingValues.ClipDescendants, UDim2.fromScale(0.45, 1)),
-		}, 22),
+		}, 22, nil, Enum.HorizontalAlignment.Left),
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildCheckbox(Scope, Jian, "UI Shadows", IsAnyUIObjectElementEnabled, SettingValues.UseUIShadows, UDim2.fromScale(0.45, 1)),
-		}, 22),
+		}, 22, nil, Enum.HorizontalAlignment.Left),
 	}, ScrollingList)
 
 	Builders.BuildSection(Scope, Seam, Jian, "Instance Building", {
