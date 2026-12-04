@@ -98,6 +98,14 @@ Expect(Pure.HasMeaningfulShadow({
 	Spread = 0,
 }) == true, "HasMeaningfulShadow accepts blur-only shadows")
 
+Expect(Pure.MapFigmaTextXAlignment("LEFT") == "Left", "MapFigmaTextXAlignment maps LEFT")
+Expect(Pure.MapFigmaTextXAlignment("CENTER") == "Center", "MapFigmaTextXAlignment maps CENTER")
+Expect(Pure.MapFigmaTextXAlignment("RIGHT") == "Right", "MapFigmaTextXAlignment maps RIGHT")
+Expect(Pure.MapFigmaTextXAlignment("JUSTIFIED") == "Left", "MapFigmaTextXAlignment falls back JUSTIFIED")
+Expect(Pure.MapFigmaTextYAlignment("TOP") == "Top", "MapFigmaTextYAlignment maps TOP")
+Expect(Pure.MapFigmaTextYAlignment("CENTER") == "Center", "MapFigmaTextYAlignment maps CENTER")
+Expect(Pure.MapFigmaTextYAlignment("BOTTOM") == "Bottom", "MapFigmaTextYAlignment maps BOTTOM")
+
 if Failed > 0 then
 	print(`\n{Failed} test(s) failed`)
 	process.exit(1)

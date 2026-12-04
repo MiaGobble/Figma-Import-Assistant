@@ -267,6 +267,8 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			TextColor = Color,
 			TextFontFamily = TextFontFamily,
 			TextFontStyle = TextFontStyle,
+			TextAlignHorizontal = TextData.textAlignHorizontal or child.textAlignHorizontal,
+			TextAlignVertical = TextData.textAlignVertical or child.textAlignVertical,
 			StrokeColor = StrokeColor,
 			LayoutMode = LayoutMode,
 			LayoutWrap = LayoutWrap,

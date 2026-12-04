@@ -94,6 +94,8 @@ local function ApplyImportedTextProperties(object : Instance, child : {[string] 
 	local BaseTextSize = tonumber(child.TextSize) or object.TextSize
 	object.TextSize = BaseTextSize
 	object.TextColor3 = child.TextColor or object.TextColor3
+	object.TextXAlignment = Enum.TextXAlignment[Pure.MapFigmaTextXAlignment(child.TextAlignHorizontal)]
+	object.TextYAlignment = Enum.TextYAlignment[Pure.MapFigmaTextYAlignment(child.TextAlignVertical)]
 
 	local ResolvedFont = ResolveFontFromFigma(child.TextFontFamily)
 

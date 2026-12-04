@@ -143,4 +143,35 @@ function Pure.IsImageClass(instance : Instance) : boolean
 	return instance:IsA("ImageLabel") or instance:IsA("ImageButton")
 end
 
+-- Figma textAlignHorizontal → Roblox TextXAlignment name.
+-- JUSTIFIED has no Roblox equivalent; fall back to Left.
+function Pure.MapFigmaTextXAlignment(value : unknown) : string
+	local Normalized = string.upper(tostring(value or "LEFT"))
+
+	if Normalized == "CENTER" then
+		return "Center"
+	end
+
+	if Normalized == "RIGHT" then
+		return "Right"
+	end
+
+	return "Left"
+end
+
+-- Figma textAlignVertical → Roblox TextYAlignment name.
+function Pure.MapFigmaTextYAlignment(value : unknown) : string
+	local Normalized = string.upper(tostring(value or "TOP"))
+
+	if Normalized == "CENTER" then
+		return "Center"
+	end
+
+	if Normalized == "BOTTOM" then
+		return "Bottom"
+	end
+
+	return "Top"
+end
+
 return Pure
