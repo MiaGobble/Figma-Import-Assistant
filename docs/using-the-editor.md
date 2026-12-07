@@ -1,14 +1,12 @@
-# Using the Plugin
+# Using the Editor
 
-Open the Roblox plugin to the **home** view: **Connect to Sync** for live Figma sync (see [Sync mode](./sync.md)), or **Open Editor** for the manual / opportunistic tools.
+From the Studio plugin home view, click **Open Editor**. This is the manual toolbox: Figma-like properties, per-instance settings, quick instance creation, class conversion, image mapping, and clipboard auto import.
 
-In the editor, select a `ScreenGui` (or any `GuiObject` under one). Properties, settings, and clipboard auto import all work on that selection. Auto import settings still live on the owning `ScreenGui`. Sync imports create a new `ScreenGui` for you.
+Live import over the relay is [How to Import](./how-to-import.md).
 
-In Figma, put the UI you care about inside a parent frame that matches your target viewport. A 1920x1080 frame is the usual 16:9 setup, and it matches the plugin's default parent size when no Figma size is stored yet.
+Select a `ScreenGui` (or any `GuiObject` under one). Properties, settings, and clipboard auto import all work on that selection. Auto import settings live on the owning `ScreenGui`.
 
-::: warning
-Exports that are not wrapped in a clear parent frame are harder to scale and position. Prefer a 1920x1080 (or other fixed) parent frame for the smoothest workflow.
-:::
+In Figma, **Open Opportunistic View** keeps the clipboard JSON and tag tools. That view does not use the relay or Open Cloud. The export walkthrough is [Auto Importing](./auto-importing.md).
 
 ## Figma Properties
 
@@ -81,4 +79,4 @@ Bulk-apply image IDs after import. See [Image Mapping](./image-mapping.md).
 
 ![](/auto-import.png)
 
-Paste Figma export JSON and generate the tree. See [Auto Importing](./auto-importing.md) for settings, tags, shadows, gradients, and the full workflow.
+Paste Figma export JSON and generate the tree. Wrap that export in a fixed parent frame first (1920x1080 is the usual 16:9 size). See [Auto Importing](./auto-importing.md) for settings, tags, shadows, gradients, and the full workflow.

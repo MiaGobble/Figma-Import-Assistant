@@ -6,7 +6,7 @@ The biggest feature of this plugin is automatic importing from Figma.
 You will need the Figma plugin for this to work. See [Getting Started](./intro.md) for more info on installation!
 :::
 
-Prefer **[Sync mode](./sync.md)** when you want Open Cloud image uploads and a Studio accept queue. This page covers the **opportunistic** clipboard JSON path (Figma → Copy JSON → Studio Auto Import).
+Prefer **[How to Import](./how-to-import.md)** when you want Open Cloud image uploads and a Studio accept queue. This page covers the **opportunistic** clipboard JSON path (Figma → Copy JSON → Studio Auto Import).
 
 Your Figma opportunistic view should look like this:
 

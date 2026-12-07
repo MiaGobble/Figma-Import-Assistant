@@ -66,8 +66,8 @@ export default defineConfig({
 				text: "Guide",
 				items: [
 					{ text: "Getting Started", link: "/intro" },
-					{ text: "Using the Plugin", link: "/using-the-plugin" },
-					{ text: "Sync mode", link: "/sync" },
+					{ text: "How to Import", link: "/how-to-import" },
+					{ text: "Using the Editor", link: "/using-the-editor" },
 					{ text: "Auto Importing", link: "/auto-importing" },
 					{ text: "Image Mapping", link: "/image-mapping" },
 					{ text: "Common Issues", link: "/common-issues" },
