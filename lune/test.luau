@@ -27,6 +27,12 @@ Expect(BaseName == "Hero", "GetActionsFromName returns base name")
 Expect(Actions.BreakAfter == true, "GetActionsFromName maps GROUP")
 Expect(Actions.Continue == true, "GetActionsFromName maps IGNORE")
 
+local TextureActions = Pure.GetActionsFromName("Paint@TEXTURE")
+Expect(TextureActions.Continue == true, "GetActionsFromName maps TEXTURE like IGNORE")
+
+local IndependentActions = Pure.GetActionsFromName("Badge@INDEPENDENT")
+Expect(IndependentActions.Independent == true, "GetActionsFromName maps INDEPENDENT")
+
 local ImageActions, ImageName = Pure.GetActionsFromName("Icon@TYPE_IMAGE")
 Expect(ImageName == "Icon", "GetActionsFromName keeps plain names")
 Expect(ImageActions.ClassImageLabel == true, "GetActionsFromName maps TYPE_IMAGE")

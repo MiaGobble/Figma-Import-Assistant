@@ -57,7 +57,38 @@
     border-color: var(--success);
     color: #fff;
   }
-  .btn:disabled { opacity: 0.5; cursor: default; }
+  .btn:disabled,
+  .btn:disabled:hover {
+    opacity: 0.45;
+    cursor: default;
+    filter: none;
+  }
+  .btn.shimmer,
+  .btn.shimmer:disabled,
+  .btn.shimmer:disabled:hover {
+    position: relative;
+    overflow: hidden;
+    opacity: 0.9;
+  }
+  .btn.shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.38) 45%,
+      rgba(255, 255, 255, 0.08) 55%,
+      transparent 80%
+    );
+    background-size: 220% 100%;
+    animation: button-shimmer 1.15s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes button-shimmer {
+    from { background-position: 120% 0; }
+    to { background-position: -120% 0; }
+  }
   textarea, input {
     width: 100%;
     border-radius: 6px;
@@ -191,17 +222,19 @@
       <h1 class="title">Sync mode</h1>
       <p id="syncStatus" class="status">Connecting…</p>
       <div class="row">
-        <button id="syncExportButton" class="btn primary">Export / Send to Studio</button>
+        <button id="syncExportButton" class="btn primary" disabled>Export / Send to Studio</button>
         <button id="cancelUploadButton" class="btn danger" disabled>Cancel upload</button>
         <button id="openOpportunisticFromSyncButton" class="btn">Open Opportunistic View</button>
         <button id="disconnectSyncButton" class="btn">Disconnect</button>
       </div>
+      <p id="syncSelectionWarning" class="status status-warning">Select one or more layers to export.</p>
       <div class="progress"><span id="uploadBar"></span></div>
       <p id="uploadStatus" class="status"></p>
     </div>
     <div class="panel">
       <h2 class="title">Tags</h2>
       <p class="muted">Applied tags for the current selection appear first. Add or remove updates every selected layer.</p>
+      <p id="syncTagWarning" class="status status-warning">Select one or more layers to manage tags.</p>
       <div id="tagListSync" class="tag-list"></div>
     </div>
   </section>
@@ -211,16 +244,18 @@
       <h1 class="title">Opportunistic export</h1>
       <p class="muted">Clipboard JSON workflow (no Open Cloud upload).</p>
       <div class="row">
-        <button id="exportButton" class="btn primary">Export Selection</button>
-        <button id="copyButton" class="btn">Copy JSON</button>
-        <button id="clearButton" class="btn danger">Clear</button>
+        <button id="exportButton" class="btn primary" disabled>Export Selection</button>
+        <button id="copyButton" class="btn" disabled>Copy JSON</button>
+        <button id="clearButton" class="btn danger" disabled>Clear</button>
         <button id="backFromOpportunisticButton" class="btn">Back</button>
       </div>
+      <p id="opportunisticSelectionWarning" class="status status-warning">Select one or more layers to export.</p>
       <p id="status" class="status"></p>
     </div>
     <div class="panel">
       <h2 class="title">Tags</h2>
       <p class="muted">Applied tags for the current selection appear first. Add or remove updates every selected layer.</p>
+      <p id="opportunisticTagWarning" class="status status-warning">Select one or more layers to manage tags.</p>
       <div id="tagListOpportunistic" class="tag-list"></div>
     </div>
     <div class="panel">
@@ -256,6 +291,14 @@
   const apiKeyInput = document.getElementById("apiKeyInput");
   const userIdInput = document.getElementById("userIdInput");
   const cancelUploadButton = document.getElementById("cancelUploadButton");
+  const syncExportButton = document.getElementById("syncExportButton");
+  const exportButton = document.getElementById("exportButton");
+  const copyButton = document.getElementById("copyButton");
+  const clearButton = document.getElementById("clearButton");
+  const syncSelectionWarning = document.getElementById("syncSelectionWarning");
+  const opportunisticSelectionWarning = document.getElementById("opportunisticSelectionWarning");
+  const syncTagWarning = document.getElementById("syncTagWarning");
+  const opportunisticTagWarning = document.getElementById("opportunisticTagWarning");
 
   let apiKey = "";
   let userId = "";
@@ -269,6 +312,8 @@
   let pendingRequestId = null;
   let selectionCount = 0;
   let appliedTags = [];
+  let isSyncExporting = false;
+  let isOpportunisticExporting = false;
 
   const TAG_DEFS = [
     {
@@ -277,7 +322,15 @@
     },
     {
       id: "IGNORE",
-      description: "Skip this layer entirely in the export tree.",
+      description: "Skip this layer in the export tree and hide it in parent image exports.",
+    },
+    {
+      id: "TEXTURE",
+      description: "Skip this layer in the export tree, but keep it visible in parent image exports.",
+    },
+    {
+      id: "INDEPENDENT",
+      description: "Still exports as its own instance, but is hidden when a parent is auto-exported as an image.",
     },
     {
       id: "TEXT",
@@ -338,7 +391,7 @@
     parent.postMessage({ pluginMessage }, "*");
   }
 
-  function createTagRow(tagDef, applied) {
+  function createTagRow(tagDef, applied, enabled) {
     const row = document.createElement("div");
     row.className = applied ? "tag-row applied" : "tag-row";
 
@@ -346,9 +399,14 @@
     button.className = applied ? "btn danger" : "btn success";
     button.type = "button";
     button.textContent = applied ? "-" : "+";
+    button.disabled = !enabled;
     button.setAttribute("data-tag", tagDef.id);
     button.setAttribute("data-action", applied ? "remove" : "add");
-    button.title = applied ? `Remove @${tagDef.id}` : `Add @${tagDef.id}`;
+    button.title = !enabled
+      ? "Select one or more layers first"
+      : applied
+        ? `Remove @${tagDef.id}`
+        : `Add @${tagDef.id}`;
 
     const name = document.createElement("p");
     name.className = "tag-name";
@@ -370,16 +428,8 @@
     }
 
     container.innerHTML = "";
-
-    if (selectionCount === 0) {
-      const empty = document.createElement("p");
-      empty.className = "muted";
-      empty.textContent = "Select one or more layers to manage tags.";
-      container.appendChild(empty);
-      return;
-    }
-
-    const appliedSet = new Set(appliedTags);
+    const tagsEnabled = selectionCount > 0 && !isSyncExporting && !isOpportunisticExporting;
+    const appliedSet = new Set(selectionCount > 0 ? appliedTags : []);
     const appliedDefs = TAG_DEFS.filter((tag) => appliedSet.has(tag.id));
     const availableDefs = TAG_DEFS.filter((tag) => !appliedSet.has(tag.id));
 
@@ -389,17 +439,17 @@
       label.textContent = "Applied";
       container.appendChild(label);
       appliedDefs.forEach((tag) => {
-        container.appendChild(createTagRow(tag, true));
+        container.appendChild(createTagRow(tag, true, tagsEnabled));
       });
     }
 
     if (availableDefs.length > 0) {
       const label = document.createElement("p");
       label.className = "tag-section-label";
-      label.textContent = "Available";
+      label.textContent = selectionCount > 0 ? "Available" : "Tags";
       container.appendChild(label);
       availableDefs.forEach((tag) => {
-        container.appendChild(createTagRow(tag, false));
+        container.appendChild(createTagRow(tag, false, tagsEnabled));
       });
     }
   }
@@ -407,6 +457,41 @@
   function renderAllTagLists() {
     renderTagList(document.getElementById("tagListSync"));
     renderTagList(document.getElementById("tagListOpportunistic"));
+  }
+
+  function setButtonShimmer(button, enabled) {
+    button.classList.toggle("shimmer", Boolean(enabled));
+  }
+
+  function updateActionAvailability() {
+    const hasSelection = selectionCount > 0;
+    const hasOutput = Boolean(output.value);
+
+    syncExportButton.disabled = !hasSelection || !paired || isSyncExporting;
+    setButtonShimmer(syncExportButton, isSyncExporting);
+    cancelUploadButton.disabled = !isSyncExporting;
+
+    exportButton.disabled = !hasSelection || isOpportunisticExporting;
+    setButtonShimmer(exportButton, isOpportunisticExporting);
+    copyButton.disabled = !hasOutput || isOpportunisticExporting;
+    clearButton.disabled = !hasOutput || isOpportunisticExporting;
+
+    syncSelectionWarning.classList.toggle("hidden", hasSelection);
+    opportunisticSelectionWarning.classList.toggle("hidden", hasSelection);
+    syncTagWarning.classList.toggle("hidden", hasSelection);
+    opportunisticTagWarning.classList.toggle("hidden", hasSelection);
+
+    if (!hasSelection) {
+      syncSelectionWarning.textContent = "Select one or more layers to export.";
+      opportunisticSelectionWarning.textContent = "Select one or more layers to export.";
+      syncTagWarning.textContent = "Select one or more layers to manage tags.";
+      opportunisticTagWarning.textContent = "Select one or more layers to manage tags.";
+    } else if (!paired && !isSyncExporting) {
+      syncSelectionWarning.classList.remove("hidden");
+      syncSelectionWarning.textContent = "Wait until Studio is synced before exporting.";
+    }
+
+    renderAllTagLists();
   }
 
   function tryCopyWithExecCommand(text) {
@@ -434,6 +519,7 @@
     socket = null;
     paired = false;
     setSyncStatus("Relay: disconnected", "warning");
+    updateActionAvailability();
   }
 
   function connectSocket() {
@@ -457,6 +543,7 @@
       if (message.type === "paired") {
         paired = Boolean(message.payload && message.payload.paired);
         setSyncStatus(paired ? "Synced with Studio" : "Connected. Waiting for Studio…");
+        updateActionAvailability();
         return;
       }
 
@@ -499,10 +586,12 @@
       paired = false;
       awaitOverlay.classList.add("hidden");
       setSyncStatus("Relay: disconnected", "warning");
+      updateActionAvailability();
     });
 
     socket.addEventListener("error", () => {
       setSyncStatus("Relay connection failed. Is npm run relay running?", "error");
+      updateActionAvailability();
     });
   }
 
@@ -553,14 +642,19 @@
     showView("home");
   });
 
-  document.getElementById("syncExportButton").addEventListener("click", () => {
+  syncExportButton.addEventListener("click", () => {
+    if (!selectionCount) {
+      setUploadStatus("Select one or more layers to export.", "warning");
+      return;
+    }
     if (!paired) {
       setUploadStatus("Wait until Studio is synced.", "warning");
       return;
     }
-    cancelUploadButton.disabled = false;
+    isSyncExporting = true;
     uploadBar.style.width = "0%";
     setUploadStatus("Exporting and uploading images…");
+    updateActionAvailability();
     post({
       type: "syncExport",
       apiKey,
@@ -573,12 +667,18 @@
     post({ type: "cancelUpload" });
   });
 
-  document.getElementById("exportButton").addEventListener("click", () => {
+  exportButton.addEventListener("click", () => {
+    if (!selectionCount) {
+      setStatus("Select one or more layers to export.", "warning");
+      return;
+    }
+    isOpportunisticExporting = true;
     setStatus("Exporting selection...");
+    updateActionAvailability();
     post({ type: "export" });
   });
 
-  document.getElementById("copyButton").addEventListener("click", async () => {
+  copyButton.addEventListener("click", async () => {
     if (!output.value) {
       setStatus("Nothing to copy yet.", "warning");
       return;
@@ -597,14 +697,15 @@
     }
   });
 
-  document.getElementById("clearButton").addEventListener("click", () => {
+  clearButton.addEventListener("click", () => {
     output.value = "";
     setStatus("Cleared output.");
+    updateActionAvailability();
   });
 
   function onTagListClick(event) {
     const button = event.target.closest("button[data-tag]");
-    if (!button) {
+    if (!button || button.disabled) {
       return;
     }
     post({
@@ -624,7 +725,7 @@
     if (message.type === "selectionTags") {
       selectionCount = message.selectionCount || 0;
       appliedTags = Array.isArray(message.appliedTags) ? message.appliedTags : [];
-      renderAllTagLists();
+      updateActionAvailability();
       return;
     }
 
@@ -643,8 +744,10 @@
     }
 
     if (message.type === "exportResult") {
+      isOpportunisticExporting = false;
       output.value = message.payload;
       setStatus(`Export complete. ${message.nodeCount} node(s) included.`);
+      updateActionAvailability();
       return;
     }
 
@@ -657,7 +760,7 @@
     }
 
     if (message.type === "syncExportResult") {
-      cancelUploadButton.disabled = true;
+      isSyncExporting = false;
       uploadBar.style.width = "100%";
       pendingRequestId = `req_${Date.now()}`;
       try {
@@ -667,13 +770,15 @@
       } catch (error) {
         setUploadStatus(error.message, "error");
       }
+      updateActionAvailability();
       return;
     }
 
     if (message.type === "uploadCancelled") {
-      cancelUploadButton.disabled = true;
+      isSyncExporting = false;
       setUploadStatus(message.message || "Upload cancelled.", "warning");
       awaitOverlay.classList.add("hidden");
+      updateActionAvailability();
       return;
     }
 
@@ -685,17 +790,19 @@
 
     if (message.type === "error") {
       const isCancel = /upload cancelled/i.test(String(message.message || ""));
+      isSyncExporting = false;
+      isOpportunisticExporting = false;
       setStatus(message.message, isCancel ? "warning" : "error");
       setUploadStatus(message.message, isCancel ? "warning" : "error");
       if (!isCancel) {
         setSyncStatus(message.message, "error");
       }
-      cancelUploadButton.disabled = true;
       awaitOverlay.classList.add("hidden");
+      updateActionAvailability();
     }
   };
 
-  renderAllTagLists();
+  updateActionAvailability();
   showView("home");
   post({ type: "ready" });
 </script>

@@ -6,6 +6,8 @@ figma.ui.resize(860, 820);
 const TAGS = [
     "GROUP",
     "IGNORE",
+    "TEXTURE",
+    "INDEPENDENT",
     "TEXT",
     "TYPE_IMAGE",
     "TYPE_BUTTON",
@@ -182,12 +184,74 @@ function relativeTransformForNode(node) {
     ];
 }
 
+function shouldOmitFromExportTree(nodeName) {
+    // IGNORE / TEXTURE: no Roblox instance. TEXTURE still paints into ancestor PNGs.
+    return hasTag(nodeName, "IGNORE") || hasTag(nodeName, "TEXTURE");
+}
+
+function shouldHideInAncestorImageExport(nodeName) {
+    // Hide from a parent's baked image. TEXTURE stays visible; IGNORE / INDEPENDENT do not.
+    return hasTag(nodeName, "IGNORE") || hasTag(nodeName, "INDEPENDENT");
+}
+
+function collectImageExportHideTargets(rootSceneNode) {
+    const hidden = [];
+
+    const visit = (node, isRoot) => {
+        if (!node) {
+            return;
+        }
+
+        if (
+            !isRoot &&
+            typeof node.name === "string" &&
+            shouldHideInAncestorImageExport(node.name) &&
+            "visible" in node
+        ) {
+            hidden.push({
+                node,
+                visible: node.visible,
+            });
+            node.visible = false;
+        }
+
+        if ("children" in node && Array.isArray(node.children)) {
+            for (const child of node.children) {
+                visit(child, false);
+            }
+        }
+    };
+
+    visit(rootSceneNode, true);
+    return hidden;
+}
+
+function restoreHiddenNodes(hidden) {
+    for (const entry of hidden) {
+        try {
+            entry.node.visible = entry.visible;
+        } catch (_error) {
+            // Node may have been removed mid-export.
+        }
+    }
+}
+
+async function exportSceneNodePng(sceneNode) {
+    const hidden = collectImageExportHideTargets(sceneNode);
+
+    try {
+        return await sceneNode.exportAsync({ format: "PNG" });
+    } finally {
+        restoreHiddenNodes(hidden);
+    }
+}
+
 async function readNode(node) {
     if (!("opacity" in node || "fills" in node || "children" in node)) {
         return null;
     }
 
-    if (hasTag(node.name, "IGNORE")) {
+    if (shouldOmitFromExportTree(node.name)) {
         return null;
     }
 
@@ -271,7 +335,8 @@ function getActionsFromName(name) {
         if (tag === "TYPE_FRAME") actions.ClassFrame = true;
         if (tag === "TYPE_SCROLLING_FRAME") actions.ClassScrollingFrame = true;
         if (tag === "TEXT") actions.ClassTextLabel = true;
-        if (tag === "IGNORE") actions.Continue = true;
+        if (tag === "IGNORE" || tag === "TEXTURE") actions.Continue = true;
+        if (tag === "INDEPENDENT") actions.Independent = true;
         if (tag === "GROUP") actions.BreakAfter = true;
     }
 
@@ -338,6 +403,11 @@ function formatPluginError(error) {
     } catch (_error) {
         return "Unexpected plugin error.";
     }
+}
+
+// Figma paint/effect proxies contain Symbols and cannot cross postMessage.
+function toPlainJson(value) {
+    return JSON.parse(JSON.stringify(value));
 }
 
 const RELAY_UPLOAD_URL = "http://localhost:3847/upload-image";
@@ -519,7 +589,7 @@ async function exportSelectionWithImages(options) {
             label: exportedNode.name || exportedNode.id,
         });
 
-        const bytes = await sceneNode.exportAsync({ format: "PNG" });
+        const bytes = await exportSceneNodePng(sceneNode);
         const assetId = await uploadPngToOpenCloud(
             apiKey,
             userId,
@@ -717,7 +787,7 @@ async function handleUiMessage(message) {
 
                 figma.ui.postMessage({
                     type: "syncExportResult",
-                    payload: syncPayload,
+                    payload: toPlainJson(syncPayload),
                 });
             } finally {
                 syncExportRunning = false;

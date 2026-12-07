@@ -28,7 +28,7 @@ Auto import builds Roblox UI from the Figma export: frames, text, strokes, auto 
 5. Paste the JSON into the Auto Import box and click **Auto Import**. Settings are stored as attributes on the owning `ScreenGui`.
 
 ::: tip
-Paste accepts plain JSON or JSON wrapped in a markdown code fence. Invisible layers still export (their `visible` flag is stored). Only `@IGNORE` drops a node from the tree.
+Paste accepts plain JSON or JSON wrapped in a markdown code fence. Invisible layers still export (their `visible` flag is stored). `@IGNORE` and `@TEXTURE` drop a node from the tree.
 :::
 
 **You still upload images yourself.** Apply them through:
@@ -102,7 +102,9 @@ Figma auto layout becomes `UIListLayout` (direction, wrap, spacing, alignment) p
 Apply tags in Figma by appending them to the layer name, or with the tag list in the Figma plugin (applied tags on top with **-**, others below with **+**):
 
 - `@GROUP`: Exports as a Frame container; does **not** export children
-- `@IGNORE`: Does not export the element
+- `@IGNORE`: Does not export the element, and is hidden in parent auto image exports
+- `@TEXTURE`: Like `@IGNORE` for the instance tree, but still paints into parent auto image exports
+- `@INDEPENDENT`: Exports normally, but is hidden when a parent is auto-exported as an image
 - `@TEXT`: Exports as a text label
 - `@TYPE_IMAGE`: Exports as an image label
 - `@TYPE_BUTTON`: Exports as an image button
