@@ -122,10 +122,10 @@ function Data.ApplySelectionToInputs(selected : Instance?, inputRefs : {[string]
 		ApplyAutoLayout = {"FigmaSetting_ApplyAutoLayout", true},
 		RespectCornerRadius = {"FigmaSetting_RespectAutoImportCornerRadius", true},
 		RespectFrameOpacity = {"FigmaSetting_RespectAutoImportFrameOpacity", true},
-		DefaultMiddleAnchor = {"FigmaSetting_DefaultMiddleAnchor", false},
+		DefaultMiddleAnchor = {"FigmaSetting_DefaultMiddleAnchor", true},
 		TopLevelConstraints = {"FigmaSetting_TopLevelConstraints", true},
 		ClipImportedFrames = {"FigmaSetting_ClipImportedFrames", true},
-		RoundedFramesAsCanvasGroups = {"FigmaSetting_RoundedFramesAsCanvasGroups", false},
+		RoundedFramesAsCanvasGroups = {"FigmaSetting_RoundedFramesAsCanvasGroups", true},
 		UseUIShadows = {"FigmaSetting_UseUIShadows", true},
 		UseUIGradients = {"FigmaSetting_UseUIGradients", true},
 	}

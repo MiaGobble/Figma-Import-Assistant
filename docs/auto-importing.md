@@ -45,7 +45,7 @@ These live on the owning `ScreenGui` and apply to the next import. Defaults matc
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Infer Aspect Ratio | On | Adds aspect-ratio constraints from Figma size |
-| Default Middle Anchor | Off | Uses `0.5, 0.5` anchors (helps rotated / centered layouts) |
+| Default Middle Anchor | On | Uses `0.5, 0.5` anchors (helps rotated / centered layouts) |
 | Top-Level Constraints | On | Aspect ratio and middle anchor apply only to the import root, not children |
 | Infer Frames | On | FRAME / GROUP nodes become `Frame` instead of `ImageLabel` |
 | Infer Text | On | TEXT nodes become `TextLabel` |
@@ -56,7 +56,7 @@ These live on the owning `ScreenGui` and apply to the next import. Defaults matc
 | Infer Layout | On | Builds `UIListLayout` + padding from Figma auto layout |
 | Infer Corners | On | Creates `UICorner` (uniform or per-corner) |
 | Clip Frames | On | Sets `ClipsDescendants` from Figma clip / rounded hosts |
-| Rounded As CanvasGroup | Off | Upgrades rounded frames to `CanvasGroup` (still runs when shadowed) |
+| Rounded As CanvasGroup | On | Upgrades rounded frames to `CanvasGroup` (still runs when shadowed) |
 | UI Shadows | On | Maps Figma drop shadows to native `UIShadow` |
 | Infer Gradients | On | Maps gradient fills to `UIGradient` |
 
