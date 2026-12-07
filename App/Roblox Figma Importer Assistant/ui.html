@@ -131,7 +131,29 @@
     background: var(--accent);
   }
   a { color: var(--accent); }
+  a.link-quiet {
+    font-size: 11px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  a.link-quiet:hover { filter: brightness(1.12); }
+  .row.row-spread { justify-content: space-between; }
+  .row-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
   ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 11px; }
+  .explain-list {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .explain-list li { margin: 6px 0; }
   .tag-list {
     display: grid;
     gap: 6px;
@@ -191,9 +213,31 @@
     <h1 class="title">Figma Import Assistant</h1>
     <p class="muted">Sync pushes layout + images into Studio over the local relay. Opportunistic view keeps the clipboard JSON workflow.</p>
     <p id="homeStatus" class="status">Relay: disconnected</p>
+    <div class="row row-spread">
+      <div class="row-actions">
+        <button id="startSyncButton" class="btn primary">Start Sync</button>
+        <button id="openOpportunisticButton" class="btn">Open Opportunistic View</button>
+      </div>
+      <a id="classicExportsLink" class="link-quiet" href="#">Where did Classic exports go?</a>
+    </div>
+  </section>
+
+  <section id="view-classic" class="panel hidden">
+    <h1 class="title">Where did Classic exports go?</h1>
+    <p class="muted">Classic is an outdated export path. Opportunistic replaced it and does the same clipboard JSON job with clearer tagging and Studio auto import.</p>
+    <p class="muted">If you used Classic before, recreate it with Opportunistic:</p>
+    <ol class="explain-list">
+      <li>On the home page, click <strong>Open Opportunistic View</strong>.</li>
+      <li>Select the frame or subtree you used to export with Classic.</li>
+      <li>Apply any tags you need (class overrides, <code>@IGNORE</code>, <code>@TEXTURE</code>, and so on).</li>
+      <li>Click <strong>Export Selection</strong>, then <strong>Copy JSON</strong>.</li>
+      <li>In Roblox Studio, open the plugin editor, select a <code>ScreenGui</code> (or a child under one), paste into Auto Import, and run it.</li>
+      <li>Map images the same way as before (Image Mapping), unless you switch to Sync for Open Cloud uploads.</li>
+    </ol>
+    <p class="muted">Prefer Sync when you want live pairing and automatic image uploads. Use Opportunistic when you want the old copy-paste flow.</p>
     <div class="row">
-      <button id="startSyncButton" class="btn primary">Start Sync</button>
-      <button id="openOpportunisticButton" class="btn">Open Opportunistic View</button>
+      <button id="openOpportunisticFromClassicButton" class="btn primary">Open Opportunistic View</button>
+      <button id="backFromClassicButton" class="btn">Back</button>
     </div>
   </section>
 
@@ -276,6 +320,7 @@
   const RELAY_URL = "ws://localhost:3847";
   const views = {
     home: document.getElementById("view-home"),
+    classic: document.getElementById("view-classic"),
     credentials: document.getElementById("view-credentials"),
     sync: document.getElementById("view-sync"),
     opportunistic: document.getElementById("view-opportunistic"),
@@ -611,6 +656,20 @@
 
   document.getElementById("startSyncButton").addEventListener("click", () => {
     beginSyncFlow();
+  });
+
+  document.getElementById("classicExportsLink").addEventListener("click", (event) => {
+    event.preventDefault();
+    showView("classic");
+  });
+
+  document.getElementById("backFromClassicButton").addEventListener("click", () => {
+    showView("home");
+  });
+
+  document.getElementById("openOpportunisticFromClassicButton").addEventListener("click", () => {
+    previousView = "home";
+    showView("opportunistic");
   });
 
   document.getElementById("openOpportunisticButton").addEventListener("click", () => {

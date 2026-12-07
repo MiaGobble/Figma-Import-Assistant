@@ -411,6 +411,8 @@ function toPlainJson(value) {
 }
 
 const RELAY_UPLOAD_URL = "http://localhost:3847/upload-image";
+const IMAGE_CACHE_STORAGE_KEY = "openCloudImageCache";
+const IMAGE_CACHE_MAX_ENTRIES = 400;
 
 function sanitizeDisplayName(name) {
     const cleaned = String(name || "FigmaImport")
@@ -432,6 +434,99 @@ function toUint8Array(bytes) {
         return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     }
     return new Uint8Array(0);
+}
+
+function fnv1aHex(bytes) {
+    const data = toUint8Array(bytes);
+    let hash = 0x811c9dc5;
+
+    for (let index = 0; index < data.length; index += 1) {
+        hash ^= data[index];
+        hash = Math.imul(hash, 0x01000193);
+    }
+
+    return `${(hash >>> 0).toString(16)}_${data.length}`;
+}
+
+async function hashPngBytes(bytes) {
+    const data = toUint8Array(bytes);
+
+    if (typeof crypto !== "undefined" && crypto.subtle && typeof crypto.subtle.digest === "function") {
+        try {
+            const digest = await crypto.subtle.digest("SHA-256", data);
+            const hex = Array.from(new Uint8Array(digest))
+                .map((value) => value.toString(16).padStart(2, "0"))
+                .join("");
+            return `${hex}_${data.length}`;
+        } catch (_error) {
+            // Fall through to FNV.
+        }
+    }
+
+    return fnv1aHex(data);
+}
+
+function imageCacheLookupKey(userId, contentHash) {
+    return `${String(userId)}:${contentHash}`;
+}
+
+async function loadImageUploadCache() {
+    const raw = await figma.clientStorage.getAsync(IMAGE_CACHE_STORAGE_KEY);
+
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        return {};
+    }
+
+    return raw;
+}
+
+function readCachedAssetId(cache, key) {
+    const entry = cache[key];
+
+    if (typeof entry === "string" && entry.length > 0) {
+        return entry;
+    }
+
+    if (entry && typeof entry === "object" && typeof entry.assetId === "string" && entry.assetId.length > 0) {
+        return entry.assetId;
+    }
+
+    return null;
+}
+
+function pruneImageUploadCache(cache) {
+    const keys = Object.keys(cache);
+
+    if (keys.length <= IMAGE_CACHE_MAX_ENTRIES) {
+        return cache;
+    }
+
+    const ranked = keys.map((key) => {
+        const entry = cache[key];
+        const at =
+            entry && typeof entry === "object" && typeof entry.at === "number"
+                ? entry.at
+                : 0;
+        return { key, at };
+    });
+
+    ranked.sort((left, right) => left.at - right.at);
+
+    const next = Object.assign({}, cache);
+    const removeCount = ranked.length - IMAGE_CACHE_MAX_ENTRIES;
+
+    for (let index = 0; index < removeCount; index += 1) {
+        delete next[ranked[index].key];
+    }
+
+    return next;
+}
+
+async function saveImageUploadCache(cache) {
+    await figma.clientStorage.setAsync(
+        IMAGE_CACHE_STORAGE_KEY,
+        pruneImageUploadCache(cache)
+    );
 }
 
 function isCancelError(error) {
@@ -569,6 +664,8 @@ async function exportSelectionWithImages(options) {
 
     const imageMap = {};
     const total = targets.length;
+    const imageCache = await loadImageUploadCache();
+    let imageCacheDirty = false;
 
     for (let index = 0; index < targets.length; index += 1) {
         if (shouldCancel()) {
@@ -582,21 +679,42 @@ async function exportSelectionWithImages(options) {
             continue;
         }
 
+        const label = exportedNode.name || exportedNode.id;
+
         figma.ui.postMessage({
             type: "uploadProgress",
             current: index,
             total,
-            label: exportedNode.name || exportedNode.id,
+            label,
         });
 
         const bytes = await exportSceneNodePng(sceneNode);
-        const assetId = await uploadPngToOpenCloud(
-            apiKey,
-            userId,
-            exportedNode.name || `Node_${index}`,
-            bytes,
-            shouldCancel
-        );
+        const contentHash = await hashPngBytes(bytes);
+        const cacheKey = imageCacheLookupKey(userId, contentHash);
+        let assetId = readCachedAssetId(imageCache, cacheKey);
+        let reused = false;
+
+        if (assetId) {
+            reused = true;
+            imageCache[cacheKey] = {
+                assetId,
+                at: Date.now(),
+            };
+            imageCacheDirty = true;
+        } else {
+            assetId = await uploadPngToOpenCloud(
+                apiKey,
+                userId,
+                exportedNode.name || `Node_${index}`,
+                bytes,
+                shouldCancel
+            );
+            imageCache[cacheKey] = {
+                assetId,
+                at: Date.now(),
+            };
+            imageCacheDirty = true;
+        }
 
         exportedNode.imageAssetId = assetId;
         imageMap[exportedNode.id] = assetId;
@@ -605,8 +723,12 @@ async function exportSelectionWithImages(options) {
             type: "uploadProgress",
             current: index + 1,
             total,
-            label: exportedNode.name || exportedNode.id,
+            label: reused ? `Cached: ${label}` : label,
         });
+    }
+
+    if (imageCacheDirty) {
+        await saveImageUploadCache(imageCache);
     }
 
     return {

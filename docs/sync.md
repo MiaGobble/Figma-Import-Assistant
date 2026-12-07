@@ -56,5 +56,6 @@ While Studio is waiting, Figma greys out with **Awaiting confirmation in Studio*
 
 - Studio WebSockets are edit-mode only (`HttpService:CreateWebStreamClient`)
 - Figma cannot call `apis.roblox.com` directly. The relay also exposes `POST /upload-image` and performs the Open Cloud Image upload for Figma.
+- Unchanged PNGs are skipped on later syncs: Figma caches content hash → `assetId` in `clientStorage` and reuses it.
 - Upload asset type is Open Cloud **Image** (usable as `rbxassetid://…` on `ImageLabel` / `ImageButton`)
 - Nodes rasterized = every node that resolves to `ImageLabel` / `ImageButton` under the same class rules as Studio (tags + Infer Frames / Infer Text)
