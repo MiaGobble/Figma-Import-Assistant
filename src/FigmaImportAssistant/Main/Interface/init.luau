@@ -279,7 +279,7 @@ local function BuildHome(parent)
 		Visible = QueueVisible,
 		Size = UDim2.new(1, 0, 0, 92),
 		[Seam.Children] = {
-			Scope:New("UICorner", { CornerRadius = UDim.new(0, 6) }),
+			Scope:New("UICorner", {CornerRadius = UDim.new(0, 6)}),
 			Scope:New("UIPadding", {
 				PaddingTop = UDim.new(0, 8),
 				PaddingBottom = UDim.new(0, 8),
@@ -310,7 +310,7 @@ local function BuildHome(parent)
 				Size = UDim2.new(1, 0, 0, 6),
 				LayoutOrder = 3,
 				[Seam.Children] = {
-					Scope:New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+					Scope:New("UICorner", {CornerRadius = UDim.new(1, 0)}),
 					Scope:New("Frame", {
 						BackgroundColor3 = Color3.fromRGB(13, 153, 255),
 						BorderSizePixel = 0,
@@ -318,7 +318,7 @@ local function BuildHome(parent)
 							return UDim2.fromScale(Use(QueueProgress), 1)
 						end),
 						[Seam.Children] = {
-							Scope:New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+							Scope:New("UICorner", {CornerRadius = UDim.new(1, 0)}),
 						},
 					}),
 				},
@@ -550,7 +550,7 @@ local function BuildEditor(parent)
 				PaddingLeft = UDim.new(0, 6),
 				PaddingRight = UDim.new(0, 6),
 			}),
-			Scope:New("UICorner", { CornerRadius = UDim.new(0, 6) }),
+			Scope:New("UICorner", {CornerRadius = UDim.new(0, 6)}),
 			Scope:New("UIStroke", {
 				Thickness = 1,
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,

@@ -59,13 +59,7 @@ local function ToCornerUDim(pixels : number) : UDim
 	return UDim.new(0, math.max(0, tonumber(pixels) or 0))
 end
 
-local function ToScaledStrokeThickness(
-	strokePixels : number,
-	sizeX : number,
-	sizeY : number,
-	gui : ScreenGui,
-	textSize : number?
-) : number
+local function ToScaledStrokeThickness(strokePixels : number, sizeX : number, sizeY : number, gui : ScreenGui, textSize : number?) : number
 	local ViewportSize = gui:GetAttribute("FigmaSize") or SIZE_DERIVATIVE_REF
 	local ViewportMinAxis = math.min(ViewportSize.X, ViewportSize.Y)
 

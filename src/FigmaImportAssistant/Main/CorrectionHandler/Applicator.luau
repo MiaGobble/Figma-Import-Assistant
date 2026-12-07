@@ -146,13 +146,7 @@ local function ResolveShadowReferenceSize(selectedInstance : Instance, figmaSize
 	return Vector2.new(math.max(figmaSize.X, 1), math.max(figmaSize.Y, 1))
 end
 
-local function SyncUIShadow(
-	selectedInstance : Instance,
-	shadow : {[string] : any}?,
-	figmaSize : Vector2,
-	strokePixels : number,
-	useUIShadow : boolean
-)
+local function SyncUIShadow(selectedInstance : Instance, shadow : {[string] : any}?, figmaSize : Vector2, strokePixels : number, useUIShadow : boolean)
 	local Existing = selectedInstance:FindFirstChild(FIGMA_UI_SHADOW_NAME)
 
 	if not Existing or not Existing:IsA("UIShadow") then

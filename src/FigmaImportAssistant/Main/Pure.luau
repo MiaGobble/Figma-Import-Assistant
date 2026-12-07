@@ -63,11 +63,7 @@ function Pure.IsVectorShapeType(rawType : unknown) : boolean
 end
 
 -- Rebuild a clean relativeTransform from translation + rotation (degrees, Figma sense).
-function Pure.NormalizeVectorTransform(
-	x : number,
-	y : number,
-	rotationDegrees : number
-) : {{number}}
+function Pure.NormalizeVectorTransform(x : number, y : number, rotationDegrees : number) : {{number}}
 	local Rad = math.rad(tonumber(rotationDegrees) or 0)
 	local Cos = math.cos(Rad)
 	local Sin = math.sin(Rad)
@@ -82,12 +78,7 @@ end
 
 -- Mirrors Creator class resolution for sync image rasterization.
 -- settings.importFramesAsFrames / importTextAsText default true when nil.
-function Pure.ResolveImportClassName(
-	nodeName : string,
-	rawType : unknown,
-	isText : boolean?,
-	settings : {[string] : boolean}?
-) : string
+function Pure.ResolveImportClassName(nodeName : string, rawType : unknown, isText : boolean?, settings : {[string] : boolean}?) : string
 	local Actions = Pure.GetActionsFromName(tostring(nodeName or ""))
 	local Settings = settings or {}
 
@@ -214,13 +205,7 @@ end
 -- UIStroke ScaledSize thickness is a fraction of the GuiObject's size. Match Figma
 -- pixels with strokePixels / min(width, height). For text, prefer TextSize when it is
 -- smaller than the label bounds so Contextual strokes track glyphs, not padded boxes.
-function Pure.ToScaledStrokeThickness(
-	strokePixels : number,
-	sizeX : number,
-	sizeY : number,
-	fallbackMinAxis : number?,
-	textSize : number?
-) : number
+function Pure.ToScaledStrokeThickness(strokePixels : number, sizeX : number, sizeY : number, fallbackMinAxis : number?, textSize : number?) : number
 	local StrokePixels = tonumber(strokePixels) or 0
 	local ElementMinAxis = math.min(tonumber(sizeX) or 0, tonumber(sizeY) or 0)
 	local TextSize = tonumber(textSize) or 0
@@ -324,11 +309,7 @@ end
 -- Figma cornerRadius is the path radius. CENTER/OUTSIDE strokes make the outer
 -- silhouette rounder (about +stroke/2 or +stroke). Roblox Outer UIStroke often
 -- keeps the fill's corner family, so bake that outer boost into UICorner Offset.
-function Pure.ToEffectiveCornerPixels(
-	cornerPixels : number,
-	strokePixels : number?,
-	strokeAlign : string?
-) : number
+function Pure.ToEffectiveCornerPixels(cornerPixels : number, strokePixels : number?, strokeAlign : string?) : number
 	local Corner = math.max(0, tonumber(cornerPixels) or 0)
 	local Stroke = math.max(0, tonumber(strokePixels) or 0)
 	local Align = string.upper(tostring(strokeAlign or "CENTER"))

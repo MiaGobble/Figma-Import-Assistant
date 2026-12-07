@@ -92,7 +92,7 @@ function Client.Connect(url : string?)
 		})
 		FireHandlers({
 			type = Protocol.Types.Hello,
-			payload = { ok = true, role = "studio", localOpen = true },
+			payload = {ok = true, role = "studio", localOpen = true},
 		})
 	end))
 

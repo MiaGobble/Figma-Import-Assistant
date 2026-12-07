@@ -15,15 +15,7 @@ function Builders.ReadText(inputRefs : {[string] : any}, key : string) : string
 	return Ref.Text or ""
 end
 
-function Builders.BuildRow(
-	scope : any,
-	seam : any,
-	jian : any,
-	children : {any},
-	height : number?,
-	padding : number?,
-	horizontalAlignment : Enum.HorizontalAlignment?
-) : any
+function Builders.BuildRow(scope : any, seam : any, jian : any, children : {any}, height : number?, padding : number?, horizontalAlignment : Enum.HorizontalAlignment?) : any
 	local ChildList = {
 		scope:New(jian.ListLayout, {
 			FillDirection = Enum.FillDirection.Horizontal,
@@ -61,15 +53,7 @@ function Builders.BuildCheckbox(scope : any, jian : any, title : string, activeS
 	})
 end
 
-function Builders.BuildSettingOption(
-	scope : any,
-	seam : any,
-	jian : any,
-	title : string,
-	description : string,
-	activeState : any,
-	valueState : any
-) : any
+function Builders.BuildSettingOption(scope : any, seam : any, jian : any, title : string, description : string, activeState : any, valueState : any) : any
 	return scope:New("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 34),
@@ -108,15 +92,7 @@ function Builders.BuildButton(scope : any, seam : any, jian : any, text : any, a
 	})
 end
 
-function Builders.BuildSection(
-	scope : any,
-	seam : any,
-	jian : any,
-	text : string,
-	children : {any},
-	parent : Instance?,
-	defaultOpen : boolean?
-) : any
+function Builders.BuildSection(scope : any, seam : any, jian : any, text : string, children : {any}, parent : Instance?, defaultOpen : boolean?) : any
 	return scope:New(jian.ListSection, {
 		Text = text,
 		Parent = parent,
