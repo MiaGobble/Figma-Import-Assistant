@@ -1,38 +1,52 @@
 # Getting Started
-Figma Importer Assistant is a plugin for Roblox that allows you to automatically import your UI from Figma. Beginning with v2.2.0, this includes 1-click importing. See [How to Import](./how-to-import.md).
 
-To get started, you will need to install both the Roblox plugin and Figma plugin.
+Figma Importer Assistant builds Roblox UI from Figma. Sync is the primary workflow: install Sync Host, pair the plugins, send a selection.
+
+You need:
+
+1. The Roblox Studio plugin
+2. The Figma plugin
+3. Sync Host
+
+Clipboard import (no Open Cloud) is [Clipboard Import](./clipboard-import.md).
 
 ## Better Than Alternatives? Yes!
 
-Let's face it, automating everything leads to a lack of customization and gives you a result you weren't hoping for.
+Automating everything usually means you lose control and get a result you did not want.
 
-With other tools, you still have to put in the extra work to make it work with different devices via contextual scaling and aspect ratio constraints. With this plugin, you can customize how you import your content without the headache of scaling, aspect ratios, positioning, reclassing, and most importantly, how modular the UI is.
-
-With auto-import, you can customize a blockout to automatically be generated in just moments. All that's needed is for you to export the images!
+Other tools still leave you fighting device scaling, aspect ratios, and reclassing. Here you keep control over how frames, text, images, and layout land in Studio, including modular structure across resolutions.
 
 ## Installing the Roblox Plugin
 
-***For the easiest option, get it from the creator store: [Creator Hub page](https://create.roblox.com/store/asset/17426771250/Figma-Importer-Assistant).***
+***[Creator Hub](https://create.roblox.com/store/asset/17426771250/Figma-Importer-Assistant)***
 
 ::: info
-Downloading it from the Creator Hub ensures that you receive automatic updates. As of v2.2.0, `.rbxm` direct downloads are no longer available.
+Creator Hub installs update automatically. As of v2.2.0, `.rbxm` downloads are not offered.
 :::
 
 ## Installing the Figma Plugin
 
-You will need the Figma plugin in order to do automatic importing.
+***[Figma Community](https://www.figma.com/community/plugin/1474417780898732294/roblox-figma-importer-assistant)***
 
-***You can get the plugin [on Figma from the plugin page](https://www.figma.com/community/plugin/1474417780898732294/roblox-figma-importer-assistant).***
+Required for Sync and for clipboard export.
 
 ## Installing Sync Host
 
-Sync (1-click import with Open Cloud images) needs **Sync Host**, a small desktop app. Download the Windows / macOS / Linux installer from [GitHub Releases](https://github.com/MiaGobble/Figma-Import-Assistant/releases), run it, open the app, and click **Enable Sync**. No terminal.
+Sync Host runs locally. It pairs Figma with Studio and uploads images through Open Cloud.
 
-Full walkthrough: [How to Import](./how-to-import.md).
+1. Download the installer from [GitHub Releases](https://github.com/MiaGobble/Figma-Import-Assistant/releases)
+2. Install (`Setup.exe` on Windows, `.dmg` on macOS, `.AppImage` / `.deb` on Linux)
+3. Open **Figma Import Assistant Sync Host**
+4. Click **Enable Sync**
+
+**Enable on startup** and **Allow in background** default on. With background allowed, closing the window keeps Sync in the tray.
+
+Next: [How to Import](./how-to-import.md).
+
+::: tip
+Windows SmartScreen on unsigned builds: **More info** → **Run anyway** when the file is from this repo’s Releases page.
+:::
 
 ## Support This Plugin
 
-Please leave a reply on either the Roblox plugin page or [the DevForum post](https://devforum.roblox.com/t/v120-figma-importer-assistant-a-faster-way-to-create-your-ui/2961561) with your feedback, good or bad!
-
-Simply using this plugin supports me. If you want to do more, feel free to play my games.
+Feedback on the Roblox plugin page or the [DevForum post](https://devforum.roblox.com/t/v120-figma-importer-assistant-a-faster-way-to-create-your-ui/2961561) helps. Using the plugin is already support. If you want to do more, play my games.

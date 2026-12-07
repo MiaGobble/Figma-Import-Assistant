@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: Figma Importer Assistant
-  text: Opportunistic UI importing into Roblox
-  tagline: Auto-import shapes, strokes, shadows, gradients, frames, layouts, fonts, and more from Figma into Roblox.
+  text: Figma UI into Roblox
+  tagline: Pair Figma with Studio through Sync Host. Send layout and Open Cloud images in one click.
   image:
     src: /icon.png
     alt: Figma Importer logo
@@ -13,17 +13,20 @@ hero:
       text: Get started
       link: /intro
     - theme: alt
-      text: Creator Hub
-      link: https://create.roblox.com/store/asset/17426771250/Figma-Importer-Assistant
+      text: Download Sync Host
+      link: https://github.com/MiaGobble/Figma-Import-Assistant/releases
 
 features:
+  - icon: "◎"
+    title: Sync Host
+    details: Install on Windows, macOS, or Linux. Enable Sync, keep it in the tray, and pair Figma with Studio.
   - icon: "#"
-    title: Auto Importing
-    details: Import Figma UI with layout, text, corners, UIShadow, UIGradient, fonts, and strokes.
+    title: Mapping
+    details: Layout, text, corners, UIShadow, UIGradient, fonts, and strokes. Sync uploads images for you.
   - icon: "▣"
     title: Image Mapping
-    details: Bulk-edit images and apply them all instantly once you've uploaded assets to Roblox.
+    details: Bulk-edit image IDs after a clipboard import, or swap assets on an existing tree.
   - icon: "◇"
     title: Open Source
-    details: Unlike other options, this one is free. Install from Creator Hub or build from GitHub.
+    details: Free. Plugins on Creator Hub and Figma Community. Sync Host on GitHub Releases.
 ---

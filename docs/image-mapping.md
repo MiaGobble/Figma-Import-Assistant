@@ -1,11 +1,13 @@
 # Image Mapping
 
-Image mapping bulk-edits image IDs on imported UI after you have uploaded assets to Roblox.
+Bulk-edit image IDs on imported UI after assets exist on Roblox.
 
-Select a `ScreenGui` (or any descendant under one), then click **Open Image Mapping Widget** in the Image Mapping section. You should see something like this:
+Sync sets `rbxassetid` values during [How to Import](./how-to-import.md). Use this page after clipboard imports, or to fix / swap ids later.
+
+Select a `ScreenGui` (or any descendant), then **Open Image Mapping Widget**:
 
 ![](/image-mapping-widget.gif)
 
-The tree only lists branches that contain an `ImageLabel` or `ImageButton`. Rows without an ID are highlighted so missing images are easy to spot. Indent follows hierarchy depth.
+The tree lists branches that contain an `ImageLabel` or `ImageButton`. Rows without an ID are highlighted. Indent follows hierarchy.
 
-Enter each `rbxassetid` (with or without the `rbxassetid://` prefix), then click **Apply All Images**. The widget refreshes when your selection changes and again after apply.
+Enter each `rbxassetid` (with or without the `rbxassetid://` prefix), then **Apply All Images**. The widget refreshes on selection change and after apply.

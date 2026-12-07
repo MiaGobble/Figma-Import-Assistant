@@ -1,0 +1,28 @@
+# Clipboard Import
+
+Export JSON from Figma, paste it in Studio, then map images yourself. Sync (layout + Open Cloud images) is [How to Import](./how-to-import.md).
+
+::: warning
+Install the Figma plugin first. [Getting Started](./intro.md).
+:::
+
+Opportunistic view in Figma:
+
+![](/figma-plugin.png)
+
+1. Apply [tags](./tags.md) when you need a specific class or to skip / group nodes
+2. Select the full UI or a child section
+3. Click **Export Selection**, then **Copy JSON** (**Clear** empties the buffer)
+
+![](/selected-frame.png)
+
+4. In Studio, select the parent:
+   - a `ScreenGui` for a full import, or
+   - a child `GuiObject` under that `ScreenGui` for a subtree export
+5. Paste into the Auto Import box and click **Auto Import**. Settings live as attributes on the owning `ScreenGui` ([Import Settings](./import-settings.md))
+
+::: tip
+Paste accepts plain JSON or JSON in a markdown code fence. Invisible layers still export (`visible` is stored). `@IGNORE` and `@TEXTURE` drop a node from the tree.
+:::
+
+Upload images on Roblox, then apply ids with [Image Mapping](./image-mapping.md) (preferred) or the property Image Id field.

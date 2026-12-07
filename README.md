@@ -2,9 +2,16 @@ It's a shame that Roblox Studio doesn't natively support Figma imports, but with
 
 The plugin is designed with an intuitive and easy-to-use interface that speeds up your UI/UX workflow, and retains your original creation across all screen resolutions and devices.
 
-**Read the docs to get started: [figma-importer.igottic.com](https://figma-importer.igottic.com)**
+**Docs: [figma-importer.igottic.com](https://figma-importer.igottic.com)**
 
-For Sync (Figma → Studio with Open Cloud images), install **Sync Host** from [Releases](https://github.com/MiaGobble/Figma-Import-Assistant/releases): double-click the installer, open the app, click **Enable Sync**. No terminal required.
+## Sync Host
+
+1. Download Sync Host from [Releases](https://github.com/MiaGobble/Figma-Import-Assistant/releases)
+2. Install and open **Figma Import Assistant Sync Host**
+3. Click **Enable Sync**
+4. In Figma: **Start Sync**. In Studio: **Connect to Sync**
+
+Guide: [How to Import](https://figma-importer.igottic.com/how-to-import).
 
 # SCDS Rating
 

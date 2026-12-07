@@ -3,7 +3,7 @@ import { defineConfig } from "vitepress";
 export default defineConfig({
 	title: "Figma Importer Assistant",
 	description:
-		"Import Figma UI into Roblox Studio with auto-import, image mapping, and device-ready scaling.",
+		"Import Figma UI into Roblox Studio with Sync Host, Open Cloud images, and image mapping.",
 	lang: "en-US",
 	cleanUrls: true,
 	lastUpdated: true,
@@ -50,7 +50,7 @@ export default defineConfig({
 						link: "https://www.figma.com/community/plugin/1474417780898732294/roblox-figma-importer-assistant",
 					},
 					{
-						text: "GitHub releases",
+						text: "Sync Host installers",
 						link: "https://github.com/MiaGobble/Figma-Import-Assistant/releases",
 					},
 				],
@@ -67,10 +67,22 @@ export default defineConfig({
 				items: [
 					{ text: "Getting Started", link: "/intro" },
 					{ text: "How to Import", link: "/how-to-import" },
+					{ text: "Clipboard Import", link: "/clipboard-import" },
 					{ text: "Using the Editor", link: "/using-the-editor" },
-					{ text: "Auto Importing", link: "/auto-importing" },
+					{ text: "Import Settings", link: "/import-settings" },
+					{ text: "Tags", link: "/tags" },
 					{ text: "Image Mapping", link: "/image-mapping" },
 					{ text: "Common Issues", link: "/common-issues" },
+				],
+			},
+			{
+				text: "Mapping",
+				items: [
+					{ text: "Shadows", link: "/shadows" },
+					{ text: "Gradients", link: "/gradients" },
+					{ text: "Corners", link: "/corners" },
+					{ text: "Text and Strokes", link: "/text-and-strokes" },
+					{ text: "Auto Layout", link: "/auto-layout" },
 				],
 			},
 		],

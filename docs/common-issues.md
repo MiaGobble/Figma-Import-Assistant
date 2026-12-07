@@ -1,63 +1,85 @@
 # Common Issues
 
-Sometimes automatic (or manual) importing fights you on size, position, or class type. Most of these are expected once you know how the settings work.
+## Sync Host Will Not Connect
+
+**Problem**: Figma or Studio reports Sync Host disconnected or unreachable, or **Enable Sync** fails.
+
+**Reason**: Sync Host is stopped, port `3847` is in use, or Studio is in play mode (Sync is edit-mode only).
+
+**Solution**:
+
+1. Open Sync Host and click **Enable Sync**
+2. Confirm status is not Stopped and the port is `3847`
+3. In Figma, click **Start Sync**
+4. In Studio, stop playtesting, then **Connect to Sync**
+5. If the port is busy, quit the other Sync Host instance and Enable Sync again
+
+Windows SmartScreen on the installer: **More info** → **Run anyway** for Releases builds from this repo.
+
+## Open Cloud Upload Fails
+
+**Problem**: Sync export fails during image upload, or setup rejects the key.
+
+**Reason**: Missing or wrong API key / user id, or the key lacks `asset:write`.
+
+**Solution**: In Figma, open Open Cloud setup again. Create a key with Assets → Write, paste your numeric user id, save. Confirm Sync Host is enabled, then retry **Export / Send to Studio**.
 
 ## Shadows Look Wrong or Get Clipped
 
-**Problem**: Drop shadows are cut off, missing, or the old “layout got bigger” behavior shows up.
+**Problem**: Drop shadows are cut off, missing, or layout looks inflated.
 
-**Reason**: With **UI Shadows** on (default), Figma drop shadows become native `UIShadow`. That path does not inflate layout size, and hosts with a shadow turn **Clip Descendants** off so the offset is visible. Image classes never get `UIShadow`. If **UI Shadows** is off, the plugin falls back to the older property / inflation path, which is easier to knock out of alignment.
+**Reason**: With **UI Shadows** on (default), drop shadows become `UIShadow`. That path does not inflate layout size. Hosts with a shadow turn **Clip Descendants** off. Image classes never get `UIShadow`. With **UI Shadows** off, the older property / inflation path runs instead.
 
-**Solution**: Leave **UI Shadows** on for new imports. If a shadow is clipped, check that the host is not clipping descendants. If you intentionally use the legacy path, expect to tweak Shadow Offset / Spread / Radius in the property panel.
+**Solution**: Leave **UI Shadows** on. If a shadow is clipped, check clipping on the host. On the legacy path, tweak Shadow Offset / Spread / Radius in the property panel. Details: [Shadows](./shadows.md).
 
 ## Device Resolutions Affecting Position
 
-**Problem**: After import, ultrawide / mobile / other aspect ratios shift the UI.
+**Problem**: Ultrawide / mobile / other aspect ratios shift the UI after import.
 
-**Reason**: `UIAspectRatioConstraint` behavior. It is expected.
+**Reason**: `UIAspectRatioConstraint` behavior.
 
-**Solution**: Disable aspect ratio on the instance, or set the anchor to `0.5, 0.5` (Auto Import’s **Default Middle Anchor**, or the property fields).
+**Solution**: Disable aspect ratio on the instance, or use anchor `0.5, 0.5` (**Default Middle Anchor**, or the property fields).
 
 ## Sizing Issues
 
-**Problem**: Something is not the size you expected.
+**Problem**: Size does not match Figma.
 
-**Reason**: Often the same aspect-ratio constraint behavior.
+**Reason**: Often the same aspect-ratio constraint.
 
-**Solution**: Disable aspect ratio, or re-check the Figma parent frame size (1920x1080 is the usual default).
+**Solution**: Disable aspect ratio, or re-check the Figma parent frame (1920x1080 is the usual default).
 
 ## Elements Not Importing as Correct Types
 
-**Problem**: Nodes come in as the wrong class (often `ImageLabel`).
+**Problem**: Nodes land as the wrong class (often `ImageLabel`).
 
-**Reason**: No tags, and Infer Frames / Infer Text are off (or the layer needed an explicit `@TYPE_*` / `@TEXT` tag).
+**Reason**: No tags, and Infer Frames / Infer Text are off (or the layer needed `@TYPE_*` / `@TEXT`).
 
-**Solution**: Turn inference on, or tag in Figma. See [Auto Importing](./auto-importing.md).
+**Solution**: Turn inference on ([Import Settings](./import-settings.md)), or [tag](./tags.md) in Figma.
 
 ## Gradients Missing
 
 **Problem**: A Figma gradient did not become a `UIGradient`.
 
-**Reason**: **Infer Gradients** is off, the fill is not the topmost visible gradient, or the host cannot take a gradient (`ImageLabel` / `ImageButton` keep image paint; `ScrollingFrame` / `TextBox` are skipped).
+**Reason**: **Infer Gradients** is off, the fill is not the topmost visible gradient, or the host skips gradients (`ImageLabel` / `ImageButton` keep image paint; `ScrollingFrame` / `TextBox` are skipped).
 
-**Solution**: Enable Infer Gradients, put the gradient on a supported host, or keep image paint for image classes.
+**Solution**: Enable Infer Gradients, use a supported host, or keep image paint on image classes. Details: [Gradients](./gradients.md).
 
 ## Rotated Elements Don't Import Correctly
 
-**Problem**: Rotated layers land in weird positions.
+**Problem**: Rotated layers land in the wrong place.
 
-**Reason**: Figma and Roblox disagree on rotation origins. The exporter includes `relativeTransform` when it can, and the Studio plugin prefers that. Middle anchoring still helps when transforms are awkward.
+**Reason**: Figma and Roblox disagree on rotation origins. The exporter includes `relativeTransform` when it can. Middle anchoring helps when transforms are awkward.
 
-**Solution**: Turn on **Default Middle Anchor** for the import, or set Anchor Point to `0.5, 0.5` and nudge with the property panel.
+**Solution**: Turn on **Default Middle Anchor**, or set Anchor Point to `0.5, 0.5` and nudge in the property panel.
 
 ## Plugin Does Nothing in Play Mode
 
-**Problem**: The Studio plugin will not open or apply changes while the game is running.
+**Problem**: The Studio plugin will not open, apply changes, or connect to Sync while the game is running.
 
-**Reason**: The plugin is edit-mode only.
+**Reason**: Edit-mode only (including Sync WebSockets).
 
 **Solution**: Stop playtesting, then use the plugin.
 
 ## Issue Not Here?
 
-If you don't see your issue here, it may be a bug. Please report it on the [DevForum post](https://devforum.roblox.com/t/v120-figma-importer-assistant-a-faster-way-to-create-your-ui/2961561) or GitHub.
+Report it on the [DevForum post](https://devforum.roblox.com/t/v120-figma-importer-assistant-a-faster-way-to-create-your-ui/2961561) or GitHub.
