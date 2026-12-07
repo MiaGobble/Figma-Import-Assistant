@@ -379,7 +379,7 @@ local function ApplyImportEnhancements(object : Instance, child : {[string] : an
 	end
 end
 
-local function CreateRecursive(parent : Instance, data : {[string] : any})
+local function CreateRecursive(parent : Instance, data : {[string] : any}, isTopLevel : boolean?)
 	local Gui = if parent:IsA("ScreenGui") then parent else parent:FindFirstAncestorWhichIsA("ScreenGui")
 
 	if not Gui then
@@ -391,6 +391,8 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 	local RoundedFramesAsCanvasGroups = Gui:GetAttribute("FigmaSetting_RoundedFramesAsCanvasGroups") == true
 	local RespectCornerRadius = Gui:GetAttribute("FigmaSetting_RespectAutoImportCornerRadius") ~= false
 	local UseUIShadows = Gui:GetAttribute("FigmaSetting_UseUIShadows") ~= false
+	local TopLevelConstraints = Gui:GetAttribute("FigmaSetting_TopLevelConstraints") ~= false
+	local ApplyLayoutConstraints = (not TopLevelConstraints) or (isTopLevel == true)
 
 	local Root = data and data.Root
 
@@ -400,14 +402,19 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 
 	for _, child in Root do
 		child.Settings = child.Settings or {}
-		child.Settings.IsAspectRatioConstrained = Gui:GetAttribute("FigmaSetting_IsAspectRatioConstrained") ~= false
 		child.Settings.UseUIShadows = UseUIShadows
 
-		if Gui:GetAttribute("FigmaSetting_DefaultMiddleAnchor") == true then
-			child.AnchorPoint = {
-				X = 0.5,
-				Y = 0.5,
-			}
+		if ApplyLayoutConstraints then
+			child.Settings.IsAspectRatioConstrained = Gui:GetAttribute("FigmaSetting_IsAspectRatioConstrained") ~= false
+
+			if Gui:GetAttribute("FigmaSetting_DefaultMiddleAnchor") == true then
+				child.AnchorPoint = {
+					X = 0.5,
+					Y = 0.5,
+				}
+			end
+		else
+			child.Settings.IsAspectRatioConstrained = false
 		end
 
 		local Actions, Name = InterpretActions(child.Name)
@@ -514,13 +521,13 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 		end
 
 		if not Actions.BreakAfter and child.Children and child.Children.Root then
-			CreateRecursive(Object, child.Children)
+			CreateRecursive(Object, child.Children, false)
 		end
 	end
 end
 
 function Creator.CreateFromData(selectedInstance : Instance, data : {[string] : any})
-	CreateRecursive(selectedInstance, data)
+	CreateRecursive(selectedInstance, data, true)
 end
 
 return Creator

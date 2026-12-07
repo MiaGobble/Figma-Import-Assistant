@@ -46,6 +46,7 @@ These live on the owning `ScreenGui` and apply to the next import. Defaults matc
 | --- | --- | --- |
 | Infer Aspect Ratio | On | Adds aspect-ratio constraints from Figma size |
 | Default Middle Anchor | Off | Uses `0.5, 0.5` anchors (helps rotated / centered layouts) |
+| Top-Level Constraints | On | Aspect ratio and middle anchor apply only to the import root, not children |
 | Infer Frames | On | FRAME / GROUP nodes become `Frame` instead of `ImageLabel` |
 | Infer Text | On | TEXT nodes become `TextLabel` |
 | Scale Text | On | Sets `TextScaled` and vertical padding so text fits the box |

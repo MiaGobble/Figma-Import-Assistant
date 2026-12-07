@@ -22,6 +22,7 @@ SmokeContract.RequiredLabels = {
 	"Auto Import",
 	"Infer Aspect Ratio",
 	"Default Middle Anchor",
+	"Top-Level Constraints",
 	"Infer Frames",
 	"Infer Text",
 	"Scale Text",

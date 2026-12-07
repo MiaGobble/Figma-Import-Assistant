@@ -48,6 +48,7 @@ local SettingValues = {
 	RespectCornerRadius = Scope:Value(true),
 	RespectFrameOpacity = Scope:Value(true),
 	DefaultMiddleAnchor = Scope:Value(false),
+	TopLevelConstraints = Scope:Value(true),
 	UseUIShadows = Scope:Value(true),
 	UseUIGradients = Scope:Value(true),
 	AutoApproveSyncRequests = Scope:Value(false),
@@ -116,6 +117,7 @@ local function SyncSettingValuesToStore()
 		RespectCornerRadius = SettingValues.RespectCornerRadius.Value == true,
 		RespectFrameOpacity = SettingValues.RespectFrameOpacity.Value == true,
 		DefaultMiddleAnchor = SettingValues.DefaultMiddleAnchor.Value == true,
+		TopLevelConstraints = SettingValues.TopLevelConstraints.Value == true,
 		UseUIShadows = SettingValues.UseUIShadows.Value == true,
 		UseUIGradients = SettingValues.UseUIGradients.Value == true,
 		AutoApproveSyncRequests = SettingValues.AutoApproveSyncRequests.Value == true,
@@ -146,6 +148,11 @@ local function BuildAutoImportSettingsRows(enabledState)
 			Title = "Default Middle Anchor",
 			Description = "Uses 0.5, 0.5 anchors (helps rotated / centered layouts).",
 			Value = SettingValues.DefaultMiddleAnchor,
+		},
+		{
+			Title = "Top-Level Constraints",
+			Description = "Only applies aspect ratio and middle anchor to the import root, not children.",
+			Value = SettingValues.TopLevelConstraints,
 		},
 		{
 			Title = "Infer Frames",
