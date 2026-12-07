@@ -1,8 +1,10 @@
 # Using the Plugin
 
-Create a `ScreenGui` under `StarterGui`, open the Roblox plugin, and select that `ScreenGui` (or any `GuiObject` under it). Properties, settings, and auto import all work on a `ScreenGui` or a child `GuiObject`. Auto import settings always live on the owning `ScreenGui`.
+Open the Roblox plugin to the **home** view: **Connect to Sync** for live Figma sync (see [Sync mode](./sync.md)), or **Open Editor** for the manual / opportunistic tools.
 
-In Figma, put the UI you care about inside a parent frame that matches your target viewport. A 1920x1080 frame is the usual 16:9 setup, and it matches the plugin’s default parent size when no Figma size is stored yet.
+In the editor, select a `ScreenGui` (or any `GuiObject` under one). Properties, settings, and clipboard auto import all work on that selection. Auto import settings still live on the owning `ScreenGui`. Sync imports create a new `ScreenGui` for you.
+
+In Figma, put the UI you care about inside a parent frame that matches your target viewport. A 1920x1080 frame is the usual 16:9 setup, and it matches the plugin's default parent size when no Figma size is stored yet.
 
 ::: warning
 Exports that are not wrapped in a clear parent frame are harder to scale and position. Prefer a 1920x1080 (or other fixed) parent frame for the smoothest workflow.

@@ -286,7 +286,7 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			},
 
 			Name = child.name or "AUTOIMPORT",
-			Image = "",
+			Image = Pure.FormatRbxAssetId(child.imageAssetId or child.Image or child.image),
 			Stroke = StrokeWeight,
 			Oblique = 0,
 			IsGroup = IsGroup,

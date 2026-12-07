@@ -2,6 +2,7 @@ local Interface = {}
 
 -- Services
 const SelectionService = game:GetService("Selection")
+const RunService = game:GetService("RunService")
 
 -- Imports
 local Packages = script.Parent.Parent.Packages
@@ -10,11 +11,21 @@ local Jian = require(Packages.Jian)
 local Builders = require(script.Modules.Builders)
 local Data = require(script.Modules.Data)
 local SmokeOpen = require(script.Parent.SmokeOpen)
+local SyncSession = require(script.Parent.Sync.Session)
+local SyncClient = require(script.Parent.Sync.Client)
+local ImportQueue = require(script.Parent.Sync.ImportQueue)
+local SettingsStore = require(script.Parent.Sync.SettingsStore)
+local Protocol = require(script.Parent.Sync.Protocol)
 
 -- Variables
 local Scope = Seam.Scope(Seam)
 local Widget = nil
 local CurrentSelectedInstance = Scope:Value(nil)
+local ViewMode = Scope:Value("home") -- home | editor
+local SyncStatusText = Scope:Value("Disconnected")
+local QueueVisible = Scope:Value(false)
+local QueueSummary = Scope:Value("")
+local QueueProgress = Scope:Value(1)
 local ApplyCallbacks = {}
 local AutoImportCallbacks = {}
 local CreateInstanceCallbacks = {}
@@ -38,7 +49,18 @@ local SettingValues = {
 	DefaultMiddleAnchor = Scope:Value(false),
 	UseUIShadows = Scope:Value(true),
 	UseUIGradients = Scope:Value(true),
+	AutoApproveSyncRequests = Scope:Value(false),
 }
+
+local AlwaysEnabled = Scope:Value(true)
+
+local IsHomeVisible = Scope:Computed(function(Use)
+	return Use(ViewMode) == "home"
+end)
+
+local IsEditorVisible = Scope:Computed(function(Use)
+	return Use(ViewMode) == "editor"
+end)
 
 local IsDefaultElementEnabled = Scope:Computed(function(Use)
 	return Use(CurrentSelectedInstance) ~= nil
@@ -79,18 +101,233 @@ local function RunCallbacks(callbacks : {(...any) -> ()}, ...)
 	end
 end
 
-local function BuildInterface()
-	local ScrollingList = Scope:New(Jian.ScrollingList, {
-		Parent = Widget,
+local function SyncSettingValuesToStore()
+	SettingsStore.SetMany({
+		KeepAspectRatio = SettingValues.KeepAspectRatio.Value == true,
+		ClipImportedFrames = SettingValues.ClipImportedFrames.Value == true,
+		RoundedFramesAsCanvasGroups = SettingValues.RoundedFramesAsCanvasGroups.Value == true,
+		ImportFramesAsFrames = SettingValues.ImportFramesAsFrames.Value == true,
+		ImportTextAsText = SettingValues.ImportTextAsText.Value == true,
+		ScaleText = SettingValues.ScaleText.Value == true,
+		ImportStrokesAsUIStroke = SettingValues.ImportStrokesAsUIStroke.Value == true,
+		ApplyBackgroundColor = SettingValues.ApplyBackgroundColor.Value == true,
+		ApplyAutoLayout = SettingValues.ApplyAutoLayout.Value == true,
+		RespectCornerRadius = SettingValues.RespectCornerRadius.Value == true,
+		RespectFrameOpacity = SettingValues.RespectFrameOpacity.Value == true,
+		DefaultMiddleAnchor = SettingValues.DefaultMiddleAnchor.Value == true,
+		UseUIShadows = SettingValues.UseUIShadows.Value == true,
+		UseUIGradients = SettingValues.UseUIGradients.Value == true,
+		AutoApproveSyncRequests = SettingValues.AutoApproveSyncRequests.Value == true,
+	})
+	SyncSession.PushSettings()
+end
+
+local function BindSettingObservers()
+	for key, valueState in SettingValues do
+		if key == "ClipDescendants" then
+			continue
+		end
+
+		Seam.OnChanged(valueState, function()
+			SyncSettingValuesToStore()
+		end)
+	end
+end
+
+local function BuildAutoImportSettingsRows(enabledState)
+	return {
+		Builders.BuildRow(Scope, Seam, Jian, {
+			Builders.BuildCheckbox(Scope, Jian, "Infer Aspect Ratio", enabledState, SettingValues.KeepAspectRatio),
+			Builders.BuildCheckbox(Scope, Jian, "Default Middle Anchor", enabledState, SettingValues.DefaultMiddleAnchor),
+		}, 22),
+		Builders.BuildRow(Scope, Seam, Jian, {
+			Builders.BuildCheckbox(Scope, Jian, "Infer Frames", enabledState, SettingValues.ImportFramesAsFrames),
+			Builders.BuildCheckbox(Scope, Jian, "Infer Text", enabledState, SettingValues.ImportTextAsText),
+		}, 22),
+		Builders.BuildRow(Scope, Seam, Jian, {
+			Builders.BuildCheckbox(Scope, Jian, "Scale Text", enabledState, SettingValues.ScaleText),
+			Builders.BuildCheckbox(Scope, Jian, "Infer Opacity", enabledState, SettingValues.RespectFrameOpacity),
+		}, 22),
+		Builders.BuildRow(Scope, Seam, Jian, {
+			Builders.BuildCheckbox(Scope, Jian, "Infer Strokes", enabledState, SettingValues.ImportStrokesAsUIStroke),
+			Builders.BuildCheckbox(Scope, Jian, "Infer Color", enabledState, SettingValues.ApplyBackgroundColor),
+		}, 22),
+		Builders.BuildRow(Scope, Seam, Jian, {
+			Builders.BuildCheckbox(Scope, Jian, "Infer Layout", enabledState, SettingValues.ApplyAutoLayout),
+			Builders.BuildCheckbox(Scope, Jian, "Infer Corners", enabledState, SettingValues.RespectCornerRadius),
+		}, 22),
+		Builders.BuildRow(Scope, Seam, Jian, {
+			Builders.BuildCheckbox(Scope, Jian, "Clip Frames", enabledState, SettingValues.ClipImportedFrames),
+			Builders.BuildCheckbox(Scope, Jian, "Rounded As CanvasGroup", enabledState, SettingValues.RoundedFramesAsCanvasGroups),
+		}, 22),
+		Builders.BuildRow(Scope, Seam, Jian, {
+			Builders.BuildCheckbox(Scope, Jian, "UI Shadows", enabledState, SettingValues.UseUIShadows),
+			Builders.BuildCheckbox(Scope, Jian, "Infer Gradients", enabledState, SettingValues.UseUIGradients),
+		}, 22),
+		Builders.BuildRow(Scope, Seam, Jian, {
+			Builders.BuildCheckbox(Scope, Jian, "Auto-approve sync requests", enabledState, SettingValues.AutoApproveSyncRequests, UDim2.fromScale(0.95, 1)),
+		}, 22, nil, Enum.HorizontalAlignment.Left),
+	}
+end
+
+local function BuildHome(parent)
+	local HomeList = Scope:New(Jian.ScrollingList, {
+		Parent = parent,
+		Visible = IsHomeVisible,
 	})
 
-	Scope:New(Jian.Background, {
-		Parent = Widget,
+	Scope:New(Jian.Padding, {
+		Parent = HomeList,
+	})
+
+	Scope:New(Jian.Text, {
+		Parent = HomeList,
+		Text = "Figma Import Assistant",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Size = UDim2.new(1, 0, 0, 28),
+		Font = Enum.Font.BuilderSansBold,
+		TextSize = 18,
+	})
+
+	Scope:New(Jian.Text, {
+		Parent = HomeList,
+		Text = Scope:Computed(function(Use)
+			return `Sync: {Use(SyncStatusText)}`
+		end),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextWrapped = true,
+		Size = UDim2.new(1, 0, 0, 24),
+		TextColor3 = Color3.fromRGB(180, 180, 180),
+	})
+
+	local QueuePanel = Scope:New("Frame", {
+		Parent = HomeList,
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.fromRGB(40, 40, 40),
+		BorderSizePixel = 0,
+		Visible = QueueVisible,
+		Size = UDim2.new(1, 0, 0, 92),
+		[Seam.Children] = {
+			Scope:New("UICorner", { CornerRadius = UDim.new(0, 6) }),
+			Scope:New("UIPadding", {
+				PaddingTop = UDim.new(0, 8),
+				PaddingBottom = UDim.new(0, 8),
+				PaddingLeft = UDim.new(0, 8),
+				PaddingRight = UDim.new(0, 8),
+			}),
+			Scope:New("UIListLayout", {
+				FillDirection = Enum.FillDirection.Vertical,
+				Padding = UDim.new(0, 6),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			Scope:New(Jian.Text, {
+				Text = "Queued sync import",
+				Size = UDim2.new(1, 0, 0, 18),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				LayoutOrder = 1,
+			}),
+			Scope:New(Jian.Text, {
+				Text = QueueSummary,
+				Size = UDim2.new(1, 0, 0, 18),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = Color3.fromRGB(200, 200, 200),
+				LayoutOrder = 2,
+			}),
+			Scope:New("Frame", {
+				BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+				BorderSizePixel = 0,
+				Size = UDim2.new(1, 0, 0, 6),
+				LayoutOrder = 3,
+				[Seam.Children] = {
+					Scope:New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+					Scope:New("Frame", {
+						BackgroundColor3 = Color3.fromRGB(13, 153, 255),
+						BorderSizePixel = 0,
+						Size = Scope:Computed(function(Use)
+							return UDim2.fromScale(Use(QueueProgress), 1)
+						end),
+						[Seam.Children] = {
+							Scope:New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+						},
+					}),
+				},
+			}),
+			Builders.BuildRow(Scope, Seam, Jian, {
+				Builders.BuildButton(Scope, Seam, Jian, "Accept", AlwaysEnabled, UDim2.fromScale(0.45, 1), function()
+					local Ok, Err = pcall(function()
+						SyncSession.AcceptPending()
+					end)
+
+					if not Ok then
+						warn(Err)
+					end
+				end),
+				Builders.BuildButton(Scope, Seam, Jian, "Decline", AlwaysEnabled, UDim2.fromScale(0.45, 1), function()
+					SyncSession.DeclinePending("declined")
+				end),
+			}, 28),
+		},
+	})
+
+	-- Keep LayoutOrder on queue row children; Jian Text may not use LayoutOrder via props on Frame children above.
+	QueuePanel.LayoutOrder = 0
+
+	Builders.BuildRow(Scope, Seam, Jian, {
+		Builders.BuildButton(Scope, Seam, Jian, "Connect to Sync", AlwaysEnabled, UDim2.fromScale(0.95, 1), function()
+			if SyncClient.IsConnected() then
+				SyncSession.Disconnect()
+				return
+			end
+
+			local Ok, Err = pcall(function()
+				SyncSession.Connect()
+			end)
+
+			if not Ok then
+				SyncStatusText.Value = `Connect failed: {Err}`
+				warn(Err)
+			end
+		end),
+	}, 32).Parent = HomeList
+
+	Builders.BuildRow(Scope, Seam, Jian, {
+		Builders.BuildButton(Scope, Seam, Jian, "Open Editor", AlwaysEnabled, UDim2.fromScale(0.95, 1), function()
+			ViewMode.Value = "editor"
+		end),
+	}, 32).Parent = HomeList
+
+	local SyncSettingsChildren = {
+		Scope:New(Jian.Text, {
+			Text = "Settings apply to sync imports and are sent to Figma while paired.",
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, 0, 0, 32),
+			TextColor3 = Color3.fromRGB(170, 170, 170),
+		}),
+	}
+
+	for _, row in BuildAutoImportSettingsRows(AlwaysEnabled) do
+		table.insert(SyncSettingsChildren, row)
+	end
+
+	Builders.BuildSection(Scope, Seam, Jian, "Sync Settings", SyncSettingsChildren, HomeList)
+end
+
+local function BuildEditor(parent)
+	local ScrollingList = Scope:New(Jian.ScrollingList, {
+		Parent = parent,
+		Visible = IsEditorVisible,
 	})
 
 	Scope:New(Jian.Padding, {
 		Parent = ScrollingList,
 	})
+
+	Builders.BuildRow(Scope, Seam, Jian, {
+		Builders.BuildButton(Scope, Seam, Jian, "Back to Home", AlwaysEnabled, UDim2.fromScale(0.95, 1), function()
+			ViewMode.Value = "home"
+		end),
+	}, 28).Parent = ScrollingList
 
 	Scope:New(Jian.Text, {
 		Parent = ScrollingList,
@@ -108,32 +345,26 @@ local function BuildInterface()
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "XPosition", "X Position", IsAnyUIObjectElementEnabled),
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "YPosition", "Y Position", IsAnyUIObjectElementEnabled),
 		}),
-
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "Width", "Width", IsDefaultElementEnabled),
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "Height", "Height", IsDefaultElementEnabled),
 		}),
-
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "Name", "Name", IsDefaultElementEnabled),
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "ImageId", "Image Id", IsAnyUIObjectElementEnabled),
 		}),
-
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "AnchorPointX", "Anchor Point X", IsAnyUIObjectElementEnabled),
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "AnchorPointY", "Anchor Point Y", IsAnyUIObjectElementEnabled),
 		}),
-
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "Rotation", "Rotation", IsAnyUIObjectElementEnabled),
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "ShadowRadius", "Shadow Radius", IsAnyUIObjectElementEnabled),
 		}),
-
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "StrokeThickness", "Stroke Thickness", IsAnyUIObjectElementEnabled),
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "ShadowX", "Shadow X Offset", IsAnyUIObjectElementEnabled),
 		}),
-
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "ShadowY", "Shadow Y Offset", IsAnyUIObjectElementEnabled),
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "ShadowSpread", "Shadow Spread", IsAnyUIObjectElementEnabled),
@@ -155,11 +386,9 @@ local function BuildInterface()
 			Builders.BuildButton(Scope, Seam, Jian, "New ImageLabel", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(CreateInstanceCallbacks, "ImageLabel", CurrentSelectedInstance.Value)
 			end),
-
 			Builders.BuildButton(Scope, Seam, Jian, "New ImageButton", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(CreateInstanceCallbacks, "ImageButton", CurrentSelectedInstance.Value)
 			end),
-
 			Builders.BuildButton(Scope, Seam, Jian, "New TextLabel", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(CreateInstanceCallbacks, "TextLabel", CurrentSelectedInstance.Value)
 			end),
@@ -168,11 +397,9 @@ local function BuildInterface()
 			Builders.BuildButton(Scope, Seam, Jian, "New TextButton", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(CreateInstanceCallbacks, "TextButton", CurrentSelectedInstance.Value)
 			end),
-
 			Builders.BuildButton(Scope, Seam, Jian, "New TextBox", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(CreateInstanceCallbacks, "TextBox", CurrentSelectedInstance.Value)
 			end),
-
 			Builders.BuildButton(Scope, Seam, Jian, "New Frame", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(CreateInstanceCallbacks, "Frame", CurrentSelectedInstance.Value)
 			end),
@@ -181,11 +408,9 @@ local function BuildInterface()
 			Builders.BuildButton(Scope, Seam, Jian, "New ScrollingFrame", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(CreateInstanceCallbacks, "ScrollingFrame", CurrentSelectedInstance.Value)
 			end),
-
 			Builders.BuildButton(Scope, Seam, Jian, "New UICorner", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(CreateInstanceCallbacks, "UICorner", CurrentSelectedInstance.Value)
 			end),
-
 			Builders.BuildButton(Scope, Seam, Jian, "New UIStroke", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(CreateInstanceCallbacks, "UIStroke", CurrentSelectedInstance.Value)
 			end),
@@ -197,30 +422,24 @@ local function BuildInterface()
 			Builders.BuildButton(Scope, Seam, Jian, "To ImageLabel", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(ConvertInstanceCallbacks, "ImageLabel", CurrentSelectedInstance.Value)
 			end),
-
 			Builders.BuildButton(Scope, Seam, Jian, "To ImageButton", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(ConvertInstanceCallbacks, "ImageButton", CurrentSelectedInstance.Value)
 			end),
-
 			Builders.BuildButton(Scope, Seam, Jian, "To Frame", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(ConvertInstanceCallbacks, "Frame", CurrentSelectedInstance.Value)
 			end),
 		}),
-
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildButton(Scope, Seam, Jian, "To TextLabel", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(ConvertInstanceCallbacks, "TextLabel", CurrentSelectedInstance.Value)
 			end),
-
 			Builders.BuildButton(Scope, Seam, Jian, "To TextButton", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(ConvertInstanceCallbacks, "TextButton", CurrentSelectedInstance.Value)
 			end),
-
 			Builders.BuildButton(Scope, Seam, Jian, "To TextBox", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.3, 1), function()
 				RunCallbacks(ConvertInstanceCallbacks, "TextBox", CurrentSelectedInstance.Value)
 			end),
 		}),
-
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildButton(Scope, Seam, Jian, "To ScrollingFrame", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.95, 1), function()
 				RunCallbacks(ConvertInstanceCallbacks, "ScrollingFrame", CurrentSelectedInstance.Value)
@@ -252,7 +471,6 @@ local function BuildInterface()
 		TextSize = 14,
 		Active = IsAutoImportElementEnabled,
 		Interactable = IsAutoImportElementEnabled,
-
 		[Seam.Children] = {
 			Scope:New("UIPadding", {
 				PaddingTop = UDim.new(0, 4),
@@ -260,9 +478,7 @@ local function BuildInterface()
 				PaddingLeft = UDim.new(0, 6),
 				PaddingRight = UDim.new(0, 6),
 			}),
-			Scope:New("UICorner", {
-				CornerRadius = UDim.new(0, 6),
-			}),
+			Scope:New("UICorner", { CornerRadius = UDim.new(0, 6) }),
 			Scope:New("UIStroke", {
 				Thickness = 1,
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
@@ -271,7 +487,7 @@ local function BuildInterface()
 		},
 	})
 
-	Builders.BuildSection(Scope, Seam, Jian, "Auto Import", {
+	local AutoImportChildren = {
 		Scope:New(Jian.Text, {
 			Visible = ShowAutoImportWarning,
 			Active = IsAutoImportElementEnabled,
@@ -281,52 +497,22 @@ local function BuildInterface()
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Size = UDim2.new(1, 0, 0, 24),
 		}),
+	}
 
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "Infer Aspect Ratio", IsAutoImportElementEnabled, SettingValues.KeepAspectRatio),
-			Builders.BuildCheckbox(Scope, Jian, "Default Middle Anchor", IsAutoImportElementEnabled, SettingValues.DefaultMiddleAnchor),
-		}, 22),
+	for _, row in BuildAutoImportSettingsRows(IsAutoImportElementEnabled) do
+		table.insert(AutoImportChildren, row)
+	end
 
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "Infer Frames", IsAutoImportElementEnabled, SettingValues.ImportFramesAsFrames),
-			Builders.BuildCheckbox(Scope, Jian, "Infer Text", IsAutoImportElementEnabled, SettingValues.ImportTextAsText),
-		}, 22),
+	table.insert(AutoImportChildren, InputRefs.ImportJSON)
+	table.insert(AutoImportChildren, Builders.BuildRow(Scope, Seam, Jian, {
+		Builders.BuildButton(Scope, Seam, Jian, "Auto Import", IsAutoImportElementEnabled, UDim2.fromScale(0.95, 1), function()
+			Data.ApplyImportSettingsToRoot(Seam, CurrentSelectedInstance.Value, SettingValues)
+			RunCallbacks(AutoImportCallbacks, Builders.ReadText(InputRefs, "ImportJSON"), CurrentSelectedInstance.Value)
+			InputRefs.ImportJSON.Text = ""
+		end),
+	}))
 
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "Scale Text", IsAutoImportElementEnabled, SettingValues.ScaleText),
-			Builders.BuildCheckbox(Scope, Jian, "Infer Opacity", IsAutoImportElementEnabled, SettingValues.RespectFrameOpacity),
-		}, 22),
-
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "Infer Strokes", IsAutoImportElementEnabled, SettingValues.ImportStrokesAsUIStroke),
-			Builders.BuildCheckbox(Scope, Jian, "Infer Color", IsAutoImportElementEnabled, SettingValues.ApplyBackgroundColor),
-		}, 22),
-
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "Infer Layout", IsAutoImportElementEnabled, SettingValues.ApplyAutoLayout),
-			Builders.BuildCheckbox(Scope, Jian, "Infer Corners", IsAutoImportElementEnabled, SettingValues.RespectCornerRadius),
-		}, 22),
-
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "Clip Frames", IsAutoImportElementEnabled, SettingValues.ClipImportedFrames),
-			Builders.BuildCheckbox(Scope, Jian, "Rounded As CanvasGroup", IsAutoImportElementEnabled, SettingValues.RoundedFramesAsCanvasGroups),
-		}, 22),
-
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "UI Shadows", IsAutoImportElementEnabled, SettingValues.UseUIShadows),
-			Builders.BuildCheckbox(Scope, Jian, "Infer Gradients", IsAutoImportElementEnabled, SettingValues.UseUIGradients),
-		}, 22),
-
-		InputRefs.ImportJSON,
-
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildButton(Scope, Seam, Jian, "Auto Import", IsAutoImportElementEnabled, UDim2.fromScale(0.95, 1), function()
-				Data.ApplyImportSettingsToRoot(Seam, CurrentSelectedInstance.Value, SettingValues)
-				RunCallbacks(AutoImportCallbacks, Builders.ReadText(InputRefs, "ImportJSON"), CurrentSelectedInstance.Value)
-				InputRefs.ImportJSON.Text = ""
-			end),
-		}),
-	}, ScrollingList)
+	Builders.BuildSection(Scope, Seam, Jian, "Auto Import", AutoImportChildren, ScrollingList)
 
 	Scope:New(Jian.TextButton, {
 		Parent = ScrollingList,
@@ -348,6 +534,31 @@ local function BuildInterface()
 	})
 end
 
+local function BuildInterface()
+	Scope:New(Jian.Background, {
+		Parent = Widget,
+	})
+
+	BuildHome(Widget)
+	BuildEditor(Widget)
+end
+
+local function RefreshQueueUi()
+	local Pending = ImportQueue.GetPending()
+
+	if not Pending then
+		QueueVisible.Value = false
+		QueueSummary.Value = ""
+		QueueProgress.Value = 1
+		return
+	end
+
+	local Summary = Pending.Payload._summary or {}
+	QueueVisible.Value = true
+	QueueSummary.Value = `{Summary.rootName or "Import"} · {Summary.nodeCount or 0} nodes · {Summary.imageCount or 0} images`
+	QueueProgress.Value = ImportQueue.GetProgress()
+end
+
 function Interface.Init()
 	Widget = Scope:New(Jian.Widget, {
 		WidgetId = "FigmaImportAssistant",
@@ -362,7 +573,23 @@ function Interface.Init()
 	})
 
 	BuildInterface()
+	BindSettingObservers()
+	SyncSettingValuesToStore()
 	SmokeOpen(Widget)
+
+	SyncSession.OnStatusChanged(function(status)
+		SyncStatusText.Value = status
+	end)
+
+	ImportQueue.OnChanged(function()
+		RefreshQueueUi()
+	end)
+
+	RunService.Heartbeat:Connect(function()
+		if ImportQueue.GetPending() then
+			QueueProgress.Value = ImportQueue.GetProgress()
+		end
+	end)
 
 	Scope:New(SelectionService, {
 		[Seam.OnEvent "SelectionChanged"] = function()
@@ -424,5 +651,8 @@ function Interface.OnSelection(selectedInstance : Instance?)
 	CurrentSelectedInstance.Value = selectedInstance
 	Data.ApplySelectionToInputs(selectedInstance, InputRefs, SettingValues)
 end
+
+-- Silence unused Protocol lint when only Session uses types through Client.
+local _ = Protocol.DefaultPort
 
 return Interface

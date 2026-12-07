@@ -6,13 +6,15 @@ The biggest feature of this plugin is automatic importing from Figma.
 You will need the Figma plugin for this to work. See [Getting Started](./intro.md) for more info on installation!
 :::
 
-Your Figma plugin should look like this:
+Prefer **[Sync mode](./sync.md)** when you want Open Cloud image uploads and a Studio accept queue. This page covers the **opportunistic** clipboard JSON path (Figma → Copy JSON → Studio Auto Import).
+
+Your Figma opportunistic view should look like this:
 
 ![](/figma-plugin.png)
 
 Auto import builds Roblox UI from the Figma export: frames, text, strokes, auto layout, corners (including per-corner radii), drop shadows as `UIShadow`, gradients as `UIGradient`, fonts, and text alignment. Most of that is controlled by the Auto Import checkboxes in Studio (defaults are on for the sensible path).
 
-## How to Import
+## How to Import (clipboard)
 
 1. Apply tags in Figma when you need a specific class or to skip / group nodes (see [Tags](#tags)).
 2. Select what you want to export: the full UI, or a child section (sidebar, one panel, etc.).

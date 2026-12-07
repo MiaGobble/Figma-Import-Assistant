@@ -45,6 +45,88 @@ function Pure.GetActionsFromName(name : string) : ({[string] : boolean}, string)
 	return Actions, BaseName
 end
 
+-- Mirrors Creator class resolution for sync image rasterization.
+-- settings.importFramesAsFrames / importTextAsText default true when nil.
+function Pure.ResolveImportClassName(
+	nodeName : string,
+	rawType : unknown,
+	isText : boolean?,
+	settings : {[string] : boolean}?
+) : string
+	local Actions = Pure.GetActionsFromName(tostring(nodeName or ""))
+	local Settings = settings or {}
+
+	if Actions.ClassImageButton then
+		return "ImageButton"
+	end
+
+	if Actions.ClassImageLabel then
+		return "ImageLabel"
+	end
+
+	if Actions.ClassFrame then
+		return "Frame"
+	end
+
+	if Actions.ClassScrollingFrame then
+		return "ScrollingFrame"
+	end
+
+	if Actions.ClassTextLabel then
+		return "TextLabel"
+	end
+
+	local Raw = tostring(rawType or "")
+	local ImportFrames = Settings.importFramesAsFrames ~= false and Settings.ImportFramesAsFrames ~= false
+	local ImportText = Settings.importTextAsText ~= false and Settings.ImportTextAsText ~= false
+
+	if isText == true or Raw == "TEXT" then
+		if ImportText then
+			return "TextLabel"
+		end
+
+		return "ImageLabel"
+	end
+
+	if Raw == "FRAME" or Raw == "GROUP" or Raw == "COMPONENT" or Raw == "INSTANCE" then
+		if ImportFrames then
+			return "Frame"
+		end
+
+		return "ImageLabel"
+	end
+
+	if Raw == "RECTANGLE" or Raw == "ELLIPSE" or Raw == "VECTOR" or Raw == "BOOLEAN_OPERATION" or Raw == "STAR" or Raw == "LINE" or Raw == "POLYGON" then
+		return "ImageLabel"
+	end
+
+	return "ImageLabel"
+end
+
+function Pure.NeedsRasterImage(className : string) : boolean
+	return className == "ImageLabel" or className == "ImageButton"
+end
+
+function Pure.FormatRbxAssetId(assetId : unknown) : string
+	local AsString = tostring(assetId or "")
+
+	if AsString == "" then
+		return ""
+	end
+
+	if string.sub(AsString, 1, 13) == "rbxassetid://" then
+		return AsString
+	end
+
+	local Digits = string.match(AsString, "(%d+)")
+
+	if not Digits then
+		return ""
+	end
+
+	return `rbxassetid://{Digits}`
+end
+
 -- Figma often leaves strokeWeight set even when strokes is empty. A stroke only
 -- counts if weight is positive and at least one stroke paint is visible.
 -- Figma free form uses layoutMode "NONE" but can still expose leftover itemSpacing.

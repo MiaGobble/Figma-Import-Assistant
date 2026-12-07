@@ -254,9 +254,305 @@ async function exportSelection() {
     return {
         meta: {
             plugin: "roblox-figma-importer-assistant",
-            schemaVersion: 2,
+            schemaVersion: 3,
         },
         nodes,
+    };
+}
+
+function getActionsFromName(name) {
+    const parts = String(name || "").split("@");
+    const actions = {};
+
+    for (let index = 1; index < parts.length; index += 1) {
+        const tag = parts[index].trim();
+        if (tag === "TYPE_IMAGE") actions.ClassImageLabel = true;
+        if (tag === "TYPE_BUTTON") actions.ClassImageButton = true;
+        if (tag === "TYPE_FRAME") actions.ClassFrame = true;
+        if (tag === "TYPE_SCROLLING_FRAME") actions.ClassScrollingFrame = true;
+        if (tag === "TEXT") actions.ClassTextLabel = true;
+        if (tag === "IGNORE") actions.Continue = true;
+        if (tag === "GROUP") actions.BreakAfter = true;
+    }
+
+    return actions;
+}
+
+function resolveImportClassName(nodeName, rawType, isText, settings) {
+    const actions = getActionsFromName(nodeName);
+    const importFrames = settings.importFramesAsFrames !== false;
+    const importText = settings.importTextAsText !== false;
+
+    if (actions.ClassImageButton) return "ImageButton";
+    if (actions.ClassImageLabel) return "ImageLabel";
+    if (actions.ClassFrame) return "Frame";
+    if (actions.ClassScrollingFrame) return "ScrollingFrame";
+    if (actions.ClassTextLabel) return "TextLabel";
+
+    const raw = String(rawType || "");
+
+    if (isText === true || raw === "TEXT") {
+        return importText ? "TextLabel" : "ImageLabel";
+    }
+
+    if (raw === "FRAME" || raw === "GROUP" || raw === "COMPONENT" || raw === "INSTANCE") {
+        return importFrames ? "Frame" : "ImageLabel";
+    }
+
+    return "ImageLabel";
+}
+
+function needsRasterImage(className) {
+    return className === "ImageLabel" || className === "ImageButton";
+}
+
+function collectRasterTargets(nodes, settings, out) {
+    for (const node of nodes) {
+        if (!node) continue;
+        const className = resolveImportClassName(node.name, node.type, node.type === "TEXT", settings);
+        if (needsRasterImage(className)) {
+            out.push(node);
+        }
+        if (Array.isArray(node.children) && node.children.length > 0) {
+            collectRasterTargets(node.children, settings, out);
+        }
+    }
+}
+
+async function findSceneNodeById(id) {
+    return figma.getNodeByIdAsync(id);
+}
+
+function formatPluginError(error) {
+    if (error instanceof Error && error.message) {
+        return error.message;
+    }
+    if (typeof error === "string" && error.length > 0) {
+        return error;
+    }
+    if (error && typeof error.message === "string" && error.message.length > 0) {
+        return error.message;
+    }
+    try {
+        return JSON.stringify(error);
+    } catch (_error) {
+        return "Unexpected plugin error.";
+    }
+}
+
+const RELAY_UPLOAD_URL = "http://localhost:3847/upload-image";
+
+function sanitizeDisplayName(name) {
+    const cleaned = String(name || "FigmaImport")
+        .replace(/[^a-zA-Z0-9 ]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 50);
+    return cleaned.length > 0 ? cleaned : "FigmaImport";
+}
+
+function toUint8Array(bytes) {
+    if (bytes instanceof Uint8Array) {
+        return bytes;
+    }
+    if (bytes instanceof ArrayBuffer) {
+        return new Uint8Array(bytes);
+    }
+    if (ArrayBuffer.isView(bytes)) {
+        return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    }
+    return new Uint8Array(0);
+}
+
+function isCancelError(error) {
+    if (!error) {
+        return false;
+    }
+    if (error.name === "AbortError") {
+        return true;
+    }
+    const message = formatPluginError(error);
+    return message === "Upload cancelled." || /aborted|AbortError/i.test(message);
+}
+
+// Figma cannot reliably fetch apis.roblox.com (Failed to fetch). Proxy via local relay.
+async function uploadPngToOpenCloud(apiKey, userId, displayName, bytes, shouldCancel) {
+    if (shouldCancel()) {
+        throw new Error("Upload cancelled.");
+    }
+
+    const png = toUint8Array(bytes);
+    const fetchOptions = {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/octet-stream",
+            "x-api-key": apiKey,
+            "x-user-id": String(userId),
+            "x-display-name": sanitizeDisplayName(displayName),
+        },
+        body: png,
+    };
+
+    if (uploadAbortController && uploadAbortController.signal) {
+        fetchOptions.signal = uploadAbortController.signal;
+    }
+
+    let response;
+
+    try {
+        response = await fetch(RELAY_UPLOAD_URL, fetchOptions);
+    } catch (error) {
+        if (shouldCancel() || isCancelError(error)) {
+            throw new Error("Upload cancelled.");
+        }
+        throw new Error(
+            `Relay upload network error: ${formatPluginError(error)}. Is npm run relay running on port 3847?`
+        );
+    }
+
+    if (shouldCancel()) {
+        throw new Error("Upload cancelled.");
+    }
+
+    const text = await response.text();
+    let body = null;
+
+    try {
+        body = text ? JSON.parse(text) : null;
+    } catch (_error) {
+        body = null;
+    }
+
+    if (!response.ok) {
+        const detail = (body && body.error) || text || response.statusText;
+        throw new Error(`Open Cloud upload failed (${response.status}): ${detail}`);
+    }
+
+    if (!body || !body.assetId) {
+        throw new Error("Relay did not return an assetId.");
+    }
+
+    return String(body.assetId);
+}
+
+function isFrameLikeNode(node) {
+    if (!node || typeof node.type !== "string") {
+        return false;
+    }
+
+    return (
+        node.type === "FRAME" ||
+        node.type === "COMPONENT" ||
+        node.type === "INSTANCE" ||
+        node.type === "COMPONENT_SET"
+    );
+}
+
+function resolveSelectionParentFrame() {
+    const selection = figma.currentPage.selection;
+
+    if (selection.length === 0) {
+        throw new Error("Select at least one node inside a parent frame before syncing.");
+    }
+
+    let parentFrame = null;
+
+    for (const node of selection) {
+        const parent = node.parent;
+
+        if (!parent || parent.type === "PAGE" || parent.type === "DOCUMENT") {
+            throw new Error(
+                `"${node.name}" has no parent frame. Nest the selection under a viewport frame (for example 1920x1080) before syncing.`
+            );
+        }
+
+        if (!isFrameLikeNode(parent)) {
+            throw new Error(
+                `"${node.name}" parent is ${parent.type}, not a frame. Nest the selection under a FRAME used as the ScreenGui size.`
+            );
+        }
+
+        if (!parentFrame) {
+            parentFrame = parent;
+        } else if (parentFrame.id !== parent.id) {
+            throw new Error("All selected nodes must share the same parent frame.");
+        }
+    }
+
+    return parentFrame;
+}
+
+async function exportSelectionWithImages(options) {
+    const settings = (options && options.settings) || {};
+    const apiKey = options && options.apiKey;
+    const userId = options && options.userId;
+    const shouldCancel = (options && options.shouldCancel) || (() => false);
+
+    if (!apiKey || !userId) {
+        throw new Error("Open Cloud API key and user id are required for sync export.");
+    }
+
+    const parentFrame = resolveSelectionParentFrame();
+    const payload = await exportSelection();
+    const targets = [];
+    collectRasterTargets(payload.nodes, settings, targets);
+
+    const imageMap = {};
+    const total = targets.length;
+
+    for (let index = 0; index < targets.length; index += 1) {
+        if (shouldCancel()) {
+            throw new Error("Upload cancelled.");
+        }
+
+        const exportedNode = targets[index];
+        const sceneNode = await findSceneNodeById(exportedNode.id);
+
+        if (!sceneNode || typeof sceneNode.exportAsync !== "function") {
+            continue;
+        }
+
+        figma.ui.postMessage({
+            type: "uploadProgress",
+            current: index,
+            total,
+            label: exportedNode.name || exportedNode.id,
+        });
+
+        const bytes = await sceneNode.exportAsync({ format: "PNG" });
+        const assetId = await uploadPngToOpenCloud(
+            apiKey,
+            userId,
+            exportedNode.name || `Node_${index}`,
+            bytes,
+            shouldCancel
+        );
+
+        exportedNode.imageAssetId = assetId;
+        imageMap[exportedNode.id] = assetId;
+
+        figma.ui.postMessage({
+            type: "uploadProgress",
+            current: index + 1,
+            total,
+            label: exportedNode.name || exportedNode.id,
+        });
+    }
+
+    return {
+        meta: payload.meta,
+        nodes: payload.nodes,
+        rootSize: {
+            width: safeNumber(parentFrame.width, 0),
+            height: safeNumber(parentFrame.height, 0),
+        },
+        parentFrame: {
+            id: parentFrame.id,
+            name: parentFrame.name,
+            width: safeNumber(parentFrame.width, 0),
+            height: safeNumber(parentFrame.height, 0),
+        },
+        imageMap,
     };
 }
 
@@ -296,9 +592,42 @@ function tagSelection(tag, action) {
     return changed;
 }
 
-figma.ui.onmessage = async (message) => {
+let uploadCancelled = false;
+let uploadAbortController = null;
+let syncExportRunning = false;
+
+function abortActiveUpload() {
+    uploadCancelled = true;
+    if (uploadAbortController) {
+        try {
+            uploadAbortController.abort();
+        } catch (_error) {
+            // ignore
+        }
+    }
+}
+
+async function handleUiMessage(message) {
     try {
-        if (!message || typeof message !== "object") {
+        if (message.type === "ready") {
+            const apiKey = await figma.clientStorage.getAsync("openCloudApiKey");
+            const userId = await figma.clientStorage.getAsync("openCloudUserId");
+
+            figma.ui.postMessage({
+                type: "credentials",
+                apiKey: apiKey || "",
+                userId: userId || "",
+            });
+            return;
+        }
+
+        if (message.type === "saveCredentials") {
+            await figma.clientStorage.setAsync("openCloudApiKey", String(message.apiKey || ""));
+            await figma.clientStorage.setAsync("openCloudUserId", String(message.userId || ""));
+            figma.ui.postMessage({
+                type: "credentialsSaved",
+                message: "Open Cloud credentials saved.",
+            });
             return;
         }
 
@@ -314,6 +643,43 @@ figma.ui.onmessage = async (message) => {
             return;
         }
 
+        if (message.type === "syncExport") {
+            if (syncExportRunning) {
+                figma.ui.postMessage({
+                    type: "error",
+                    message: "Sync export already in progress.",
+                });
+                return;
+            }
+
+            syncExportRunning = true;
+            uploadCancelled = false;
+            uploadAbortController =
+                typeof AbortController !== "undefined" ? new AbortController() : null;
+
+            try {
+                const syncPayload = await exportSelectionWithImages({
+                    settings: message.settings || {},
+                    apiKey: message.apiKey,
+                    userId: message.userId,
+                    shouldCancel: () => uploadCancelled,
+                });
+
+                if (uploadCancelled) {
+                    throw new Error("Upload cancelled.");
+                }
+
+                figma.ui.postMessage({
+                    type: "syncExportResult",
+                    payload: syncPayload,
+                });
+            } finally {
+                syncExportRunning = false;
+                uploadAbortController = null;
+            }
+            return;
+        }
+
         if (message.type === "tag") {
             const changed = tagSelection(message.tag, message.action);
 
@@ -321,12 +687,37 @@ figma.ui.onmessage = async (message) => {
                 type: "tagResult",
                 message: `Updated ${changed} selected node(s).`,
             });
-            return;
         }
     } catch (error) {
+        if (isCancelError(error) || uploadCancelled) {
+            figma.ui.postMessage({
+                type: "uploadCancelled",
+                message: "Upload cancelled.",
+            });
+            return;
+        }
+
         figma.ui.postMessage({
             type: "error",
-            message: error instanceof Error ? error.message : "Unexpected plugin error.",
+            message: formatPluginError(error),
         });
     }
+}
+
+// Cancel must be handled without awaiting syncExport, or Figma never delivers it.
+figma.ui.onmessage = (message) => {
+    if (!message || typeof message !== "object") {
+        return;
+    }
+
+    if (message.type === "cancelUpload") {
+        abortActiveUpload();
+        figma.ui.postMessage({
+            type: "uploadCancelled",
+            message: "Upload cancelled.",
+        });
+        return;
+    }
+
+    void handleUiMessage(message);
 };

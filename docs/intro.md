@@ -10,10 +10,12 @@ Features include:
 - Native `UIShadow` and `UIGradient` mapping from Figma effects / fills
 - Manual property tools in Figma units (position, size, stroke, shadow, anchors)
 - Scaling and aspect ratio tools so UI holds up across devices
-- A companion Figma plugin for tags and JSON export (full UI or a subtree)
-- Image mapping to bulk-apply uploaded asset IDs
+- A companion Figma plugin for tags, opportunistic JSON export, and **sync** (Open Cloud image upload + localhost relay)
+- Image mapping to bulk-apply uploaded asset IDs (still useful outside sync)
 - Instance create / convert helpers
 - Per-import toggles for shadows, gradients, clips, CanvasGroups, and more
+
+For live sync with automatic image uploads, see [Sync mode](./sync.md).
 
 ## Better Than Alternatives? Yes!
 

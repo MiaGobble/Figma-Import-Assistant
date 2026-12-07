@@ -3,8 +3,13 @@ local SmokeContract = {}
 
 SmokeContract.MainWidgetTitle = "Figma Import Assistant"
 
--- Labels that must exist after Interface.Init / BuildInterface (sections, settings, auto import).
+-- Labels that must exist after Interface.Init (home + editor are both built).
 SmokeContract.RequiredLabels = {
+	"Connect to Sync",
+	"Open Editor",
+	"Sync Settings",
+	"Auto-approve sync requests",
+	"Back to Home",
 	"Figma Properties",
 	"Settings",
 	"Aspect Ratio Constraint",

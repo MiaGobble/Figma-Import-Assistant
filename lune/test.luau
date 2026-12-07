@@ -38,6 +38,15 @@ Expect(Pure.HasAutoLayoutMode("NONE") == false, "HasAutoLayoutMode rejects free 
 Expect(Pure.HasAutoLayoutMode(nil) == false, "HasAutoLayoutMode rejects nil")
 Expect(Pure.HasAutoLayoutMode("") == false, "HasAutoLayoutMode rejects empty string")
 
+Expect(Pure.ResolveImportClassName("Panel", "FRAME", false, {importFramesAsFrames = true}) == "Frame", "ResolveImportClassName Infer Frames on")
+Expect(Pure.ResolveImportClassName("Panel", "FRAME", false, {importFramesAsFrames = false}) == "ImageLabel", "ResolveImportClassName Infer Frames off")
+Expect(Pure.ResolveImportClassName("Title", "TEXT", true, {importTextAsText = true}) == "TextLabel", "ResolveImportClassName Infer Text on")
+Expect(Pure.ResolveImportClassName("Icon@TYPE_BUTTON", "FRAME", false, {}) == "ImageButton", "ResolveImportClassName TYPE_BUTTON tag")
+Expect(Pure.NeedsRasterImage("ImageLabel") == true, "NeedsRasterImage ImageLabel")
+Expect(Pure.NeedsRasterImage("Frame") == false, "NeedsRasterImage Frame")
+Expect(Pure.FormatRbxAssetId("12345") == "rbxassetid://12345", "FormatRbxAssetId digits")
+Expect(Pure.FormatRbxAssetId("rbxassetid://99") == "rbxassetid://99", "FormatRbxAssetId passthrough")
+
 Expect(Pure.HasVisibleStroke({
 	strokeWeight = 1,
 	strokes = {},
