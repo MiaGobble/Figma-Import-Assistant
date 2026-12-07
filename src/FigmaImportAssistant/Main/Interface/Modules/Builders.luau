@@ -108,10 +108,19 @@ function Builders.BuildButton(scope : any, seam : any, jian : any, text : any, a
 	})
 end
 
-function Builders.BuildSection(scope : any, seam : any, jian : any, text : string, children : {any}, parent : Instance?) : any
+function Builders.BuildSection(
+	scope : any,
+	seam : any,
+	jian : any,
+	text : string,
+	children : {any},
+	parent : Instance?,
+	defaultOpen : boolean?
+) : any
 	return scope:New(jian.ListSection, {
 		Text = text,
 		Parent = parent,
+		DefaultOpen = defaultOpen == true,
 		[seam.Children] = children,
 	})
 end

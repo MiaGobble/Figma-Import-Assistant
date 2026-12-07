@@ -441,7 +441,7 @@ local function BuildEditor(parent)
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "ShadowY", "Shadow Y Offset", IsAnyUIObjectElementEnabled),
 			Builders.BuildTextInput(Scope, InputRefs, Jian, "ShadowSpread", "Shadow Spread", IsAnyUIObjectElementEnabled),
 		}),
-	}, ScrollingList)
+	}, ScrollingList, true)
 
 	Builders.BuildSection(Scope, Seam, Jian, "Settings", {
 		Builders.BuildRow(Scope, Seam, Jian, {
@@ -451,7 +451,7 @@ local function BuildEditor(parent)
 		Builders.BuildRow(Scope, Seam, Jian, {
 			Builders.BuildCheckbox(Scope, Jian, "UI Shadows", IsAnyUIObjectElementEnabled, SettingValues.UseUIShadows, UDim2.fromScale(0.45, 1)),
 		}, 22, nil, Enum.HorizontalAlignment.Left),
-	}, ScrollingList)
+	}, ScrollingList, true)
 
 	Builders.BuildSection(Scope, Seam, Jian, "Instance Building", {
 		Builders.BuildRow(Scope, Seam, Jian, {
