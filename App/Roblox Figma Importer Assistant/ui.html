@@ -292,6 +292,8 @@
   const userIdInput = document.getElementById("userIdInput");
   const cancelUploadButton = document.getElementById("cancelUploadButton");
   const syncExportButton = document.getElementById("syncExportButton");
+  const openOpportunisticFromSyncButton = document.getElementById("openOpportunisticFromSyncButton");
+  const disconnectSyncButton = document.getElementById("disconnectSyncButton");
   const exportButton = document.getElementById("exportButton");
   const copyButton = document.getElementById("copyButton");
   const clearButton = document.getElementById("clearButton");
@@ -470,6 +472,8 @@
     syncExportButton.disabled = !hasSelection || !paired || isSyncExporting;
     setButtonShimmer(syncExportButton, isSyncExporting);
     cancelUploadButton.disabled = !isSyncExporting;
+    openOpportunisticFromSyncButton.disabled = isSyncExporting;
+    disconnectSyncButton.disabled = isSyncExporting;
 
     exportButton.disabled = !hasSelection || isOpportunisticExporting;
     setButtonShimmer(exportButton, isOpportunisticExporting);
