@@ -48,6 +48,37 @@ function Pure.GetActionsFromName(name : string) : ({[string] : boolean}, string)
 	return Actions, BaseName
 end
 
+-- Figma geometry nodes that import as raster ImageLabels (not Frames).
+function Pure.IsVectorShapeType(rawType : unknown) : boolean
+	local Raw = string.upper(tostring(rawType or ""))
+
+	return Raw == "RECTANGLE"
+		or Raw == "ELLIPSE"
+		or Raw == "VECTOR"
+		or Raw == "BOOLEAN_OPERATION"
+		or Raw == "STAR"
+		or Raw == "LINE"
+		or Raw == "POLYGON"
+end
+
+-- Rebuild a clean relativeTransform from translation + rotation (degrees, Figma sense).
+function Pure.NormalizeVectorTransform(
+	x : number,
+	y : number,
+	rotationDegrees : number
+) : {{number}}
+	local Rad = math.rad(tonumber(rotationDegrees) or 0)
+	local Cos = math.cos(Rad)
+	local Sin = math.sin(Rad)
+	local X = tonumber(x) or 0
+	local Y = tonumber(y) or 0
+
+	return {
+		{Cos, -Sin, X},
+		{Sin, Cos, Y},
+	}
+end
+
 -- Mirrors Creator class resolution for sync image rasterization.
 -- settings.importFramesAsFrames / importTextAsText default true when nil.
 function Pure.ResolveImportClassName(
@@ -99,7 +130,7 @@ function Pure.ResolveImportClassName(
 		return "ImageLabel"
 	end
 
-	if Raw == "RECTANGLE" or Raw == "ELLIPSE" or Raw == "VECTOR" or Raw == "BOOLEAN_OPERATION" or Raw == "STAR" or Raw == "LINE" or Raw == "POLYGON" then
+	if Pure.IsVectorShapeType(Raw) then
 		return "ImageLabel"
 	end
 

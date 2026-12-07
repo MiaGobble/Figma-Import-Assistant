@@ -237,6 +237,51 @@ function restoreHiddenNodes(hidden) {
     }
 }
 
+function isVectorShapeType(rawType) {
+    const raw = String(rawType || "").toUpperCase();
+
+    return (
+        raw === "RECTANGLE" ||
+        raw === "ELLIPSE" ||
+        raw === "VECTOR" ||
+        raw === "BOOLEAN_OPERATION" ||
+        raw === "STAR" ||
+        raw === "LINE" ||
+        raw === "POLYGON"
+    );
+}
+
+// Keep x/y/rotation and relativeTransform in sync for vector shapes (no size changes).
+function normalizeVectorShapeExport(exportData) {
+    exportData.vectorShape = true;
+
+    const rt = exportData.relativeTransform;
+    let x = safeNumber(exportData.x, 0);
+    let y = safeNumber(exportData.y, 0);
+    let rotationDeg = safeNumber(exportData.rotation, 0);
+
+    if (Array.isArray(rt) && rt.length >= 2 && Array.isArray(rt[0]) && Array.isArray(rt[1])) {
+        x = safeNumber(rt[0][2], x);
+        y = safeNumber(rt[1][2], y);
+
+        const a = safeNumber(rt[0][0], 1);
+        const b = safeNumber(rt[1][0], 0);
+        rotationDeg = (Math.atan2(b, a) * 180) / Math.PI;
+    }
+
+    const rad = (rotationDeg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+
+    exportData.x = x;
+    exportData.y = y;
+    exportData.rotation = rotationDeg;
+    exportData.relativeTransform = [
+        [cos, -sin, x],
+        [sin, cos, y],
+    ];
+}
+
 async function exportSceneNodePng(sceneNode) {
     const hidden = collectImageExportHideTargets(sceneNode);
 
@@ -297,6 +342,10 @@ async function readNode(node) {
                 exportData.children.push(childExportData);
             }
         }
+    }
+
+    if (isVectorShapeType(node.type)) {
+        normalizeVectorShapeExport(exportData);
     }
 
     return exportData;
@@ -365,6 +414,10 @@ function resolveImportClassName(nodeName, rawType, isText, settings) {
 
     if (raw === "FRAME" || raw === "GROUP" || raw === "COMPONENT" || raw === "INSTANCE") {
         return importFrames ? "Frame" : "ImageLabel";
+    }
+
+    if (isVectorShapeType(raw)) {
+        return "ImageLabel";
     }
 
     return "ImageLabel";

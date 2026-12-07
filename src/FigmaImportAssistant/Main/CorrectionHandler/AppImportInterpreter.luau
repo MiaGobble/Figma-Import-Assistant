@@ -262,6 +262,23 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			StrokeWeight = 0
 		end
 
+		local IsVectorShape = Pure.IsVectorShapeType(child.type) or child.vectorShape == true
+		local StrokeAlign = if type(child.strokeAlign) == "string" then child.strokeAlign else "CENTER"
+
+		-- Vectors: keep position/rotation on a clean relativeTransform (no size changes).
+		if IsVectorShape then
+			if PositionX == nil then
+				PositionX = tonumber(child.x) or 0
+			end
+
+			if PositionY == nil then
+				PositionY = tonumber(child.y) or 0
+			end
+
+			RelativeTransform = Pure.NormalizeVectorTransform(PositionX, PositionY, -Rotation)
+			PositionSource = "relativeTransform"
+		end
+
 		local Interpretation = {
 			Size = {
 				X = child.width,
@@ -281,17 +298,18 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			LayoutOrder = index,
 
 			AnchorPoint = {
-				X = 0,
-				Y = 0,
+				X = if IsVectorShape then 0.5 else 0,
+				Y = if IsVectorShape then 0.5 else 0,
 			},
 
 			Name = child.name or "AUTOIMPORT",
 			Image = Pure.FormatRbxAssetId(child.imageAssetId or child.Image or child.image),
 			Stroke = StrokeWeight,
-			StrokeAlign = if type(child.strokeAlign) == "string" then child.strokeAlign else "CENTER",
+			StrokeAlign = StrokeAlign,
 			Oblique = 0,
 			IsGroup = IsGroup,
 			IsText = IsText,
+			IsVectorShape = IsVectorShape,
 			HasAutoLayout = HasAutoLayout,
 			HasStroke = HasStroke,
 			RawType = child.type,

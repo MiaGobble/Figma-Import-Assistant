@@ -415,6 +415,8 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, isTop
 		child.Settings = child.Settings or {}
 		child.Settings.UseUIShadows = UseUIShadows
 
+		local IsVectorShape = child.IsVectorShape == true or Pure.IsVectorShapeType(child.RawType)
+
 		if ApplyLayoutConstraints then
 			child.Settings.IsAspectRatioConstrained = Gui:GetAttribute("FigmaSetting_IsAspectRatioConstrained") ~= false
 
@@ -426,6 +428,16 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, isTop
 			end
 		else
 			child.Settings.IsAspectRatioConstrained = false
+		end
+
+		-- Vector rasters always use middle anchor so rotation / expanded stroke
+		-- bounds stay centered, even when Default Middle Anchor or Top-Level
+		-- Constraints would leave children at 0,0.
+		if IsVectorShape then
+			child.AnchorPoint = {
+				X = 0.5,
+				Y = 0.5,
+			}
 		end
 
 		local Actions, Name = InterpretActions(child.Name)

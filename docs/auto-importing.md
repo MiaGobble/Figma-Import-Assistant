@@ -62,6 +62,10 @@ These live on the owning `ScreenGui` and apply to the next import. Defaults matc
 
 Without tags and with Infer Frames / Infer Text off, nodes default to `ImageLabel`. Turn inference on (or tag) when you want Frames and TextLabels.
 
+### Vector shapes
+
+Figma geometry nodes (`VECTOR`, `BOOLEAN_OPERATION`, `STAR`, `LINE`, `POLYGON`, `ELLIPSE`, `RECTANGLE`) always import as `ImageLabel` rasters. Export/import normalize position and rotation onto a clean `relativeTransform` (x/y/rotation kept in sync). Import always uses middle anchor (`0.5, 0.5`) for those nodes, even when **Default Middle Anchor** is off or **Top-Level Constraints** would skip children.
+
 ## What Gets Mapped
 
 ### Shadows (`UIShadow`)
