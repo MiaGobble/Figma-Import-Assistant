@@ -238,9 +238,23 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 
 		local IsText = child.type == "TEXT"
 		local IsGroup = child.type == "GROUP"
-		local HasAutoLayout = LayoutMode ~= nil and LayoutMode ~= "NONE"
+		local HasAutoLayout = Pure.HasAutoLayoutMode(LayoutMode)
 		local HasStroke = Pure.HasVisibleStroke(child)
 		local StrokeWeight = Pure.GetStrokeWeight(child)
+
+		-- Free form leftover spacing/padding must not become UIListLayout gaps.
+		if not HasAutoLayout then
+			ItemSpacing = 0
+			PaddingLeft = 0
+			PaddingRight = 0
+			PaddingTop = 0
+			PaddingBottom = 0
+			LayoutWrap = nil
+			PrimaryAxisSizingMode = nil
+			CounterAxisSizingMode = nil
+			PrimaryAxisAlignItems = nil
+			CounterAxisAlignItems = nil
+		end
 
 		if IsGroup then
 			Opacity = 0

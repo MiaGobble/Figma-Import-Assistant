@@ -47,6 +47,11 @@ end
 
 -- Figma often leaves strokeWeight set even when strokes is empty. A stroke only
 -- counts if weight is positive and at least one stroke paint is visible.
+-- Figma free form uses layoutMode "NONE" but can still expose leftover itemSpacing.
+function Pure.HasAutoLayoutMode(layoutMode : unknown) : boolean
+	return type(layoutMode) == "string" and layoutMode ~= "" and layoutMode ~= "NONE"
+end
+
 function Pure.HasVisibleStroke(node : {[string] : any}) : boolean
 	local StrokeWeight = tonumber(node.strokeWeight)
 

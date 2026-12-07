@@ -31,6 +31,13 @@ local ImageActions, ImageName = Pure.GetActionsFromName("Icon@TYPE_IMAGE")
 Expect(ImageName == "Icon", "GetActionsFromName keeps plain names")
 Expect(ImageActions.ClassImageLabel == true, "GetActionsFromName maps TYPE_IMAGE")
 
+Expect(Pure.HasAutoLayoutMode("HORIZONTAL") == true, "HasAutoLayoutMode accepts HORIZONTAL")
+Expect(Pure.HasAutoLayoutMode("VERTICAL") == true, "HasAutoLayoutMode accepts VERTICAL")
+Expect(Pure.HasAutoLayoutMode("GRID") == true, "HasAutoLayoutMode accepts GRID")
+Expect(Pure.HasAutoLayoutMode("NONE") == false, "HasAutoLayoutMode rejects free form NONE")
+Expect(Pure.HasAutoLayoutMode(nil) == false, "HasAutoLayoutMode rejects nil")
+Expect(Pure.HasAutoLayoutMode("") == false, "HasAutoLayoutMode rejects empty string")
+
 Expect(Pure.HasVisibleStroke({
 	strokeWeight = 1,
 	strokes = {},

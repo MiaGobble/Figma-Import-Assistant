@@ -99,6 +99,12 @@ function autoLayoutPropsForNode(node) {
         return null;
     }
 
+    // Free form (no auto layout) still exposes leftover itemSpacing in Figma's UI/API.
+    // Exporting that breaks Roblox layout (e.g. huge negative gaps).
+    if (node.layoutMode === "NONE") {
+        return null;
+    }
+
     return {
         layoutMode: node.layoutMode,
         layoutWrap: node.layoutWrap,
