@@ -37,6 +37,9 @@ local FitActions = Pure.GetActionsFromName("Icon@TYPE_IMAGE@FIT")
 Expect(FitActions.Fit == true, "GetActionsFromName maps FIT")
 Expect(FitActions.ClassImageLabel == true, "GetActionsFromName keeps TYPE_IMAGE with FIT")
 
+local NoClipActions = Pure.GetActionsFromName("Panel@NO_CLIP")
+Expect(NoClipActions.NoClip == true, "GetActionsFromName maps NO_CLIP")
+
 local ImageActions, ImageName = Pure.GetActionsFromName("Icon@TYPE_IMAGE")
 Expect(ImageName == "Icon", "GetActionsFromName keeps plain names")
 Expect(ImageActions.ClassImageLabel == true, "GetActionsFromName maps TYPE_IMAGE")

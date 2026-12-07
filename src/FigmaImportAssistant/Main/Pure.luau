@@ -7,6 +7,7 @@ const TAG_ACTIONS = {
 	TEXTURE = "Continue",
 	INDEPENDENT = "Independent",
 	FIT = "Fit",
+	NO_CLIP = "NoClip",
 	TEXT = "ClassTextLabel",
 	TYPE_IMAGE = "ClassImageLabel",
 	TYPE_BUTTON = "ClassImageButton",

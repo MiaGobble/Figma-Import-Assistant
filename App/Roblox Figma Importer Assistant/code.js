@@ -9,6 +9,7 @@ const TAGS = [
     "TEXTURE",
     "INDEPENDENT",
     "FIT",
+    "NO_CLIP",
     "TEXT",
     "TYPE_IMAGE",
     "TYPE_BUTTON",
@@ -389,6 +390,7 @@ function getActionsFromName(name) {
         if (tag === "IGNORE" || tag === "TEXTURE") actions.Continue = true;
         if (tag === "INDEPENDENT") actions.Independent = true;
         if (tag === "FIT") actions.Fit = true;
+        if (tag === "NO_CLIP") actions.NoClip = true;
         if (tag === "GROUP") actions.BreakAfter = true;
     }
 

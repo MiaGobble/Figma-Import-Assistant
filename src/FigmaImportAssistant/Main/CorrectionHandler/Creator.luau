@@ -497,6 +497,10 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, isTop
 			ShouldClip = false
 		end
 
+		if Actions.NoClip then
+			ShouldClip = false
+		end
+
 		child.Settings.ClipDescendants = ShouldClip
 		Object.ClipsDescendants = ShouldClip
 
