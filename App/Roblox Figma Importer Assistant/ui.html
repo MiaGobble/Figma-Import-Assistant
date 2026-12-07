@@ -374,6 +374,10 @@
   let appliedTags = [];
   let isSyncExporting = false;
   let isOpportunisticExporting = false;
+  let pairWatchTimer = null;
+  let pairWatchMisses = 0;
+  const PAIR_CHECK_MS = 3000;
+  const PAIR_WATCH_MISS_LIMIT = 2;
 
   const TAG_DEFS = [
     {
@@ -578,7 +582,71 @@
     socket.send(JSON.stringify({ type, payload: payload || {}, requestId }));
   }
 
+  function applyPairState(nextPaired) {
+    const wasPaired = paired;
+    paired = Boolean(nextPaired);
+
+    if (paired) {
+      setSyncStatus("Synced with Studio");
+    } else if (socket && socket.readyState === WebSocket.OPEN) {
+      setSyncStatus("Connected. Waiting for Studio…");
+    }
+
+    if (wasPaired !== paired) {
+      updateActionAvailability();
+    }
+  }
+
+  function stopPairWatch() {
+    if (pairWatchTimer) {
+      clearInterval(pairWatchTimer);
+      pairWatchTimer = null;
+    }
+    pairWatchMisses = 0;
+  }
+
+  function startPairWatch() {
+    stopPairWatch();
+    pairWatchTimer = setInterval(() => {
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        stopPairWatch();
+        paired = false;
+        setSyncStatus("Relay: disconnected", "warning");
+        updateActionAvailability();
+        return;
+      }
+
+      pairWatchMisses += 1;
+
+      try {
+        wsSend("ping", { source: "figma-pair-watch" });
+      } catch (_error) {
+        disconnectSocket();
+        return;
+      }
+
+      fetch("http://localhost:3847/health")
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`health ${response.status}`);
+          }
+          return response.json();
+        })
+        .then((body) => {
+          pairWatchMisses = 0;
+          applyPairState(body && body.paired);
+        })
+        .catch(() => {
+          if (pairWatchMisses >= PAIR_WATCH_MISS_LIMIT) {
+            disconnectSocket();
+            setSyncStatus("Relay unreachable. Is npm run relay running?", "error");
+          }
+        });
+    }, PAIR_CHECK_MS);
+  }
+
   function disconnectSocket() {
+    stopPairWatch();
     if (socket) {
       try { socket.close(); } catch (_) {}
     }
@@ -596,6 +664,7 @@
     socket.addEventListener("open", () => {
       wsSend("hello", { role: "figma" });
       setSyncStatus("Connected to relay. Waiting for Studio…");
+      startPairWatch();
     });
 
     socket.addEventListener("message", (event) => {
@@ -606,10 +675,11 @@
         return;
       }
 
-      if (message.type === "paired") {
-        paired = Boolean(message.payload && message.payload.paired);
-        setSyncStatus(paired ? "Synced with Studio" : "Connected. Waiting for Studio…");
-        updateActionAvailability();
+      if (message.type === "paired" || message.type === "pong") {
+        pairWatchMisses = 0;
+        if (message.payload && Object.prototype.hasOwnProperty.call(message.payload, "paired")) {
+          applyPairState(message.payload.paired);
+        }
         return;
       }
 
@@ -645,6 +715,7 @@
     });
 
     socket.addEventListener("close", () => {
+      stopPairWatch();
       socket = null;
       paired = false;
       awaitOverlay.classList.add("hidden");

@@ -15,24 +15,42 @@ function send(socket, message) {
 	socket.send(JSON.stringify(message));
 }
 
-function broadcastPairState() {
+function isLive(socket) {
+	return Boolean(socket && socket.readyState === socket.OPEN);
+}
+
+function getPairState() {
 	const figma = clients.get("figma");
 	const studio = clients.get("studio");
-	const paired = Boolean(figma && studio);
+	const figmaLive = isLive(figma);
+	const studioLive = isLive(studio);
 
-	const payload = {
-		type: "paired",
-		payload: {
-			paired,
-			roles: {
-				figma: Boolean(figma),
-				studio: Boolean(studio),
-			},
+	if (figma && !figmaLive) {
+		clients.delete("figma");
+	}
+
+	if (studio && !studioLive) {
+		clients.delete("studio");
+	}
+
+	return {
+		paired: figmaLive && studioLive,
+		roles: {
+			figma: figmaLive,
+			studio: studioLive,
 		},
 	};
+}
 
-	send(figma, payload);
-	send(studio, payload);
+function broadcastPairState() {
+	const state = getPairState();
+	const payload = {
+		type: "paired",
+		payload: state,
+	};
+
+	send(clients.get("figma"), payload);
+	send(clients.get("studio"), payload);
 }
 
 function forward(fromRole, message) {
@@ -118,7 +136,11 @@ function attachSocket(socket) {
 		}
 
 		if (message.type === "ping") {
-			send(socket, { type: "pong", requestId: message.requestId, payload: {} });
+			send(socket, {
+				type: "pong",
+				requestId: message.requestId,
+				payload: getPairState(),
+			});
 			return;
 		}
 
@@ -280,8 +302,9 @@ async function handleHttpRequest(req, res) {
 	const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
 	if (req.method === "GET" && url.pathname === "/health") {
+		const state = getPairState();
 		res.writeHead(200, { "Content-Type": "application/json" });
-		res.end(JSON.stringify({ ok: true, paired: clients.size === 2 }));
+		res.end(JSON.stringify({ ok: true, paired: state.paired, roles: state.roles }));
 		return;
 	}
 
