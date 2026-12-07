@@ -7,6 +7,7 @@
     --panel: #2c2c2c;
     --accent: #0d99ff;
     --danger: #ff5c5c;
+    --success: #3d9e5f;
     --warning: #f0c000;
     --mono: "Consolas", monospace;
     --sans: "Segoe UI", "Tahoma", sans-serif;
@@ -46,7 +47,16 @@
   }
   .btn:hover { filter: brightness(1.08); }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.danger { background: #323232; }
+  .btn.danger {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+  }
+  .btn.success {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+  }
   .btn:disabled { opacity: 0.5; cursor: default; }
   textarea, input {
     width: 100%;
@@ -91,6 +101,58 @@
   }
   a { color: var(--accent); }
   ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 11px; }
+  .tag-list {
+    display: grid;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .tag-section-label {
+    margin: 6px 0 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .tag-row {
+    display: grid;
+    grid-template-columns: 28px minmax(120px, 150px) 1fr;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #323232;
+  }
+  .tag-row.applied {
+    border-color: #3d5c3d;
+    background: #2b332b;
+  }
+  .tag-row .btn {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    padding: 0;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    line-height: 1;
+    font-weight: 700;
+  }
+  .tag-name {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .tag-desc {
+    margin: 0;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
 </style>
 
 <main class="stack">
@@ -124,39 +186,27 @@
     <p id="credentialsStatus" class="status"></p>
   </section>
 
-  <section id="view-sync" class="panel hidden">
-    <h1 class="title">Sync mode</h1>
-    <p id="syncStatus" class="status">Connecting…</p>
-    <div class="row">
-      <button id="syncExportButton" class="btn primary">Export / Send to Studio</button>
-      <button id="cancelUploadButton" class="btn danger" disabled>Cancel upload</button>
-      <button id="openOpportunisticFromSyncButton" class="btn">Open Opportunistic View</button>
-      <button id="disconnectSyncButton" class="btn">Disconnect</button>
+  <section id="view-sync" class="stack hidden">
+    <div class="panel">
+      <h1 class="title">Sync mode</h1>
+      <p id="syncStatus" class="status">Connecting…</p>
+      <div class="row">
+        <button id="syncExportButton" class="btn primary">Export / Send to Studio</button>
+        <button id="cancelUploadButton" class="btn danger" disabled>Cancel upload</button>
+        <button id="openOpportunisticFromSyncButton" class="btn">Open Opportunistic View</button>
+        <button id="disconnectSyncButton" class="btn">Disconnect</button>
+      </div>
+      <div class="progress"><span id="uploadBar"></span></div>
+      <p id="uploadStatus" class="status"></p>
     </div>
-    <div class="progress"><span id="uploadBar"></span></div>
-    <p id="uploadStatus" class="status"></p>
-    <h2 class="title">Tags</h2>
-    <div class="row">
-      <button class="btn" data-tag="GROUP" data-action="add">+ @GROUP</button>
-      <button class="btn" data-tag="IGNORE" data-action="add">+ @IGNORE</button>
-      <button class="btn" data-tag="TEXT" data-action="add">+ @TEXT</button>
-      <button class="btn" data-tag="TYPE_IMAGE" data-action="add">+ @TYPE_IMAGE</button>
-      <button class="btn" data-tag="TYPE_BUTTON" data-action="add">+ @TYPE_BUTTON</button>
-      <button class="btn" data-tag="TYPE_FRAME" data-action="add">+ @TYPE_FRAME</button>
-      <button class="btn" data-tag="TYPE_SCROLLING_FRAME" data-action="add">+ @TYPE_SCROLLING_FRAME</button>
-    </div>
-    <div class="row">
-      <button class="btn danger" data-tag="GROUP" data-action="remove">- @GROUP</button>
-      <button class="btn danger" data-tag="IGNORE" data-action="remove">- @IGNORE</button>
-      <button class="btn danger" data-tag="TEXT" data-action="remove">- @TEXT</button>
-      <button class="btn danger" data-tag="TYPE_IMAGE" data-action="remove">- @TYPE_IMAGE</button>
-      <button class="btn danger" data-tag="TYPE_BUTTON" data-action="remove">- @TYPE_BUTTON</button>
-      <button class="btn danger" data-tag="TYPE_FRAME" data-action="remove">- @TYPE_FRAME</button>
-      <button class="btn danger" data-tag="TYPE_SCROLLING_FRAME" data-action="remove">- @TYPE_SCROLLING_FRAME</button>
+    <div class="panel">
+      <h2 class="title">Tags</h2>
+      <p class="muted">Applied tags for the current selection appear first. Add or remove updates every selected layer.</p>
+      <div id="tagListSync" class="tag-list"></div>
     </div>
   </section>
 
-  <section id="view-opportunistic" class="hidden">
+  <section id="view-opportunistic" class="stack hidden">
     <div class="panel">
       <h1 class="title">Opportunistic export</h1>
       <p class="muted">Clipboard JSON workflow (no Open Cloud upload).</p>
@@ -169,25 +219,9 @@
       <p id="status" class="status"></p>
     </div>
     <div class="panel">
-      <h2 class="title">Tag Tools</h2>
-      <div class="row">
-        <button class="btn" data-tag="GROUP" data-action="add">+ @GROUP</button>
-        <button class="btn" data-tag="IGNORE" data-action="add">+ @IGNORE</button>
-        <button class="btn" data-tag="TEXT" data-action="add">+ @TEXT</button>
-        <button class="btn" data-tag="TYPE_IMAGE" data-action="add">+ @TYPE_IMAGE</button>
-        <button class="btn" data-tag="TYPE_BUTTON" data-action="add">+ @TYPE_BUTTON</button>
-        <button class="btn" data-tag="TYPE_FRAME" data-action="add">+ @TYPE_FRAME</button>
-        <button class="btn" data-tag="TYPE_SCROLLING_FRAME" data-action="add">+ @TYPE_SCROLLING_FRAME</button>
-      </div>
-      <div class="row">
-        <button class="btn danger" data-tag="GROUP" data-action="remove">- @GROUP</button>
-        <button class="btn danger" data-tag="IGNORE" data-action="remove">- @IGNORE</button>
-        <button class="btn danger" data-tag="TEXT" data-action="remove">- @TEXT</button>
-        <button class="btn danger" data-tag="TYPE_IMAGE" data-action="remove">- @TYPE_IMAGE</button>
-        <button class="btn danger" data-tag="TYPE_BUTTON" data-action="remove">- @TYPE_BUTTON</button>
-        <button class="btn danger" data-tag="TYPE_FRAME" data-action="remove">- @TYPE_FRAME</button>
-        <button class="btn danger" data-tag="TYPE_SCROLLING_FRAME" data-action="remove">- @TYPE_SCROLLING_FRAME</button>
-      </div>
+      <h2 class="title">Tags</h2>
+      <p class="muted">Applied tags for the current selection appear first. Add or remove updates every selected layer.</p>
+      <div id="tagListOpportunistic" class="tag-list"></div>
     </div>
     <div class="panel">
       <h2 class="title">Export JSON</h2>
@@ -211,6 +245,7 @@
     sync: document.getElementById("view-sync"),
     opportunistic: document.getElementById("view-opportunistic"),
   };
+
   const output = document.getElementById("output");
   const status = document.getElementById("status");
   const homeStatus = document.getElementById("homeStatus");
@@ -232,6 +267,39 @@
   };
   let previousView = "home";
   let pendingRequestId = null;
+  let selectionCount = 0;
+  let appliedTags = [];
+
+  const TAG_DEFS = [
+    {
+      id: "GROUP",
+      description: "Export as a Frame container and skip exporting children.",
+    },
+    {
+      id: "IGNORE",
+      description: "Skip this layer entirely in the export tree.",
+    },
+    {
+      id: "TEXT",
+      description: "Force export as a TextLabel.",
+    },
+    {
+      id: "TYPE_IMAGE",
+      description: "Force export as an ImageLabel.",
+    },
+    {
+      id: "TYPE_BUTTON",
+      description: "Force export as an ImageButton.",
+    },
+    {
+      id: "TYPE_FRAME",
+      description: "Force export as a Frame.",
+    },
+    {
+      id: "TYPE_SCROLLING_FRAME",
+      description: "Force export as a ScrollingFrame.",
+    },
+  ];
 
   function showView(name) {
     Object.entries(views).forEach(([key, el]) => {
@@ -268,6 +336,77 @@
 
   function post(pluginMessage) {
     parent.postMessage({ pluginMessage }, "*");
+  }
+
+  function createTagRow(tagDef, applied) {
+    const row = document.createElement("div");
+    row.className = applied ? "tag-row applied" : "tag-row";
+
+    const button = document.createElement("button");
+    button.className = applied ? "btn danger" : "btn success";
+    button.type = "button";
+    button.textContent = applied ? "-" : "+";
+    button.setAttribute("data-tag", tagDef.id);
+    button.setAttribute("data-action", applied ? "remove" : "add");
+    button.title = applied ? `Remove @${tagDef.id}` : `Add @${tagDef.id}`;
+
+    const name = document.createElement("p");
+    name.className = "tag-name";
+    name.textContent = `@${tagDef.id}`;
+
+    const desc = document.createElement("p");
+    desc.className = "tag-desc";
+    desc.textContent = tagDef.description;
+
+    row.appendChild(button);
+    row.appendChild(name);
+    row.appendChild(desc);
+    return row;
+  }
+
+  function renderTagList(container) {
+    if (!container) {
+      return;
+    }
+
+    container.innerHTML = "";
+
+    if (selectionCount === 0) {
+      const empty = document.createElement("p");
+      empty.className = "muted";
+      empty.textContent = "Select one or more layers to manage tags.";
+      container.appendChild(empty);
+      return;
+    }
+
+    const appliedSet = new Set(appliedTags);
+    const appliedDefs = TAG_DEFS.filter((tag) => appliedSet.has(tag.id));
+    const availableDefs = TAG_DEFS.filter((tag) => !appliedSet.has(tag.id));
+
+    if (appliedDefs.length > 0) {
+      const label = document.createElement("p");
+      label.className = "tag-section-label";
+      label.textContent = "Applied";
+      container.appendChild(label);
+      appliedDefs.forEach((tag) => {
+        container.appendChild(createTagRow(tag, true));
+      });
+    }
+
+    if (availableDefs.length > 0) {
+      const label = document.createElement("p");
+      label.className = "tag-section-label";
+      label.textContent = "Available";
+      container.appendChild(label);
+      availableDefs.forEach((tag) => {
+        container.appendChild(createTagRow(tag, false));
+      });
+    }
+  }
+
+  function renderAllTagLists() {
+    renderTagList(document.getElementById("tagListSync"));
+    renderTagList(document.getElementById("tagListOpportunistic"));
   }
 
   function tryCopyWithExecCommand(text) {
@@ -463,19 +602,31 @@
     setStatus("Cleared output.");
   });
 
-  document.querySelectorAll("button[data-tag]").forEach((button) => {
-    button.addEventListener("click", () => {
-      post({
-        type: "tag",
-        tag: button.getAttribute("data-tag"),
-        action: button.getAttribute("data-action"),
-      });
+  function onTagListClick(event) {
+    const button = event.target.closest("button[data-tag]");
+    if (!button) {
+      return;
+    }
+    post({
+      type: "tag",
+      tag: button.getAttribute("data-tag"),
+      action: button.getAttribute("data-action"),
     });
-  });
+  }
+
+  document.getElementById("tagListSync").addEventListener("click", onTagListClick);
+  document.getElementById("tagListOpportunistic").addEventListener("click", onTagListClick);
 
   onmessage = (event) => {
     const message = event.data.pluginMessage;
     if (!message) return;
+
+    if (message.type === "selectionTags") {
+      selectionCount = message.selectionCount || 0;
+      appliedTags = Array.isArray(message.appliedTags) ? message.appliedTags : [];
+      renderAllTagLists();
+      return;
+    }
 
     if (message.type === "credentials") {
       apiKey = message.apiKey || "";
@@ -544,6 +695,7 @@
     }
   };
 
+  renderAllTagLists();
   showView("home");
   post({ type: "ready" });
 </script>

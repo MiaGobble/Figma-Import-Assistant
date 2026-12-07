@@ -1,7 +1,7 @@
 "use strict";
 
 figma.showUI(__html__);
-figma.ui.resize(860, 720);
+figma.ui.resize(860, 820);
 
 const TAGS = [
     "GROUP",
@@ -556,6 +556,51 @@ async function exportSelectionWithImages(options) {
     };
 }
 
+function getSelectionTagState() {
+    const selection = figma.currentPage.selection;
+
+    if (selection.length === 0) {
+        return {
+            selectionCount: 0,
+            appliedTags: [],
+        };
+    }
+
+    let intersection = null;
+
+    for (const node of selection) {
+        const { tags } = splitNameAndTags(typeof node.name === "string" ? node.name : "");
+        const known = new Set(tags.filter((tag) => TAGS.includes(tag)));
+
+        if (intersection === null) {
+            intersection = known;
+            continue;
+        }
+
+        for (const tag of Array.from(intersection)) {
+            if (!known.has(tag)) {
+                intersection.delete(tag);
+            }
+        }
+    }
+
+    return {
+        selectionCount: selection.length,
+        appliedTags: TAGS.filter((tag) => intersection && intersection.has(tag)),
+    };
+}
+
+function postSelectionTags() {
+    figma.ui.postMessage(
+        Object.assign(
+            {
+                type: "selectionTags",
+            },
+            getSelectionTagState()
+        )
+    );
+}
+
 function tagSelection(tag, action) {
     if (!TAGS.includes(tag)) {
         throw new Error(`Unsupported tag: ${tag}`);
@@ -618,6 +663,7 @@ async function handleUiMessage(message) {
                 apiKey: apiKey || "",
                 userId: userId || "",
             });
+            postSelectionTags();
             return;
         }
 
@@ -687,6 +733,7 @@ async function handleUiMessage(message) {
                 type: "tagResult",
                 message: `Updated ${changed} selected node(s).`,
             });
+            postSelectionTags();
         }
     } catch (error) {
         if (isCancelError(error) || uploadCancelled) {
@@ -721,3 +768,7 @@ figma.ui.onmessage = (message) => {
 
     void handleUiMessage(message);
 };
+
+figma.on("selectionchange", () => {
+    postSelectionTags();
+});

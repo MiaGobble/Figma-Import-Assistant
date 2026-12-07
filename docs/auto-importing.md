@@ -99,7 +99,7 @@ Figma auto layout becomes `UIListLayout` (direction, wrap, spacing, alignment) p
 
 ## Tags
 
-Apply tags in Figma by appending them to the layer name, or with the tag buttons (add **and** remove) in the Figma plugin:
+Apply tags in Figma by appending them to the layer name, or with the tag list in the Figma plugin (applied tags on top with **-**, others below with **+**):
 
 - `@GROUP`: Exports as a Frame container; does **not** export children
 - `@IGNORE`: Does not export the element
