@@ -23,6 +23,7 @@ local Widget = nil
 local CurrentSelectedInstance = Scope:Value(nil)
 local ViewMode = Scope:Value("home") -- home | editor
 local SyncStatusText = Scope:Value("Disconnected")
+local SyncConnectButtonText = Scope:Value("Connect to Sync")
 local QueueVisible = Scope:Value(false)
 local QueueSummary = Scope:Value("")
 local QueueProgress = Scope:Value(1)
@@ -135,39 +136,102 @@ local function BindSettingObservers()
 end
 
 local function BuildAutoImportSettingsRows(enabledState)
-	return {
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "Infer Aspect Ratio", enabledState, SettingValues.KeepAspectRatio),
-			Builders.BuildCheckbox(Scope, Jian, "Default Middle Anchor", enabledState, SettingValues.DefaultMiddleAnchor),
-		}, 22),
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "Infer Frames", enabledState, SettingValues.ImportFramesAsFrames),
-			Builders.BuildCheckbox(Scope, Jian, "Infer Text", enabledState, SettingValues.ImportTextAsText),
-		}, 22),
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "Scale Text", enabledState, SettingValues.ScaleText),
-			Builders.BuildCheckbox(Scope, Jian, "Infer Opacity", enabledState, SettingValues.RespectFrameOpacity),
-		}, 22),
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "Infer Strokes", enabledState, SettingValues.ImportStrokesAsUIStroke),
-			Builders.BuildCheckbox(Scope, Jian, "Infer Color", enabledState, SettingValues.ApplyBackgroundColor),
-		}, 22),
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "Infer Layout", enabledState, SettingValues.ApplyAutoLayout),
-			Builders.BuildCheckbox(Scope, Jian, "Infer Corners", enabledState, SettingValues.RespectCornerRadius),
-		}, 22),
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "Clip Frames", enabledState, SettingValues.ClipImportedFrames),
-			Builders.BuildCheckbox(Scope, Jian, "Rounded As CanvasGroup", enabledState, SettingValues.RoundedFramesAsCanvasGroups),
-		}, 22),
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "UI Shadows", enabledState, SettingValues.UseUIShadows),
-			Builders.BuildCheckbox(Scope, Jian, "Infer Gradients", enabledState, SettingValues.UseUIGradients),
-		}, 22),
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "Auto-approve sync requests", enabledState, SettingValues.AutoApproveSyncRequests, UDim2.fromScale(0.95, 1)),
-		}, 22, nil, Enum.HorizontalAlignment.Left),
+	local Options = {
+		{
+			Title = "Infer Aspect Ratio",
+			Description = "Adds aspect-ratio constraints from Figma size.",
+			Value = SettingValues.KeepAspectRatio,
+		},
+		{
+			Title = "Default Middle Anchor",
+			Description = "Uses 0.5, 0.5 anchors (helps rotated / centered layouts).",
+			Value = SettingValues.DefaultMiddleAnchor,
+		},
+		{
+			Title = "Infer Frames",
+			Description = "FRAME / GROUP nodes become Frame instead of ImageLabel.",
+			Value = SettingValues.ImportFramesAsFrames,
+		},
+		{
+			Title = "Infer Text",
+			Description = "TEXT nodes become TextLabel instead of ImageLabel.",
+			Value = SettingValues.ImportTextAsText,
+		},
+		{
+			Title = "Scale Text",
+			Description = "Sets TextScaled and vertical padding so text fits the box.",
+			Value = SettingValues.ScaleText,
+		},
+		{
+			Title = "Infer Opacity",
+			Description = "Applies Figma fill / layer opacity to backgrounds.",
+			Value = SettingValues.RespectFrameOpacity,
+		},
+		{
+			Title = "Infer Strokes",
+			Description = "Creates UIStroke from visible Figma strokes.",
+			Value = SettingValues.ImportStrokesAsUIStroke,
+		},
+		{
+			Title = "Infer Color",
+			Description = "Applies solid fill color as BackgroundColor3.",
+			Value = SettingValues.ApplyBackgroundColor,
+		},
+		{
+			Title = "Infer Layout",
+			Description = "Builds UIListLayout and padding from Figma auto layout.",
+			Value = SettingValues.ApplyAutoLayout,
+		},
+		{
+			Title = "Infer Corners",
+			Description = "Creates UICorner (uniform or per-corner radii).",
+			Value = SettingValues.RespectCornerRadius,
+		},
+		{
+			Title = "Clip Frames",
+			Description = "Sets ClipsDescendants from Figma clip / rounded hosts.",
+			Value = SettingValues.ClipImportedFrames,
+		},
+		{
+			Title = "Rounded As CanvasGroup",
+			Description = "Upgrades rounded frames to CanvasGroup (still runs when shadowed).",
+			Value = SettingValues.RoundedFramesAsCanvasGroups,
+		},
+		{
+			Title = "UI Shadows",
+			Description = "Maps Figma drop shadows to native UIShadow.",
+			Value = SettingValues.UseUIShadows,
+		},
+		{
+			Title = "Infer Gradients",
+			Description = "Maps gradient fills to UIGradient.",
+			Value = SettingValues.UseUIGradients,
+		},
+		{
+			Title = "Auto-approve sync requests",
+			Description = "Accepts sync imports immediately without the 15s queue.",
+			Value = SettingValues.AutoApproveSyncRequests,
+		},
 	}
+
+	local Rows = {}
+
+	for _, option in Options do
+		table.insert(
+			Rows,
+			Builders.BuildSettingOption(
+				Scope,
+				Seam,
+				Jian,
+				option.Title,
+				option.Description,
+				enabledState,
+				option.Value
+			)
+		)
+	end
+
+	return Rows
 end
 
 local function BuildHome(parent)
@@ -273,7 +337,7 @@ local function BuildHome(parent)
 	QueuePanel.LayoutOrder = 0
 
 	Builders.BuildRow(Scope, Seam, Jian, {
-		Builders.BuildButton(Scope, Seam, Jian, "Connect to Sync", AlwaysEnabled, UDim2.fromScale(0.95, 1), function()
+		Builders.BuildButton(Scope, Seam, Jian, SyncConnectButtonText, AlwaysEnabled, UDim2.fromScale(0.95, 1), function()
 			if SyncClient.IsConnected() then
 				SyncSession.Disconnect()
 				return
@@ -285,6 +349,7 @@ local function BuildHome(parent)
 
 			if not Ok then
 				SyncStatusText.Value = `Connect failed: {Err}`
+				SyncConnectButtonText.Value = "Connect to Sync"
 				warn(Err)
 			end
 		end),
@@ -579,6 +644,9 @@ function Interface.Init()
 
 	SyncSession.OnStatusChanged(function(status)
 		SyncStatusText.Value = status
+		SyncConnectButtonText.Value = if SyncClient.IsConnected()
+			then "Disconnect from Sync"
+			else "Connect to Sync"
 	end)
 
 	ImportQueue.OnChanged(function()

@@ -54,13 +54,52 @@ end
 function Builders.BuildCheckbox(scope : any, jian : any, title : string, activeState : any, valueState : any, width : UDim2?) : any
 	return scope:New(jian.Checkbox, {
 		Title = title,
-		Size = width or UDim2.fromScale(0.45, 1),
+		-- Fixed height: Jian's check glyph scales with the control height.
+		Size = width or UDim2.new(0.45, 0, 0, 18),
 		Active = activeState,
 		Value = valueState,
 	})
 end
 
-function Builders.BuildButton(scope : any, seam : any, jian : any, text : string, activeState : any, width : UDim2?, callback : () -> ()) : any
+function Builders.BuildSettingOption(
+	scope : any,
+	seam : any,
+	jian : any,
+	title : string,
+	description : string,
+	activeState : any,
+	valueState : any
+) : any
+	return scope:New("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 34),
+		[seam.Children] = {
+			scope:New(jian.ListLayout, {
+				FillDirection = Enum.FillDirection.Horizontal,
+				HorizontalAlignment = Enum.HorizontalAlignment.Left,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				Padding = UDim.new(0, 8),
+			}),
+			scope:New(jian.Checkbox, {
+				Title = title,
+				Size = UDim2.new(0.4, 0, 0, 16),
+				Active = activeState,
+				Value = valueState,
+			}),
+			scope:New(jian.Text, {
+				Text = description,
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Center,
+				TextColor3 = Color3.fromRGB(160, 160, 160),
+				TextSize = 11,
+				Size = UDim2.new(0.58, -8, 1, 0),
+			}),
+		},
+	})
+end
+
+function Builders.BuildButton(scope : any, seam : any, jian : any, text : any, activeState : any, width : UDim2?, callback : () -> ()) : any
 	return scope:New(jian.TextButton, {
 		Text = text,
 		Size = width or UDim2.fromScale(0.3, 1),

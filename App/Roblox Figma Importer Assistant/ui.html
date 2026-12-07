@@ -13,12 +13,25 @@
     --sans: "Segoe UI", "Tahoma", sans-serif;
   }
   * { box-sizing: border-box; }
-  body {
+  html, body {
+    height: 100%;
     margin: 0;
-    padding: 14px;
+  }
+  /* One scroll surface only: Figma's iframe + body both scrolling stacks bars. */
+  html {
+    overflow: hidden;
+  }
+  body {
+    overflow: hidden;
     background: var(--bg);
     color: var(--text);
     font-family: var(--sans);
+  }
+  main {
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 14px;
   }
   .stack { display: grid; gap: 12px; }
   .panel {
