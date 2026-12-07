@@ -25,6 +25,12 @@ You will need the Figma plugin in order to do automatic importing.
 
 ***You can get the plugin [on Figma from the plugin page](https://www.figma.com/community/plugin/1474417780898732294/roblox-figma-importer-assistant).***
 
+## Installing Sync Host
+
+Sync (1-click import with Open Cloud images) needs **Sync Host**, a small desktop app. Download the Windows / macOS / Linux installer from [GitHub Releases](https://github.com/MiaGobble/Figma-Import-Assistant/releases), run it, open the app, and click **Enable Sync**. No terminal.
+
+Full walkthrough: [How to Import](./how-to-import.md).
+
 ## Support This Plugin
 
 Please leave a reply on either the Roblox plugin page or [the DevForum post](https://devforum.roblox.com/t/v120-figma-importer-assistant-a-faster-way-to-create-your-ui/2961561) with your feedback, good or bad!

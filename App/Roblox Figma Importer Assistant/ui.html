@@ -224,8 +224,8 @@
 <main class="stack">
   <section id="view-home" class="panel">
     <h1 class="title">Figma Import Assistant</h1>
-    <p class="muted">Sync pushes layout + images into Studio over the local relay. Opportunistic view keeps the clipboard JSON workflow.</p>
-    <p id="homeStatus" class="status">Relay: disconnected</p>
+    <p class="muted">Sync pushes layout + images into Studio over Sync Host. Opportunistic view keeps the clipboard JSON workflow.</p>
+    <p id="homeStatus" class="status">Sync Host: disconnected</p>
     <div class="row row-spread">
       <div class="row-actions">
         <button id="startSyncButton" class="btn primary">Start Sync</button>
@@ -581,7 +581,7 @@
 
   function wsSend(type, payload, requestId) {
     if (!socket || socket.readyState !== WebSocket.OPEN) {
-      throw new Error("Relay is not connected. Run npm run relay.");
+      throw new Error("Sync Host is not connected. Open Sync Host and click Enable Sync.");
     }
     socket.send(JSON.stringify({ type, payload: payload || {}, requestId }));
   }
@@ -615,7 +615,7 @@
       if (!socket || socket.readyState !== WebSocket.OPEN) {
         stopPairWatch();
         paired = false;
-        setSyncStatus("Relay: disconnected", "warning");
+        setSyncStatus("Sync Host: disconnected", "warning");
         updateActionAvailability();
         return;
       }
@@ -643,7 +643,7 @@
         .catch(() => {
           if (pairWatchMisses >= PAIR_WATCH_MISS_LIMIT) {
             disconnectSocket();
-            setSyncStatus("Relay unreachable. Is npm run relay running?", "error");
+            setSyncStatus("Sync Host unreachable. Open Sync Host and Enable Sync.", "error");
           }
         });
     }, PAIR_CHECK_MS);
@@ -656,18 +656,18 @@
     }
     socket = null;
     paired = false;
-    setSyncStatus("Relay: disconnected", "warning");
+    setSyncStatus("Sync Host: disconnected", "warning");
     updateActionAvailability();
   }
 
   function connectSocket() {
     disconnectSocket();
-    setSyncStatus("Connecting to relay…");
+    setSyncStatus("Connecting to Sync Host…");
     socket = new WebSocket(RELAY_URL);
 
     socket.addEventListener("open", () => {
       wsSend("hello", { role: "figma" });
-      setSyncStatus("Connected to relay. Waiting for Studio…");
+      setSyncStatus("Connected to Sync Host. Waiting for Studio…");
       startPairWatch();
     });
 
@@ -712,7 +712,7 @@
 
       if (message.type === "error") {
         setSyncStatus(
-          `Relay error: ${(message.payload && message.payload.message) || "unknown"}`,
+          `Sync Host error: ${(message.payload && message.payload.message) || "unknown"}`,
           "error"
         );
       }
@@ -723,12 +723,12 @@
       socket = null;
       paired = false;
       awaitOverlay.classList.add("hidden");
-      setSyncStatus("Relay: disconnected", "warning");
+      setSyncStatus("Sync Host: disconnected", "warning");
       updateActionAvailability();
     });
 
     socket.addEventListener("error", () => {
-      setSyncStatus("Relay connection failed. Is npm run relay running?", "error");
+      setSyncStatus("Sync Host connection failed. Open Sync Host and Enable Sync.", "error");
       updateActionAvailability();
     });
   }

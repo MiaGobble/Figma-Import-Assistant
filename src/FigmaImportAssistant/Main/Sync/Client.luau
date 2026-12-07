@@ -80,7 +80,7 @@ function Client.Connect(url : string?)
 	end)
 
 	if not Ok then
-		error(`Failed to open sync WebSocket ({TargetUrl}): {StreamClientOrErr}. Is \`npm run relay\` running?`)
+		error(`Failed to open sync WebSocket ({TargetUrl}): {StreamClientOrErr}. Is Sync Host running with Sync enabled?`)
 	end
 
 	ActiveClient = StreamClientOrErr
@@ -124,7 +124,7 @@ function Client.Connect(url : string?)
 		FireHandlers({
 			type = "error",
 			payload = {
-				message = `Sync WebSocket closed. Is the relay running? (\`npm run relay\` → {TargetUrl})`,
+				message = `Sync WebSocket closed. Is Sync Host enabled? ({TargetUrl})`,
 			},
 		})
 	end))
@@ -136,7 +136,7 @@ function Client.Connect(url : string?)
 		FireHandlers({
 			type = "error",
 			payload = {
-				message = `WebSocket error{if Status then ` ({Status})` else ""}: {Detail}. Is \`npm run relay\` running?`,
+				message = `WebSocket error{if Status then ` ({Status})` else ""}: {Detail}. Is Sync Host enabled?`,
 			},
 		})
 	end))

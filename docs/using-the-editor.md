@@ -2,11 +2,11 @@
 
 From the Studio plugin home view, click **Open Editor**. This is the manual toolbox: Figma-like properties, per-instance settings, quick instance creation, class conversion, image mapping, and clipboard auto import.
 
-Live import over the relay is [How to Import](./how-to-import.md).
+Live Sync import over Sync Host is [How to Import](./how-to-import.md).
 
 Select a `ScreenGui` (or any `GuiObject` under one). Properties, settings, and clipboard auto import all work on that selection. Auto import settings live on the owning `ScreenGui`.
 
-In Figma, **Open Opportunistic View** keeps the clipboard JSON and tag tools. That view does not use the relay or Open Cloud. The export walkthrough is [Auto Importing](./auto-importing.md).
+In Figma, **Open Opportunistic View** keeps the clipboard JSON and tag tools. That view does not use Sync Host or Open Cloud. The export walkthrough is [Auto Importing](./auto-importing.md).
 
 ## Figma Properties
 

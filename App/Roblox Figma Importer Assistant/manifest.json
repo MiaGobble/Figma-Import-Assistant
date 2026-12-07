@@ -14,7 +14,7 @@
       "ws://localhost",
       "ws://localhost:3847"
     ],
-    "reasoning": "Localhost relay on port 3847 for Figma↔Studio WebSocket sync and Open Cloud image upload proxy (Figma cannot fetch apis.roblox.com directly).",
+    "reasoning": "Local Sync Host on port 3847 for Figma↔Studio WebSocket sync and Open Cloud image upload proxy (Figma cannot fetch apis.roblox.com directly).",
     "devAllowedDomains": [
       "http://localhost",
       "http://localhost:3847",

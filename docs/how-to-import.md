@@ -1,8 +1,10 @@
 # How to Import
 
-Import sends your Figma selection to Studio over a **localhost WebSocket relay** (same idea as Rojo). Figma uploads PNGs with Open Cloud, then Studio confirms a one-shot import into a new `ScreenGui`.
+Import sends your Figma selection to Studio through **Sync Host**, a small app you install on your computer (same idea as Rojo). Figma uploads PNGs with Open Cloud through Sync Host, then Studio confirms a one-shot import into a new `ScreenGui`.
 
-Clipboard JSON, with no relay and no Open Cloud key, lives in [Using the Editor](./using-the-editor.md).
+You do **not** need a terminal. Install Sync Host, click **Enable Sync**, then use the Figma and Studio plugins.
+
+Clipboard JSON, with no Sync Host and no Open Cloud key, lives in [Using the Editor](./using-the-editor.md).
 
 In Figma, put the UI you care about inside a parent frame that matches your target viewport. A 1920x1080 frame is the usual 16:9 setup, and it matches the plugin's default parent size when no Figma size is stored yet.
 
@@ -10,18 +12,23 @@ In Figma, put the UI you care about inside a parent frame that matches your targ
 Exports that are not wrapped in a clear parent frame are harder to scale and position. Prefer a 1920x1080 (or other fixed) parent frame.
 :::
 
-## 1. Start the relay
+## 1. Install Sync Host
 
-From the repo root:
+Download the installer for your OS from the [Sync Host releases](https://github.com/MiaGobble/Figma-Import-Assistant/releases) page:
 
-```bash
-npm run relay:install
-npm run relay
-```
+| OS | Installer |
+| --- | --- |
+| Windows | `FigmaImportAssistant-SyncHost-Setup-….exe` (double-click, finish the wizard) |
+| macOS | `FigmaImportAssistant-SyncHost-…-mac.dmg` (open, drag to Applications) |
+| Linux | `.AppImage` (mark executable and run) or `.deb` (install with your package manager) |
 
-Default URL: `ws://localhost:3847` (override with `FIGMA_SYNC_PORT` or `node relay/src/server.js <port>`). Figma's manifest only allows `localhost`, not `127.0.0.1`.
+Then:
 
-Leave this process running while you import.
+1. Open **Figma Import Assistant Sync Host** from your Start menu / Applications / app launcher
+2. Click **Enable Sync**
+3. Leave **Enable on startup** and **Allow in background** on unless you prefer otherwise
+
+Default URL: `ws://localhost:3847`. With **Allow in background**, closing the window keeps Sync running in the tray.
 
 ## 2. Open Cloud key (Figma, once)
 
@@ -55,7 +62,11 @@ While Studio is waiting, Figma greys out with **Awaiting confirmation in Studio*
 ## Notes
 
 - Studio WebSockets are edit-mode only (`HttpService:CreateWebStreamClient`)
-- Figma cannot call `apis.roblox.com` directly. The relay also exposes `POST /upload-image` and performs the Open Cloud Image upload for Figma.
+- Figma cannot call `apis.roblox.com` directly. Sync Host performs the Open Cloud Image upload for Figma.
 - Unchanged PNGs are skipped on later imports: Figma caches content hash → `assetId` in `clientStorage` and reuses it.
 - Upload asset type is Open Cloud **Image** (usable as `rbxassetid://…` on `ImageLabel` / `ImageButton`)
 - Nodes rasterized = every node that resolves to `ImageLabel` / `ImageButton` under the same class rules as Studio (tags + Infer Frames / Infer Text)
+
+### Developers only
+
+From a clone of the repo: `npm run sync-host:install`, then `npm run sync-host`. To build installers locally: `npm run sync-host:dist`.

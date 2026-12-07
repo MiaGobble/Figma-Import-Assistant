@@ -1,0 +1,107 @@
+{
+  "name": "figma-import-assistant-sync-host",
+  "productName": "Figma Import Assistant Sync Host",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local Sync Host for Figma Import Assistant (WebSocket relay + Open Cloud upload proxy)",
+  "author": "Mia Gobble",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "make-ico": "node scripts/make-ico.js",
+    "prep-win": "node scripts/prep-win-codesign.js",
+    "pack": "npm run make-ico && npm run prep-win && node scripts/run-builder.js --dir",
+    "dist": "npm run make-ico && npm run prep-win && node scripts/run-builder.js --publish never",
+    "dist:win": "npm run make-ico && npm run prep-win && node scripts/run-builder.js --win nsis --publish never",
+    "dist:mac": "npm run make-ico && node scripts/run-builder.js --mac dmg --publish never",
+    "dist:linux": "npm run make-ico && node scripts/run-builder.js --linux AppImage deb --publish never"
+  },
+  "build": {
+    "appId": "com.igottic.figma-import-assistant.sync-host",
+    "productName": "Figma Import Assistant Sync Host",
+    "copyright": "Copyright © Mia Gobble",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "assets/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../relay",
+        "to": "relay",
+        "filter": [
+          "package.json",
+          "package-lock.json",
+          "src/**/*",
+          "node_modules/**/*"
+        ]
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico",
+      "artifactName": "FigmaImportAssistant-SyncHost-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Figma Import Assistant Sync Host",
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "installerHeaderIcon": "icon.ico",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "category": "public.app-category.developer-tools",
+      "artifactName": "FigmaImportAssistant-SyncHost-${version}-mac.${ext}"
+    },
+    "dmg": {
+      "title": "Figma Import Assistant Sync Host"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "icon.png",
+      "category": "Development",
+      "artifactName": "FigmaImportAssistant-SyncHost-${version}-${arch}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}
