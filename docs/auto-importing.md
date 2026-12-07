@@ -86,7 +86,7 @@ The topmost visible gradient fill becomes a `UIGradient` (color + transparency s
 
 ### Corners
 
-Corner radius is Figma pixels divided by the element’s min axis (scale). Uniform radii set `CornerRadius`. Per-corner values (`topLeftRadius`, etc.) set the independent `UICorner` radii. That needs Studio’s **New UI Capabilities** beta.
+Corner radius uses `UICorner` Offset in Figma pixels (not Scale). Stroked shapes add a half-stroke (center) or full-stroke (outside) boost so the outer silhouette matches Figma. Uniform radii set `CornerRadius`. Per-corner values (`topLeftRadius`, etc.) set the independent `UICorner` radii. That needs Studio’s **New UI Capabilities** beta.
 
 ### Text, fonts, and strokes
 

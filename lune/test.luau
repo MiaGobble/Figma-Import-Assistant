@@ -234,6 +234,11 @@ Expect(MixedCorners.Max == 16, "CompileCornerRadii max")
 Expect(MixedCorners.TopRight == 0 and MixedCorners.BottomRight == 16, "CompileCornerRadii per-corner values")
 Expect(Pure.HasCornerRadius(Pure.CompileCornerRadii(nil, 0)) == false, "HasCornerRadius false for zero")
 
+Expect(Pure.ToEffectiveCornerPixels(8, 0, "CENTER") == 8, "ToEffectiveCornerPixels no stroke")
+Expect(Pure.ToEffectiveCornerPixels(8, 6, "CENTER") == 11, "ToEffectiveCornerPixels center adds half stroke")
+Expect(Pure.ToEffectiveCornerPixels(8, 6, "OUTSIDE") == 14, "ToEffectiveCornerPixels outside adds full stroke")
+Expect(Pure.ToEffectiveCornerPixels(8, 6, "INSIDE") == 8, "ToEffectiveCornerPixels inside keeps path radius")
+
 Expect(SmokeContract.MainWidgetTitle == "Figma Import Assistant", "SmokeContract main widget title")
 Expect(#SmokeContract.RequiredLabels >= 20, "SmokeContract lists required open UI labels")
 

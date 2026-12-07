@@ -289,6 +289,34 @@ function Pure.HasCornerRadius(corners : {[string] : any}?) : boolean
 	return type(corners) == "table" and (tonumber(corners.Max) or 0) > 0
 end
 
+-- Figma cornerRadius is the path radius. CENTER/OUTSIDE strokes make the outer
+-- silhouette rounder (about +stroke/2 or +stroke). Roblox Outer UIStroke often
+-- keeps the fill's corner family, so bake that outer boost into UICorner Offset.
+function Pure.ToEffectiveCornerPixels(
+	cornerPixels : number,
+	strokePixels : number?,
+	strokeAlign : string?
+) : number
+	local Corner = math.max(0, tonumber(cornerPixels) or 0)
+	local Stroke = math.max(0, tonumber(strokePixels) or 0)
+	local Align = string.upper(tostring(strokeAlign or "CENTER"))
+
+	if Stroke <= 0 then
+		return Corner
+	end
+
+	if Align == "OUTSIDE" then
+		return Corner + Stroke
+	end
+
+	if Align == "INSIDE" then
+		return Corner
+	end
+
+	-- CENTER (Figma default) and unknown aligns
+	return Corner + Stroke * 0.5
+end
+
 -- True for a Figma export node (has type/name). False for envelope keys like meta.
 function Pure.IsImportNode(node : unknown) : boolean
 	if type(node) ~= "table" then

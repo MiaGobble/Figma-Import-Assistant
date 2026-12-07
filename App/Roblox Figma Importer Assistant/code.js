@@ -267,6 +267,7 @@ async function readNode(node) {
         y: safeNumber(node.y, 0),
         relativeTransform: relativeTransformForNode(node),
         strokeWeight: safeNumber(node.strokeWeight, 0),
+        strokeAlign: typeof node.strokeAlign === "string" ? node.strokeAlign : "CENTER",
         opacity: safeNumber(node.opacity, 1),
         rotation: safeNumber(node.rotation, 0),
         clipsContent: typeof node.clipsContent === "boolean" ? node.clipsContent : false,

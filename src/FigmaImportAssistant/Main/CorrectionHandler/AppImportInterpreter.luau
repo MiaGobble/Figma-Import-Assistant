@@ -288,6 +288,7 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			Name = child.name or "AUTOIMPORT",
 			Image = Pure.FormatRbxAssetId(child.imageAssetId or child.Image or child.image),
 			Stroke = StrokeWeight,
+			StrokeAlign = if type(child.strokeAlign) == "string" then child.strokeAlign else "CENTER",
 			Oblique = 0,
 			IsGroup = IsGroup,
 			IsText = IsText,

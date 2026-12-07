@@ -51,6 +51,14 @@ local function ToScaleFromPixels(pixels : number, axisSize : number) : number
 	return Clamp((tonumber(pixels) or 0) / SafeAxis, 0, 1)
 end
 
+-- Offset (Figma px), not Scale. Scale from AbsoluteSize at import is wrong when
+-- layout is still the default 100×100 or the ScreenGui is smaller than FigmaSize;
+-- thin bars then keep a tiny Scale and look nearly square. Offset keeps the design
+-- radius in pixels. Stroke-aware boost is applied by Pure.ToEffectiveCornerPixels.
+local function ToCornerUDim(pixels : number) : UDim
+	return UDim.new(0, math.max(0, tonumber(pixels) or 0))
+end
+
 local function ToScaledStrokeThickness(
 	strokePixels : number,
 	sizeX : number,
@@ -283,9 +291,12 @@ local function ApplyImportEnhancements(object : Instance, child : {[string] : an
 			local IsTextClass = object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")
 			local StrokeTextSize = if IsTextClass then tonumber(child.TextSize) else nil
 
-			ExistingStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+			ExistingStroke.ApplyStrokeMode = if IsTextClass
+				then Enum.ApplyStrokeMode.Contextual
+				else Enum.ApplyStrokeMode.Border
 			ExistingStroke.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
 			ExistingStroke.BorderStrokePosition = Enum.BorderStrokePosition.Outer
+			ExistingStroke.LineJoinMode = Enum.LineJoinMode.Round
 			ExistingStroke.Thickness = ToScaledStrokeThickness(
 				tonumber(child.Stroke) or 1,
 				tonumber(child.Size and child.Size.X) or 0,
@@ -487,14 +498,27 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, isTop
 			Object.BackgroundTransparency = 1
 		end
 
-		if Pure.HasCornerRadius(CornerRadii) and RespectCornerRadius then
-			local Corner = Instance.new("UICorner")
-			Corner.Parent = Object
+		Object.Parent = parent
+		Object:SetAttribute("IsFigmaImportGroup", child.IsGroup)
+		child.Name = Name
 
-			local MinAxis = math.min(tonumber(child.Size and child.Size.X) or 0, tonumber(child.Size and child.Size.Y) or 0)
-			-- Same px→scale as strokes: Figma corner radius / min axis (no canvas derivative boost).
+		Applicator.ApplyChangesFromData(Object, child)
+		ApplyImportedTextProperties(Object, child, Gui)
+		ApplyImportEnhancements(Object, child, Gui)
+
+		if Pure.HasCornerRadius(CornerRadii) and RespectCornerRadius then
+			local Corner = Object:FindFirstChildOfClass("UICorner")
+
+			if not Corner then
+				Corner = Instance.new("UICorner")
+				Corner.Parent = Object
+			end
+
+			local StrokePixels = if child.HasStroke then tonumber(child.Stroke) or 0 else 0
+			local StrokeAlign = child.StrokeAlign
+
 			local function ScaleCorner(pixels : number) : UDim
-				return UDim.new(ToScaleFromPixels(pixels, MinAxis), 0)
+				return ToCornerUDim(Pure.ToEffectiveCornerPixels(pixels, StrokePixels, StrokeAlign))
 			end
 
 			if CornerRadii.Uniform then
@@ -507,14 +531,6 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, isTop
 				Corner.BottomLeftRadius = ScaleCorner(tonumber(CornerRadii.BottomLeft) or 0)
 			end
 		end
-
-		Object.Parent = parent
-		Object:SetAttribute("IsFigmaImportGroup", child.IsGroup)
-		child.Name = Name
-
-		Applicator.ApplyChangesFromData(Object, child)
-		ApplyImportedTextProperties(Object, child, Gui)
-		ApplyImportEnhancements(Object, child, Gui)
 
 		if (Object:IsA("ImageLabel") or Object:IsA("ImageButton")) and Actions.Fit then
 			Object.ScaleType = Enum.ScaleType.Fit
