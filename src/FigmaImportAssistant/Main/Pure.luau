@@ -6,6 +6,7 @@ const TAG_ACTIONS = {
 	IGNORE = "Continue",
 	TEXTURE = "Continue",
 	INDEPENDENT = "Independent",
+	FIT = "Fit",
 	TEXT = "ClassTextLabel",
 	TYPE_IMAGE = "ClassImageLabel",
 	TYPE_BUTTON = "ClassImageButton",

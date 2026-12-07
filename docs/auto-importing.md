@@ -105,6 +105,7 @@ Apply tags in Figma by appending them to the layer name, or with the tag list in
 - `@IGNORE`: Does not export the element, and is hidden in parent auto image exports
 - `@TEXTURE`: Like `@IGNORE` for the instance tree, but still paints into parent auto image exports
 - `@INDEPENDENT`: Exports normally, but is hidden when a parent is auto-exported as an image
+- `@FIT`: On image classes, imports with `ScaleType = Fit` instead of Stretch
 - `@TEXT`: Exports as a text label
 - `@TYPE_IMAGE`: Exports as an image label
 - `@TYPE_BUTTON`: Exports as an image button

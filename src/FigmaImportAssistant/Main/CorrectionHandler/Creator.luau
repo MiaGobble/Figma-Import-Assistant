@@ -509,6 +509,10 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 		ApplyImportedTextProperties(Object, child, Gui)
 		ApplyImportEnhancements(Object, child, Gui)
 
+		if (Object:IsA("ImageLabel") or Object:IsA("ImageButton")) and Actions.Fit then
+			Object.ScaleType = Enum.ScaleType.Fit
+		end
+
 		if not Actions.BreakAfter and child.Children and child.Children.Root then
 			CreateRecursive(Object, child.Children)
 		end

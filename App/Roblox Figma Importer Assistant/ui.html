@@ -380,6 +380,10 @@
       description: "Still exports as its own instance, but is hidden when a parent is auto-exported as an image.",
     },
     {
+      id: "FIT",
+      description: "On ImageLabel / ImageButton imports, use ScaleType Fit instead of Stretch.",
+    },
+    {
       id: "TEXT",
       description: "Force export as a TextLabel.",
     },
@@ -610,13 +614,10 @@
         awaitOverlay.classList.add("hidden");
         pendingRequestId = null;
         if (message.type === "importAccepted") {
-          setSyncStatus("Studio accepted import.");
           setUploadStatus("Studio accepted import.");
         } else if (message.type === "importExpired") {
-          setSyncStatus("Studio import timed out.", "warning");
           setUploadStatus("Studio import timed out.", "warning");
         } else {
-          setSyncStatus("Studio declined import.", "warning");
           setUploadStatus("Studio declined import.", "warning");
         }
         return;

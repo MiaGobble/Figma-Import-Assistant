@@ -33,6 +33,10 @@ Expect(TextureActions.Continue == true, "GetActionsFromName maps TEXTURE like IG
 local IndependentActions = Pure.GetActionsFromName("Badge@INDEPENDENT")
 Expect(IndependentActions.Independent == true, "GetActionsFromName maps INDEPENDENT")
 
+local FitActions = Pure.GetActionsFromName("Icon@TYPE_IMAGE@FIT")
+Expect(FitActions.Fit == true, "GetActionsFromName maps FIT")
+Expect(FitActions.ClassImageLabel == true, "GetActionsFromName keeps TYPE_IMAGE with FIT")
+
 local ImageActions, ImageName = Pure.GetActionsFromName("Icon@TYPE_IMAGE")
 Expect(ImageName == "Icon", "GetActionsFromName keeps plain names")
 Expect(ImageActions.ClassImageLabel == true, "GetActionsFromName maps TYPE_IMAGE")
