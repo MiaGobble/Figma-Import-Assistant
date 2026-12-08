@@ -279,16 +279,33 @@ Expect(#SmokeContract.FindMissingLabels({Settings = true}) > 0, "SmokeContract r
 Expect(table.find(SmokeContract.FindMissingLabels({Settings = true}), "Infer Gradients") ~= nil, "SmokeContract expects Infer Gradients")
 
 -- Source must still build every required label, or the plugin will fail SmokeOpen on boot.
-local InterfaceSource = fs.readFile("src/FigmaImportAssistant/Main/Interface/init.luau")
-local BuildersSource = fs.readFile("src/FigmaImportAssistant/Main/Interface/Modules/Builders.luau")
-local CombinedUiSource = InterfaceSource .. "\n" .. BuildersSource
+-- Labels live across Interface pages/components after the SB2-style split.
+local function CollectLuauSources(directory : string, bucket : {string})
+	for _, name in fs.readDir(directory) do
+		local Path = `{directory}/{name}`
+
+		if fs.isDir(Path) then
+			CollectLuauSources(Path, bucket)
+			continue
+		end
+
+		if string.sub(name, -5) == ".luau" then
+			table.insert(bucket, fs.readFile(Path))
+		end
+	end
+end
+
+local InterfaceSources = {}
+CollectLuauSources("src/FigmaImportAssistant/Main/Interface", InterfaceSources)
+local CombinedUiSource = table.concat(InterfaceSources, "\n")
+local InterfaceInitSource = fs.readFile("src/FigmaImportAssistant/Main/Interface/init.luau")
 
 for _, label in SmokeContract.RequiredLabels do
 	local Needle = `"{label}"`
 	Expect(string.find(CombinedUiSource, Needle, 1, true) ~= nil, `Interface builds required open label {label}`)
 end
 
-Expect(string.find(InterfaceSource, "SmokeOpen", 1, true) ~= nil, "Interface.Init runs SmokeOpen on boot")
+Expect(string.find(InterfaceInitSource, "SmokeOpen", 1, true) ~= nil, "Interface.Init runs SmokeOpen on boot")
 
 if Failed > 0 then
 	print(`\n{Failed} test(s) failed`)
