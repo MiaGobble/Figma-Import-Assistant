@@ -64,6 +64,18 @@ local IsEditorVisible = Scope:Computed(function(Use)
 	return Use(ViewMode) == "editor"
 end)
 
+-- 0 = home, 1 = editor. Springs drive slide transitions between pages.
+local PageProgress = Scope:Value(0)
+local PageMotion = Scope:Spring(PageProgress, 30, 0.8)
+
+local function SetView(mode : string)
+	ViewMode.Value = mode
+end
+
+Seam.OnChanged(ViewMode, function()
+	PageProgress.Value = if ViewMode.Value == "editor" then 1 else 0
+end)
+
 local IsDefaultElementEnabled = Scope:Computed(function(Use)
 	return Use(CurrentSelectedInstance) ~= nil
 end)
@@ -244,7 +256,6 @@ end
 local function BuildHome(parent)
 	local HomeList = Scope:New(Jian.ScrollingList, {
 		Parent = parent,
-		Visible = IsHomeVisible,
 	})
 
 	Scope:New(Jian.Padding, {
@@ -364,7 +375,7 @@ local function BuildHome(parent)
 
 	Builders.BuildRow(Scope, Seam, Jian, {
 		Builders.BuildButton(Scope, Seam, Jian, "Open Editor", AlwaysEnabled, UDim2.fromScale(1, 1), function()
-			ViewMode.Value = "editor"
+			SetView("editor")
 		end),
 	}, 32).Parent = HomeList
 
@@ -388,7 +399,6 @@ end
 local function BuildEditor(parent)
 	local ScrollingList = Scope:New(Jian.ScrollingList, {
 		Parent = parent,
-		Visible = IsEditorVisible,
 	})
 
 	Scope:New(Jian.Padding, {
@@ -397,7 +407,7 @@ local function BuildEditor(parent)
 
 	Builders.BuildRow(Scope, Seam, Jian, {
 		Builders.BuildButton(Scope, Seam, Jian, "Back to Home", AlwaysEnabled, UDim2.fromScale(1, 1), function()
-			ViewMode.Value = "home"
+			SetView("home")
 		end),
 	}, 28).Parent = ScrollingList
 
@@ -631,8 +641,42 @@ local function BuildInterface()
 		Parent = Widget,
 	})
 
-	BuildHome(Widget)
-	BuildEditor(Widget)
+	local PageHost = Scope:New("Frame", {
+		Parent = Widget,
+		Name = "PageHost",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 1,
+	})
+
+	local HomePage = Scope:New("Frame", {
+		Parent = PageHost,
+		Name = "HomePage",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+		Position = Scope:Computed(function(Use)
+			return UDim2.fromScale(-Use(PageMotion), 0)
+		end),
+		Active = IsHomeVisible,
+	})
+
+	local EditorPage = Scope:New("Frame", {
+		Parent = PageHost,
+		Name = "EditorPage",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+		Position = Scope:Computed(function(Use)
+			return UDim2.fromScale(1 - Use(PageMotion), 0)
+		end),
+		Active = IsEditorVisible,
+	})
+
+	BuildHome(HomePage)
+	BuildEditor(EditorPage)
 end
 
 local function RefreshQueueUi()
