@@ -7,7 +7,7 @@ The plugin is designed with an intuitive and easy-to-use interface that speeds u
 ## Sync Host
 
 1. Download Sync Host from [Releases](https://github.com/MiaGobble/Figma-Import-Assistant/releases)
-2. Install and open **Figma Import Assistant Sync Host**
+2. Install and open **Figma Importer Assistant Sync Host**
 3. Click **Enable Sync**
 4. In Figma: **Start Sync**. In Studio: **Connect to Sync**
 

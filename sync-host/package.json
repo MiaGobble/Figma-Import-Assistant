@@ -1,9 +1,9 @@
 {
   "name": "figma-import-assistant-sync-host",
-  "productName": "Figma Import Assistant Sync Host",
+  "productName": "Figma Importer Assistant Sync Host",
   "version": "1.0.0",
   "private": true,
-  "description": "Local Sync Host for Figma Import Assistant (WebSocket relay + Open Cloud upload proxy)",
+  "description": "Local Sync Host for Figma Importer Assistant (WebSocket relay + Open Cloud upload proxy)",
   "author": "Mia Gobble",
   "main": "main.js",
   "scripts": {
@@ -18,7 +18,7 @@
   },
   "build": {
     "appId": "com.igottic.figma-import-assistant.sync-host",
-    "productName": "Figma Import Assistant Sync Host",
+    "productName": "Figma Importer Assistant Sync Host",
     "copyright": "Copyright © Mia Gobble",
     "directories": {
       "output": "dist",
@@ -61,7 +61,7 @@
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Figma Import Assistant Sync Host",
+      "shortcutName": "Figma Importer Assistant Sync Host",
       "installerIcon": "icon.ico",
       "uninstallerIcon": "icon.ico",
       "installerHeaderIcon": "icon.ico",
@@ -82,7 +82,7 @@
       "artifactName": "FigmaImportAssistant-SyncHost-${version}-mac.${ext}"
     },
     "dmg": {
-      "title": "Figma Import Assistant Sync Host"
+      "title": "Figma Importer Assistant Sync Host"
     },
     "linux": {
       "target": [

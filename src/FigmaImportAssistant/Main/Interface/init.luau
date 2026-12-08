@@ -253,7 +253,7 @@ local function BuildHome(parent)
 
 	Scope:New(Jian.Text, {
 		Parent = HomeList,
-		Text = "Figma Import Assistant",
+		Text = "Figma Importer Assistant",
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.new(1, 0, 0, 28),
 		Font = Enum.Font.BuilderSansBold,
@@ -654,7 +654,7 @@ end
 function Interface.Init()
 	Widget = Scope:New(Jian.Widget, {
 		WidgetId = "FigmaImportAssistant",
-		Title = "Figma Import Assistant",
+		Title = "Figma Importer Assistant",
 		InitialDockState = Enum.InitialDockState.Float,
 		InitialEnabled = true,
 		OverridePreviousState = false,

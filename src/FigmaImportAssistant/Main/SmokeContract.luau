@@ -1,7 +1,7 @@
 -- Pure open-contract for the main plugin widget. Used by SmokeOpen at boot and by lune tests.
 local SmokeContract = {}
 
-SmokeContract.MainWidgetTitle = "Figma Import Assistant"
+SmokeContract.MainWidgetTitle = "Figma Importer Assistant"
 
 -- Labels that must exist after Interface.Init (home + editor are both built).
 SmokeContract.RequiredLabels = {

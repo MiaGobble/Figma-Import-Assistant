@@ -250,7 +250,7 @@ Expect(Pure.ToEffectiveCornerPixels(8, 6, "CENTER") == 11, "ToEffectiveCornerPix
 Expect(Pure.ToEffectiveCornerPixels(8, 6, "OUTSIDE") == 14, "ToEffectiveCornerPixels outside adds full stroke")
 Expect(Pure.ToEffectiveCornerPixels(8, 6, "INSIDE") == 8, "ToEffectiveCornerPixels inside keeps path radius")
 
-Expect(SmokeContract.MainWidgetTitle == "Figma Import Assistant", "SmokeContract main widget title")
+Expect(SmokeContract.MainWidgetTitle == "Figma Importer Assistant", "SmokeContract main widget title")
 Expect(#SmokeContract.RequiredLabels >= 20, "SmokeContract lists required open UI labels")
 
 local RequiredSet = {}

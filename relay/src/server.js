@@ -257,7 +257,7 @@ async function uploadPngToOpenCloud(apiKey, userId, displayName, pngBuffer) {
 		JSON.stringify({
 			assetType: "Image",
 			displayName: sanitizeDisplayName(displayName),
-			description: "Uploaded by Figma Import Assistant sync",
+			description: "Uploaded by Figma Importer Assistant sync",
 			creationContext: {
 				creator: {
 					userId: Number.isFinite(numericUserId) ? numericUserId : String(userId),

@@ -20,7 +20,7 @@ Download from [GitHub Releases](https://github.com/MiaGobble/Figma-Import-Assist
 | macOS | `FigmaImportAssistant-SyncHost-…-mac.dmg` |
 | Linux | `.AppImage` or `.deb` |
 
-1. Open **Figma Import Assistant Sync Host**
+1. Open **Figma Importer Assistant Sync Host**
 2. Click **Enable Sync**
 3. Leave **Enable on startup** and **Allow in background** on unless you prefer otherwise
 
