@@ -583,7 +583,7 @@ local function BuildEditor(parent)
 		Scope:New(Jian.Text, {
 			Visible = ShowAutoImportWarning,
 			Active = IsAutoImportElementEnabled,
-			Text = "Auto import needs a ScreenGui or a GuiObject under one.",
+			Text = "Opportunistic import needs a ScreenGui or a GuiObject under one.",
 			TextColor3 = Color3.fromRGB(255, 170, 40),
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -597,14 +597,14 @@ local function BuildEditor(parent)
 
 	table.insert(AutoImportChildren, InputRefs.ImportJSON)
 	table.insert(AutoImportChildren, Builders.BuildRow(Scope, Seam, Jian, {
-		Builders.BuildButton(Scope, Seam, Jian, "Auto Import", IsAutoImportElementEnabled, UDim2.fromScale(1, 1), function()
+		Builders.BuildButton(Scope, Seam, Jian, "Import Now", IsAutoImportElementEnabled, UDim2.fromScale(1, 1), function()
 			Data.ApplyImportSettingsToRoot(Seam, CurrentSelectedInstance.Value, SettingValues)
 			RunCallbacks(AutoImportCallbacks, Builders.ReadText(InputRefs, "ImportJSON"), CurrentSelectedInstance.Value)
 			InputRefs.ImportJSON.Text = ""
 		end),
 	}))
 
-	Builders.BuildSection(Scope, Seam, Jian, "Auto Import", AutoImportChildren, ScrollingList)
+	Builders.BuildSection(Scope, Seam, Jian, "Opportunistic Import", AutoImportChildren, ScrollingList)
 
 	Scope:New(Jian.TextButton, {
 		Parent = ScrollingList,

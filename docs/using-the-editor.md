@@ -1,10 +1,10 @@
 # Using the Editor
 
-From the Studio plugin home view, click **Open Editor**. Properties, per-instance settings, instance creation, class conversion, image mapping, and clipboard auto import live here.
+From the Studio plugin home view, click **Open Editor**. Properties, per-instance settings, instance creation, class conversion, image mapping, and opportunistic (clipboard) import live here.
 
 Sync is [How to Import](./how-to-import.md). On the home view, **Connect to Sync** / **Disconnect from Sync** pairs with Figma while Sync Host is enabled.
 
-Select a `ScreenGui` (or any `GuiObject` under one). Properties, settings, and clipboard auto import use that selection. Auto import settings live on the owning `ScreenGui`.
+Select a `ScreenGui` (or any `GuiObject` under one). Properties, settings, and opportunistic import use that selection. Import settings live on the owning `ScreenGui`.
 
 In Figma, **Open Opportunistic View** is the clipboard JSON and tag tools. Walkthrough: [Clipboard Import](./clipboard-import.md).
 
@@ -27,7 +27,7 @@ With an element selected:
 
 - **Aspect Ratio Constraint**: keep the Figma aspect ratio
 - **Clip Descendants**: clip children to the instance bounds
-- **UI Shadows**: prefer native `UIShadow` (same toggle as Auto Import)
+- **UI Shadows**: prefer native `UIShadow` (same toggle as import settings)
 
 Select an instance, set the toggles, **Apply Changes**.
 
@@ -49,8 +49,8 @@ Convert the selection while keeping what can copy across: ImageLabel / ImageButt
 
 Bulk-apply image IDs. Sync already sets ids from Open Cloud; use this after clipboard imports or to swap assets. [Image Mapping](./image-mapping.md).
 
-## Auto Import
+## Opportunistic Import
 
 ![](/auto-import.png)
 
-Paste Figma export JSON and generate the tree. Prefer a fixed parent frame (1920x1080 for 16:9). See [Clipboard Import](./clipboard-import.md), [Import Settings](./import-settings.md), and [Tags](./tags.md).
+Paste Figma export JSON and click **Import Now**. Prefer a fixed parent frame (1920x1080 for 16:9). See [Clipboard Import](./clipboard-import.md), [Import Settings](./import-settings.md), and [Tags](./tags.md).

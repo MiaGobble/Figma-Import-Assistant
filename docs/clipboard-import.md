@@ -19,7 +19,7 @@ Opportunistic view in Figma:
 4. In Studio, select the parent:
    - a `ScreenGui` for a full import, or
    - a child `GuiObject` under that `ScreenGui` for a subtree export
-5. Paste into the Auto Import box and click **Auto Import**. Settings live as attributes on the owning `ScreenGui` ([Import Settings](./import-settings.md))
+5. Paste into the **Opportunistic Import** box and click **Import Now**. Settings live as attributes on the owning `ScreenGui` ([Import Settings](./import-settings.md))
 
 ::: tip
 Paste accepts plain JSON or JSON in a markdown code fence. Invisible layers still export (`visible` is stored). `@IGNORE` and `@TEXTURE` drop a node from the tree.
