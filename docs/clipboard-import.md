@@ -8,8 +8,6 @@ Use this when you do not want Open Cloud uploads, or when you are editing a tree
 Install the Figma plugin first. [Getting Started](./intro.md).
 :::
 
-Classic export is gone. **Open Opportunistic View** is the clipboard path now.
-
 Opportunistic view in Figma:
 
 ![](/figma-plugin.png)

@@ -10,8 +10,6 @@ In Figma, **Open Opportunistic View** is the clipboard JSON and tag tools. Walkt
 
 ## Figma Properties
 
-![](/figma-properties.png)
-
 With an element selected:
 
 - X Position, Y Position, Width, Height
@@ -22,8 +20,6 @@ With an element selected:
 **Apply Changes** writes them.
 
 ## Settings (per instance)
-
-![](/settings.png)
 
 These three toggles apply to the selected instance (not the full Sync/import list):
 
@@ -37,24 +33,16 @@ Full import toggles (Infer Frames, Infer Text, Auto-approve, and the rest) are *
 
 ## Instance Building
 
-![](/instance-building.png)
-
 Quick-create: ImageLabel, ImageButton, TextLabel, TextButton, TextBox, Frame, ScrollingFrame, UICorner, UIStroke.
 
 ## Convert Selected
-
-![](/convert-selected.png)
 
 Convert the selection while keeping what can copy across: ImageLabel / ImageButton, Frame / CanvasGroup / ScrollingFrame, TextLabel / TextButton / TextBox.
 
 ## Image Mapping
 
-![](/image-mapping.png)
-
 Click **Open Image Mapping** to open the mapping page in the same plugin window. Sync already sets ids from Open Cloud; use this after clipboard imports or to swap assets. [Image Mapping](./image-mapping.md).
 
 ## Opportunistic Import
-
-![](/auto-import.png)
 
 Paste Figma export JSON and click **Import Now**. The import-setting toggles in this section are the same ones Sync uses. Prefer a fixed parent frame (1920×1080 for 16:9). See [Clipboard Import](./clipboard-import.md), [Import Settings](./import-settings.md), and [Tags](./tags.md).

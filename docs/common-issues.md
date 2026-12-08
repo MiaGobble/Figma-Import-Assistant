@@ -36,9 +36,9 @@ Windows SmartScreen on the installer: **More info** → **Run anyway** for Relea
 
 **Problem**: Drop shadows are cut off, missing, or layout looks inflated.
 
-**Reason**: With **UI Shadows** on (default), drop shadows on frames become `UIShadow` (no layout inflation). Image classes never get `UIShadow`; their PNG already includes the glow, so the importer expands the ImageLabel by blur/spread and insets children. Hosts with a shadow turn **Clip Descendants** off. With **UI Shadows** off, non-image hosts use the older property / inflation path.
+**Reason**: With **UI Shadows** on (default), frame drop shadows become `UIShadow` and do not change layout size (so children stay flush with the content box). Image classes never get `UIShadow`; their PNG already includes the glow, so the importer sizes the ImageLabel to `absoluteRenderBounds` and insets children. Hosts with a shadow turn **Clip Descendants** off. With **UI Shadows** off, non-image hosts use the older property / inflation path.
 
-**Solution**: Leave **UI Shadows** on. If an image glow is still clipped, re-import so layout inflation runs. If a frame shadow is clipped, check clipping on the host. Details: [Shadows](./shadows.md).
+**Solution**: Leave **UI Shadows** on. Re-export/import if an image glow is clipped or stretched. If a frame shadow is clipped, check clipping on the host. Details: [Shadows](./shadows.md).
 
 ## Device resolutions shift the UI
 

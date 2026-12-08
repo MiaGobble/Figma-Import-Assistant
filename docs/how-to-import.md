@@ -54,10 +54,11 @@ Connected Studio label: **Disconnect from Sync**.
 
 ## 4. Export and send
 
-1. Select the frame or subtree in Figma
-2. Click **Export / Send to Studio**
-3. Watch upload progress (**Cancel upload** if needed)
-4. Without auto-approve, Studio queues the import for **15 seconds**:
+1. Apply [tags](./tags.md) when you need a specific class or to skip / group nodes
+2. Select the frame or subtree in Figma
+3. Click **Export / Send to Studio**
+4. Watch upload progress (**Cancel upload** if needed)
+5. Without auto-approve, Studio queues the import for **15 seconds**:
    - **Accept** creates a new `ScreenGui` under `StarterGui` with layout and `rbxassetid` images
    - **Decline** or timeout does nothing
 
