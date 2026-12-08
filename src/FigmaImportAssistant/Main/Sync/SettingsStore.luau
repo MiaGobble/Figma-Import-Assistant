@@ -1,7 +1,7 @@
--- Plugin-level sync / auto-import settings (used before a ScreenGui exists).
 local SettingsStore = {}
 
-local Defaults = {
+-- Constants
+const DEFAULTS = {
 	KeepAspectRatio = true,
 	ClipImportedFrames = true,
 	RoundedFramesAsCanvasGroups = true,
@@ -20,10 +20,29 @@ local Defaults = {
 	AutoApproveSyncRequests = false,
 }
 
-local Values = table.clone(Defaults)
+const ATTRIBUTE_MAP = {
+	KeepAspectRatio = "FigmaSetting_IsAspectRatioConstrained",
+	ImportFramesAsFrames = "FigmaSetting_ImportFramesAsFrames",
+	ImportTextAsText = "FigmaSetting_ImportTextAsText",
+	ScaleText = "FigmaSetting_ScaleText",
+	ImportStrokesAsUIStroke = "FigmaSetting_ImportStrokesAsUIStroke",
+	ApplyBackgroundColor = "FigmaSetting_ApplyBackgroundColor",
+	ApplyAutoLayout = "FigmaSetting_ApplyAutoLayout",
+	RespectCornerRadius = "FigmaSetting_RespectAutoImportCornerRadius",
+	RespectFrameOpacity = "FigmaSetting_RespectAutoImportFrameOpacity",
+	DefaultMiddleAnchor = "FigmaSetting_DefaultMiddleAnchor",
+	TopLevelConstraints = "FigmaSetting_TopLevelConstraints",
+	ClipImportedFrames = "FigmaSetting_ClipImportedFrames",
+	RoundedFramesAsCanvasGroups = "FigmaSetting_RoundedFramesAsCanvasGroups",
+	UseUIShadows = "FigmaSetting_UseUIShadows",
+	UseUIGradients = "FigmaSetting_UseUIGradients",
+}
+
+-- Variables
+local Values = table.clone(DEFAULTS)
 
 function SettingsStore.GetDefaults() : {[string] : boolean}
-	return table.clone(Defaults)
+	return table.clone(DEFAULTS)
 end
 
 function SettingsStore.GetAll() : {[string] : boolean}
@@ -32,14 +51,14 @@ end
 
 function SettingsStore.Get(key : string) : boolean
 	if Values[key] == nil then
-		return Defaults[key] == true
+		return DEFAULTS[key] == true
 	end
 
 	return Values[key] == true
 end
 
 function SettingsStore.Set(key : string, value : boolean)
-	if Defaults[key] == nil then
+	if DEFAULTS[key] == nil then
 		return
 	end
 
@@ -74,23 +93,17 @@ function SettingsStore.ToFigmaSnapshot() : {[string] : boolean}
 end
 
 function SettingsStore.ApplyToScreenGui(seam : any, screenGui : ScreenGui)
-	seam.New(screenGui, {
-		[seam.Attribute("FigmaSetting_IsAspectRatioConstrained")] = SettingsStore.Get("KeepAspectRatio"),
-		[seam.Attribute("FigmaSetting_ImportFramesAsFrames")] = SettingsStore.Get("ImportFramesAsFrames"),
-		[seam.Attribute("FigmaSetting_ImportTextAsText")] = SettingsStore.Get("ImportTextAsText"),
-		[seam.Attribute("FigmaSetting_ScaleText")] = SettingsStore.Get("ScaleText"),
-		[seam.Attribute("FigmaSetting_ImportStrokesAsUIStroke")] = SettingsStore.Get("ImportStrokesAsUIStroke"),
-		[seam.Attribute("FigmaSetting_ApplyBackgroundColor")] = SettingsStore.Get("ApplyBackgroundColor"),
-		[seam.Attribute("FigmaSetting_ApplyAutoLayout")] = SettingsStore.Get("ApplyAutoLayout"),
-		[seam.Attribute("FigmaSetting_RespectAutoImportCornerRadius")] = SettingsStore.Get("RespectCornerRadius"),
-		[seam.Attribute("FigmaSetting_RespectAutoImportFrameOpacity")] = SettingsStore.Get("RespectFrameOpacity"),
-		[seam.Attribute("FigmaSetting_DefaultMiddleAnchor")] = SettingsStore.Get("DefaultMiddleAnchor"),
-		[seam.Attribute("FigmaSetting_TopLevelConstraints")] = SettingsStore.Get("TopLevelConstraints"),
-		[seam.Attribute("FigmaSetting_ClipImportedFrames")] = SettingsStore.Get("ClipImportedFrames"),
-		[seam.Attribute("FigmaSetting_RoundedFramesAsCanvasGroups")] = SettingsStore.Get("RoundedFramesAsCanvasGroups"),
-		[seam.Attribute("FigmaSetting_UseUIShadows")] = SettingsStore.Get("UseUIShadows"),
-		[seam.Attribute("FigmaSetting_UseUIGradients")] = SettingsStore.Get("UseUIGradients"),
-	})
+	local Attributes = {}
+
+	for key, attributeName in ATTRIBUTE_MAP do
+		Attributes[seam.Attribute(attributeName)] = SettingsStore.Get(key)
+	end
+
+	seam.New(screenGui, Attributes)
+end
+
+function SettingsStore.GetAttributeMap() : {[string] : string}
+	return ATTRIBUTE_MAP
 end
 
 return SettingsStore

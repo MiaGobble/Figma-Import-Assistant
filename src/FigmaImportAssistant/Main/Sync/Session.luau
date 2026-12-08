@@ -1,9 +1,11 @@
 local Session = {}
 
+-- Services
 const StarterGui = game:GetService("StarterGui")
 const SelectionService = game:GetService("Selection")
 const HttpService = game:GetService("HttpService")
 
+-- Imports
 local Packages = script.Parent.Parent.Parent.Packages
 local Seam = require(Packages.Seam)
 local Client = require(script.Parent.Client)
@@ -15,6 +17,7 @@ local Creator = require(script.Parent.Parent.CorrectionHandler.Creator)
 local Utility = require(script.Parent.Parent.Utility)
 local Pure = require(script.Parent.Parent.Pure)
 
+-- Variables
 local StatusHandlers : {(status : string) -> ()} = {}
 local StatusText = "Disconnected"
 local ExpireThread : thread? = nil
@@ -58,24 +61,27 @@ local function BeginFigmaWaitTimeout()
 	end)
 end
 
+local function WalkNodes(nodes : {any}, visitor : (node : {[string] : any}) -> ())
+	for _, node in nodes do
+		if type(node) ~= "table" then
+			continue
+		end
+
+		visitor(node)
+
+		if type(node.children) == "table" then
+			WalkNodes(node.children, visitor)
+		end
+	end
+end
+
 local function CountNodes(nodes : {any}) : number
 	local Count = 0
 
-	local function Walk(list : {any})
-		for _, node in list do
-			if type(node) ~= "table" then
-				continue
-			end
+	WalkNodes(nodes, function()
+		Count += 1
+	end)
 
-			Count += 1
-
-			if type(node.children) == "table" then
-				Walk(node.children)
-			end
-		end
-	end
-
-	Walk(nodes)
 	return Count
 end
 
@@ -84,25 +90,25 @@ local function StampImageIds(nodes : {any}, imageMap : {[string] : any}?)
 		return
 	end
 
-	local function Walk(list : {any})
-		for _, node in list do
-			if type(node) ~= "table" then
-				continue
-			end
+	WalkNodes(nodes, function(node)
+		local NodeId = tostring(node.id or "")
 
-			local NodeId = tostring(node.id or "")
-
-			if NodeId ~= "" and imageMap[NodeId] ~= nil then
-				node.imageAssetId = imageMap[NodeId]
-			end
-
-			if type(node.children) == "table" then
-				Walk(node.children)
-			end
+		if NodeId ~= "" and imageMap[NodeId] ~= nil then
+			node.imageAssetId = imageMap[NodeId]
 		end
+	end)
+end
+
+local function HandlePairing(isPaired : boolean)
+	if isPaired then
+		CancelFigmaWaitThread()
+		SetStatus("Synced")
+		Session.PushSettings()
+		return
 	end
 
-	Walk(nodes)
+	SetStatus("Waiting for Figma…")
+	BeginFigmaWaitTimeout()
 end
 
 function Session.OnStatusChanged(handler : (status : string) -> ())
@@ -272,14 +278,14 @@ local function BeginQueue(requestId : string, payload : {[string] : any})
 			return
 		end
 
-		local Ok, Err = pcall(function()
+		local DeclineOk, DeclineErr = pcall(function()
 			Session.DeclinePending("expired")
 		end)
 
-		if not Ok then
+		if not DeclineOk then
 			ImportQueue.Clear()
 			SetStatus("Import expired")
-			warn(`Sync import expire failed: {Err}`)
+			warn(`Sync import expire failed: {DeclineErr}`)
 		end
 	end)
 end
@@ -290,28 +296,12 @@ Client.OnMessage(function(message)
 	local RequestId = message.requestId or HttpService:GenerateGUID(false)
 
 	if MessageType == Protocol.Types.Hello then
-		if Client.IsPaired() then
-			CancelFigmaWaitThread()
-			SetStatus("Synced")
-			Session.PushSettings()
-		else
-			SetStatus("Waiting for Figma…")
-			BeginFigmaWaitTimeout()
-		end
-
+		HandlePairing(Client.IsPaired())
 		return
 	end
 
 	if MessageType == Protocol.Types.Paired then
-		if Payload.paired == true then
-			CancelFigmaWaitThread()
-			SetStatus("Synced")
-			Session.PushSettings()
-		else
-			SetStatus("Waiting for Figma…")
-			BeginFigmaWaitTimeout()
-		end
-
+		HandlePairing(Payload.paired == true)
 		return
 	end
 
@@ -337,7 +327,6 @@ Client.OnMessage(function(message)
 	if MessageType == Protocol.Types.Error then
 		local ErrorMessage = tostring(Payload.message or "unknown")
 
-		-- Expected while Figma has not joined yet; keep waiting instead of sticking on Sync error.
 		if string.find(ErrorMessage, "No figma client", 1, true) then
 			if Client.IsConnected() and not Client.IsPaired() then
 				SetStatus("Waiting for Figma…")

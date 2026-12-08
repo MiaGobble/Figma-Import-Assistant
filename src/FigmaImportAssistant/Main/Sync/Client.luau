@@ -1,17 +1,21 @@
 local Client = {}
 
+-- Services
 const HttpService = game:GetService("HttpService")
 
+-- Imports
 local Protocol = require(script.Parent.Protocol)
 
+-- Types extended
 export type MessageHandler = (message : {[string] : any}) -> ()
 
+-- Variables
 local ActiveClient : any? = nil
 local Connections : {RBXScriptConnection} = {}
 local Handlers : {MessageHandler} = {}
-local Connected = false
-local Paired = false
-local IntentionalClose = false
+local IsConnected = false
+local IsPaired = false
+local IsIntentionalClose = false
 
 local function DisconnectAll()
 	for _, connection in Connections do
@@ -28,11 +32,11 @@ local function FireHandlers(message : {[string] : any})
 end
 
 function Client.IsConnected() : boolean
-	return Connected and ActiveClient ~= nil
+	return IsConnected and ActiveClient ~= nil
 end
 
 function Client.IsPaired() : boolean
-	return Paired
+	return IsPaired
 end
 
 function Client.OnMessage(handler : MessageHandler)
@@ -54,10 +58,10 @@ function Client.Send(messageType : string, payload : {[string] : any}?, requestI
 end
 
 function Client.Disconnect()
-	IntentionalClose = true
+	IsIntentionalClose = true
 	DisconnectAll()
-	Paired = false
-	Connected = false
+	IsPaired = false
+	IsConnected = false
 
 	if ActiveClient then
 		pcall(function()
@@ -70,7 +74,7 @@ end
 
 function Client.Connect(url : string?)
 	Client.Disconnect()
-	IntentionalClose = false
+	IsIntentionalClose = false
 
 	local TargetUrl = url or Protocol.DefaultUrl
 	local Ok, StreamClientOrErr = pcall(function()
@@ -85,8 +89,8 @@ function Client.Connect(url : string?)
 
 	ActiveClient = StreamClientOrErr
 
-	table.insert(Connections, ActiveClient.Opened:Connect(function(_statusCode, _headers)
-		Connected = true
+	table.insert(Connections, ActiveClient.Opened:Connect(function()
+		IsConnected = true
 		Client.Send(Protocol.Types.Hello, {
 			role = "studio",
 		})
@@ -105,16 +109,16 @@ function Client.Connect(url : string?)
 
 		if Message.type == Protocol.Types.Paired then
 			local Payload = Message.payload or {}
-			Paired = Payload.paired == true
+			IsPaired = Payload.paired == true
 		end
 
 		FireHandlers(Message)
 	end))
 
 	table.insert(Connections, ActiveClient.Closed:Connect(function()
-		local WasIntentional = IntentionalClose
-		Connected = false
-		Paired = false
+		local WasIntentional = IsIntentionalClose
+		IsConnected = false
+		IsPaired = false
 		ActiveClient = nil
 
 		if WasIntentional then

@@ -2,6 +2,7 @@ local Data = {}
 
 -- Imports
 local Pure = require(script.Parent.Parent.Parent.Pure)
+local SettingsStore = require(script.Parent.Parent.Parent.Sync.SettingsStore)
 
 local function FindRootScreenGui(selected : Instance?) : ScreenGui?
 	if not selected then
@@ -13,6 +14,24 @@ local function FindRootScreenGui(selected : Instance?) : ScreenGui?
 	end
 
 	return selected:FindFirstAncestorWhichIsA("ScreenGui")
+end
+
+local function SetInputText(inputRefs : {[string] : any}, key : string, text : string)
+	local Ref = inputRefs[key]
+
+	if Ref then
+		Ref.Text = text
+	end
+end
+
+local function ReadAttributeBoolean(instance : Instance, attributeName : string, defaultValue : boolean) : boolean
+	local Value = instance:GetAttribute(attributeName)
+
+	if Value == nil then
+		return defaultValue
+	end
+
+	return Value == true
 end
 
 function Data.ApplySelectionToInputs(selected : Instance?, inputRefs : {[string] : any}, settingValues : {[string] : any})
@@ -30,82 +49,34 @@ function Data.ApplySelectionToInputs(selected : Instance?, inputRefs : {[string]
 	end
 
 	local ShadowOffset = selected and (selected:GetAttribute("FigmaShadowOffset") or Vector2.new(0, 0)) or Vector2.new(0, 0)
+	local IsGuiObject = selected ~= nil and selected:IsA("GuiObject")
 
-	if inputRefs.XPosition then
-		inputRefs.XPosition.Text = tostring(Position.X)
-	end
+	SetInputText(inputRefs, "XPosition", tostring(Position.X))
+	SetInputText(inputRefs, "YPosition", tostring(Position.Y))
+	SetInputText(inputRefs, "Width", tostring(Size.X))
+	SetInputText(inputRefs, "Height", tostring(Size.Y))
+	SetInputText(inputRefs, "Name", if selected then selected.Name else "")
+	SetInputText(inputRefs, "AnchorPointX", if IsGuiObject then tostring(selected.AnchorPoint.X) else "0")
+	SetInputText(inputRefs, "AnchorPointY", if IsGuiObject then tostring(selected.AnchorPoint.Y) else "0")
+	SetInputText(inputRefs, "Rotation", if IsGuiObject then tostring(selected.Rotation) else "0")
+	SetInputText(inputRefs, "StrokeThickness", tostring(if selected then selected:GetAttribute("FigmaStrokeThickness") or 0 else 0))
+	SetInputText(inputRefs, "ShadowX", tostring(ShadowOffset.X))
+	SetInputText(inputRefs, "ShadowY", tostring(ShadowOffset.Y))
+	SetInputText(inputRefs, "ShadowSpread", tostring(if selected then selected:GetAttribute("FigmaShadowSpread") or 0 else 0))
+	SetInputText(inputRefs, "ShadowRadius", tostring(if selected then selected:GetAttribute("FigmaShadowRadius") or 0 else 0))
 
-	if inputRefs.YPosition then
-		inputRefs.YPosition.Text = tostring(Position.Y)
-	end
-
-	if inputRefs.Width then
-		inputRefs.Width.Text = tostring(Size.X)
-	end
-
-	if inputRefs.Height then
-		inputRefs.Height.Text = tostring(Size.Y)
-	end
-
-	if inputRefs.Name then
-		inputRefs.Name.Text = if selected then selected.Name else ""
-	end
-
-	if inputRefs.ImageId then
-		if selected and (selected:IsA("ImageLabel") or selected:IsA("ImageButton")) then
-			inputRefs.ImageId.Text = selected.Image:gsub("rbxassetid://", "")
-		else
-			inputRefs.ImageId.Text = ""
-		end
-	end
-
-	if inputRefs.AnchorPointX then
-		inputRefs.AnchorPointX.Text = if selected and selected:IsA("GuiObject") then tostring(selected.AnchorPoint.X) else "0"
-	end
-
-	if inputRefs.AnchorPointY then
-		inputRefs.AnchorPointY.Text = if selected and selected:IsA("GuiObject") then tostring(selected.AnchorPoint.Y) else "0"
-	end
-
-	if inputRefs.Rotation then
-		inputRefs.Rotation.Text = if selected and selected:IsA("GuiObject") then tostring(selected.Rotation) else "0"
-	end
-
-	if inputRefs.StrokeThickness then
-		inputRefs.StrokeThickness.Text = tostring(if selected then selected:GetAttribute("FigmaStrokeThickness") or 0 else 0)
-	end
-
-	if inputRefs.ShadowX then
-		inputRefs.ShadowX.Text = tostring(ShadowOffset.X)
-	end
-
-	if inputRefs.ShadowY then
-		inputRefs.ShadowY.Text = tostring(ShadowOffset.Y)
-	end
-
-	if inputRefs.ShadowSpread then
-		inputRefs.ShadowSpread.Text = tostring(if selected then selected:GetAttribute("FigmaShadowSpread") or 0 else 0)
-	end
-
-	if inputRefs.ShadowRadius then
-		inputRefs.ShadowRadius.Text = tostring(if selected then selected:GetAttribute("FigmaShadowRadius") or 0 else 0)
+	if selected and (selected:IsA("ImageLabel") or selected:IsA("ImageButton")) then
+		SetInputText(inputRefs, "ImageId", selected.Image:gsub("rbxassetid://", ""))
+	else
+		SetInputText(inputRefs, "ImageId", "")
 	end
 
 	if not selected then
 		return
 	end
 
-	settingValues.KeepAspectRatio.Value = selected:GetAttribute("FigmaSetting_IsAspectRatioConstrained")
-
-	if settingValues.KeepAspectRatio.Value == nil then
-		settingValues.KeepAspectRatio.Value = true
-	end
-
-	settingValues.ClipDescendants.Value = selected:GetAttribute("FigmaSetting_ClipDescendants")
-
-	if settingValues.ClipDescendants.Value == nil then
-		settingValues.ClipDescendants.Value = true
-	end
+	settingValues.KeepAspectRatio.Value = ReadAttributeBoolean(selected, "FigmaSetting_IsAspectRatioConstrained", true)
+	settingValues.ClipDescendants.Value = ReadAttributeBoolean(selected, "FigmaSetting_ClipDescendants", true)
 
 	local RootGui = FindRootScreenGui(selected)
 
@@ -113,33 +84,13 @@ function Data.ApplySelectionToInputs(selected : Instance?, inputRefs : {[string]
 		return
 	end
 
-	local Mapping = {
-		ImportFramesAsFrames = {"FigmaSetting_ImportFramesAsFrames", true},
-		ImportTextAsText = {"FigmaSetting_ImportTextAsText", true},
-		ScaleText = {"FigmaSetting_ScaleText", true},
-		ImportStrokesAsUIStroke = {"FigmaSetting_ImportStrokesAsUIStroke", true},
-		ApplyBackgroundColor = {"FigmaSetting_ApplyBackgroundColor", true},
-		ApplyAutoLayout = {"FigmaSetting_ApplyAutoLayout", true},
-		RespectCornerRadius = {"FigmaSetting_RespectAutoImportCornerRadius", true},
-		RespectFrameOpacity = {"FigmaSetting_RespectAutoImportFrameOpacity", true},
-		DefaultMiddleAnchor = {"FigmaSetting_DefaultMiddleAnchor", true},
-		TopLevelConstraints = {"FigmaSetting_TopLevelConstraints", true},
-		ClipImportedFrames = {"FigmaSetting_ClipImportedFrames", true},
-		RoundedFramesAsCanvasGroups = {"FigmaSetting_RoundedFramesAsCanvasGroups", true},
-		UseUIShadows = {"FigmaSetting_UseUIShadows", true},
-		UseUIGradients = {"FigmaSetting_UseUIGradients", true},
-	}
-
-	for settingName, mappingData in Mapping do
-		local AttributeName = mappingData[1]
-		local DefaultValue = mappingData[2]
-		local Value = RootGui:GetAttribute(AttributeName)
-
-		if Value == nil then
-			Value = DefaultValue
+	for settingName, attributeName in SettingsStore.GetAttributeMap() do
+		-- KeepAspectRatio is per-selected-instance in the editor, not the ScreenGui root.
+		if settingName == "KeepAspectRatio" or not settingValues[settingName] then
+			continue
 		end
 
-		settingValues[settingName].Value = Value
+		settingValues[settingName].Value = ReadAttributeBoolean(RootGui, attributeName, true)
 	end
 end
 
@@ -147,6 +98,7 @@ function Data.CollectApplyData(selected : Instance?, readText : (string) -> stri
 	local PositionAttribute = selected and selected:GetAttribute("FigmaPosition") or Vector2.new(0, 0)
 	local SizeAttribute = selected and selected:GetAttribute("FigmaSize") or Vector2.new(100, 100)
 	local ShadowOffset = selected and selected:GetAttribute("FigmaShadowOffset") or Vector2.new(0, 0)
+	local IsGuiObject = selected ~= nil and selected:IsA("GuiObject")
 
 	return {
 		Size = {
@@ -158,10 +110,10 @@ function Data.CollectApplyData(selected : Instance?, readText : (string) -> stri
 			Y = Pure.ToNumber(readText("YPosition"), PositionAttribute.Y),
 		},
 		AnchorPoint = {
-			X = Pure.ToNumber(readText("AnchorPointX"), if selected and selected:IsA("GuiObject") then selected.AnchorPoint.X else 0),
-			Y = Pure.ToNumber(readText("AnchorPointY"), if selected and selected:IsA("GuiObject") then selected.AnchorPoint.Y else 0),
+			X = Pure.ToNumber(readText("AnchorPointX"), if IsGuiObject then selected.AnchorPoint.X else 0),
+			Y = Pure.ToNumber(readText("AnchorPointY"), if IsGuiObject then selected.AnchorPoint.Y else 0),
 		},
-		Rotation = Pure.ToNumber(readText("Rotation"), if selected and selected:IsA("GuiObject") then selected.Rotation else 0),
+		Rotation = Pure.ToNumber(readText("Rotation"), if IsGuiObject then selected.Rotation else 0),
 		Name = if readText("Name") ~= "" then readText("Name") else if selected then selected.Name else "",
 		Image = readText("ImageId"),
 		Stroke = Pure.ToNumber(readText("StrokeThickness"), if selected then selected:GetAttribute("FigmaStrokeThickness") or 0 else 0),
@@ -204,23 +156,19 @@ function Data.ApplyImportSettingsToRoot(seam : any, selected : Instance?, settin
 		return
 	end
 
-	seam.New(RootGui, {
-		[seam.Attribute("FigmaSetting_IsAspectRatioConstrained")] = settingValues.KeepAspectRatio.Value,
-		[seam.Attribute("FigmaSetting_ImportFramesAsFrames")] = settingValues.ImportFramesAsFrames.Value,
-		[seam.Attribute("FigmaSetting_ImportTextAsText")] = settingValues.ImportTextAsText.Value,
-		[seam.Attribute("FigmaSetting_ScaleText")] = settingValues.ScaleText.Value,
-		[seam.Attribute("FigmaSetting_ImportStrokesAsUIStroke")] = settingValues.ImportStrokesAsUIStroke.Value,
-		[seam.Attribute("FigmaSetting_ApplyBackgroundColor")] = settingValues.ApplyBackgroundColor.Value,
-		[seam.Attribute("FigmaSetting_ApplyAutoLayout")] = settingValues.ApplyAutoLayout.Value,
-		[seam.Attribute("FigmaSetting_RespectAutoImportCornerRadius")] = settingValues.RespectCornerRadius.Value,
-		[seam.Attribute("FigmaSetting_RespectAutoImportFrameOpacity")] = settingValues.RespectFrameOpacity.Value,
-		[seam.Attribute("FigmaSetting_DefaultMiddleAnchor")] = settingValues.DefaultMiddleAnchor.Value,
-		[seam.Attribute("FigmaSetting_TopLevelConstraints")] = settingValues.TopLevelConstraints.Value,
-		[seam.Attribute("FigmaSetting_ClipImportedFrames")] = settingValues.ClipImportedFrames.Value,
-		[seam.Attribute("FigmaSetting_RoundedFramesAsCanvasGroups")] = settingValues.RoundedFramesAsCanvasGroups.Value,
-		[seam.Attribute("FigmaSetting_UseUIShadows")] = settingValues.UseUIShadows.Value,
-		[seam.Attribute("FigmaSetting_UseUIGradients")] = settingValues.UseUIGradients.Value,
-	})
+	local Attributes = {}
+
+	for key, attributeName in SettingsStore.GetAttributeMap() do
+		local ValueState = settingValues[key]
+
+		if not ValueState then
+			continue
+		end
+
+		Attributes[seam.Attribute(attributeName)] = ValueState.Value
+	end
+
+	seam.New(RootGui, Attributes)
 end
 
 return Data

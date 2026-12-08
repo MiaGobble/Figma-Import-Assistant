@@ -1,8 +1,10 @@
 local ImportQueue = {}
 
+-- Imports
 local Protocol = require(script.Parent.Protocol)
 local SettingsStore = require(script.Parent.SettingsStore)
 
+-- Types extended
 export type PendingRequest = {
 	RequestId : string,
 	Payload : {[string] : any},
@@ -10,6 +12,7 @@ export type PendingRequest = {
 	ExpiresAt : number,
 }
 
+-- Variables
 local Pending : PendingRequest? = nil
 local ChangedHandlers : {() -> ()} = {}
 
