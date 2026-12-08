@@ -1,6 +1,13 @@
 # Import Settings
 
-These live on the owning `ScreenGui` and apply to the next Sync or clipboard import. Defaults match the usual Figma look. Sync pushes them to Figma while paired.
+These toggles control how the next Sync or clipboard import builds instances. Defaults match the usual Figma look.
+
+**Where to edit them**
+
+- Studio home → **Sync Settings** (primary for Sync; pushed to Figma while paired)
+- Studio editor → **Opportunistic Import** (same list; written onto the owning `ScreenGui` on **Import Now**)
+
+When Sync accepts an import, Studio creates a new `ScreenGui` under `StarterGui` and stamps these settings onto it before building the tree. Creator reads those `FigmaSetting_*` attributes during import.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -22,6 +29,8 @@ These live on the owning `ScreenGui` and apply to the next Sync or clipboard imp
 | Auto-approve sync requests | Off | Accepts Sync imports immediately (skips the 15s Accept queue) |
 
 Without tags and with Infer Frames / Infer Text off, nodes default to `ImageLabel`. Turn inference on or use [tags](./tags.md) for Frames and TextLabels.
+
+The editor’s separate **Settings** section (Aspect Ratio / Clip Descendants / UI Shadows) is per selected instance when you click **Apply Changes**. It is not the same as this list. See [Using the Editor](./using-the-editor.md).
 
 ## Vector shapes
 

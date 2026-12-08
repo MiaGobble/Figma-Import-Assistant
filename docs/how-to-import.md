@@ -1,16 +1,16 @@
 # How to Import
 
-Sync sends a Figma selection to Studio through Sync Host: layout over a local WebSocket, PNGs through Open Cloud, then a one-shot import into a new `ScreenGui`.
+Sync sends a Figma selection to Studio through Sync Host: layout over a local WebSocket, PNGs through Open Cloud, then a one-shot import into a new `ScreenGui` under `StarterGui`.
 
-Put the UI in a parent frame that matches your target viewport. 1920x1080 is the usual 16:9 size and matches the plugin default when no Figma size is stored yet.
+Put the UI in a parent frame that matches your target viewport. 1920×1080 is the usual 16:9 size and matches the plugin default when no Figma size is stored yet.
 
 ::: warning
-Exports without a clear parent frame are harder to scale and position. Prefer a fixed parent (for example 1920x1080).
+Exports without a clear parent frame are harder to scale and position. Prefer a fixed parent (for example 1920×1080). Sync also needs that parent size as `rootSize`; without it, the Studio import fails.
 :::
 
 Clipboard JSON is [Clipboard Import](./clipboard-import.md). Studio’s paste UI is under [Using the Editor](./using-the-editor.md).
 
-## 1. Install Sync Host
+## 1. Enable Sync Host
 
 Download from [GitHub Releases](https://github.com/MiaGobble/Figma-Import-Assistant/releases):
 
@@ -38,7 +38,7 @@ In the Figma plugin, click **Start Sync**. If no key is saved, **Open Cloud setu
 2. Create an API key
 3. Access Permissions → **Assets** → **Write** (`asset:write`)
 4. Paste the key and your numeric Roblox **user id**
-5. Save (Figma `clientStorage` on this machine)
+5. Save (**Save & continue**). Credentials stay in Figma `clientStorage` on this machine
 
 Figma connects to Sync Host and waits for Studio.
 
@@ -48,7 +48,7 @@ Figma connects to Sync Host and waits for Studio.
 2. Click **Connect to Sync**
 3. When Sync Host shows Figma and Studio online, and both plugins report paired, you are ready
 
-While paired, Studio pushes [Import Settings](./import-settings.md) to Figma (Infer Frames, Infer Text, **Auto-approve sync requests**, and the rest). Auto-approve skips the 15s Accept queue.
+While paired, Studio pushes [Import Settings](./import-settings.md) to Figma. Edit those toggles on the Studio home page under **Sync Settings** (same list also appears under Opportunistic Import in the editor). **Auto-approve sync requests** skips the 15s Accept queue.
 
 Connected Studio label: **Disconnect from Sync**.
 
@@ -58,7 +58,7 @@ Connected Studio label: **Disconnect from Sync**.
 2. Click **Export / Send to Studio**
 3. Watch upload progress (**Cancel upload** if needed)
 4. Without auto-approve, Studio queues the import for **15 seconds**:
-   - **Accept** creates a `ScreenGui` under `StarterGui` with layout and `rbxassetid` images
+   - **Accept** creates a new `ScreenGui` under `StarterGui` with layout and `rbxassetid` images
    - **Decline** or timeout does nothing
 
 While Studio waits, Figma shows **Awaiting confirmation in Studio**.

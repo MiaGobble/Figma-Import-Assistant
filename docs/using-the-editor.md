@@ -2,9 +2,9 @@
 
 From the Studio plugin home view, click **Open Editor**. Properties, per-instance settings, instance creation, class conversion, image mapping, and opportunistic (clipboard) import live here.
 
-Sync is [How to Import](./how-to-import.md). On the home view, **Connect to Sync** / **Disconnect from Sync** pairs with Figma while Sync Host is enabled.
+Sync lives on the home page: **Connect to Sync** / **Disconnect from Sync**, the Accept/Decline queue, and **Sync Settings**. Walkthrough: [How to Import](./how-to-import.md).
 
-Select a `ScreenGui` (or any `GuiObject` under one). Properties, settings, and opportunistic import use that selection. Import settings live on the owning `ScreenGui`.
+Select a `ScreenGui` (or any `GuiObject` under one). Properties and opportunistic import use that selection. Import settings for the next clipboard import are written onto the owning `ScreenGui` when you click **Import Now**.
 
 In Figma, **Open Opportunistic View** is the clipboard JSON and tag tools. Walkthrough: [Clipboard Import](./clipboard-import.md).
 
@@ -21,15 +21,19 @@ With an element selected:
 
 **Apply Changes** writes them.
 
-## Settings
+## Settings (per instance)
 
 ![](/settings.png)
 
+These three toggles apply to the selected instance (not the full Sync/import list):
+
 - **Aspect Ratio Constraint**: keep the Figma aspect ratio
 - **Clip Descendants**: clip children to the instance bounds
-- **UI Shadows**: prefer native `UIShadow` (same toggle as import settings)
+- **UI Shadows**: prefer native `UIShadow` when applying shadow fields
 
 Select an instance, set the toggles, **Apply Changes**.
+
+Full import toggles (Infer Frames, Infer Text, Auto-approve, and the rest) are **Sync Settings** on the home page, and again under **Opportunistic Import** below. See [Import Settings](./import-settings.md).
 
 ## Instance Building
 
@@ -53,4 +57,4 @@ Click **Open Image Mapping** to open the mapping page in the same plugin window.
 
 ![](/auto-import.png)
 
-Paste Figma export JSON and click **Import Now**. Prefer a fixed parent frame (1920x1080 for 16:9). See [Clipboard Import](./clipboard-import.md), [Import Settings](./import-settings.md), and [Tags](./tags.md).
+Paste Figma export JSON and click **Import Now**. The import-setting toggles in this section are the same ones Sync uses. Prefer a fixed parent frame (1920×1080 for 16:9). See [Clipboard Import](./clipboard-import.md), [Import Settings](./import-settings.md), and [Tags](./tags.md).

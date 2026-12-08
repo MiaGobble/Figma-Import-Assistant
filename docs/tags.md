@@ -1,6 +1,6 @@
 # Tags
 
-Apply tags in Figma by appending them to the layer name, or with the tag list in the Figma plugin (applied tags on top with **-**, others below with **+**).
+Apply tags in Figma by appending them to the layer name (`Panel@NO_CLIP`), or with the tag list in the Figma plugin (applied tags on top with **-**, others below with **+**). Tags work in Sync mode and in Opportunistic view.
 
 | Tag | Effect |
 | --- | --- |

@@ -11,4 +11,4 @@ Force a text label with `@TEXT` ([Tags](./tags.md)). Settings: [Import Settings]
 
 ## Strokes
 
-With **Infer Strokes** on, strokes import when weight is greater than zero and a paint is visible. Text strokes scale with glyph size so padded labels do not get huge outlines. Image classes strip `UIStroke`.
+With **Infer Strokes** on, strokes import when weight is greater than zero and a paint is visible. Imported strokes use `StrokeSizingMode = ScaledSize`, with thickness converted from Figma pixels against element size and viewport baseline. Text strokes scale with glyph size so padded labels do not get huge outlines. Image classes strip `UIStroke`.
