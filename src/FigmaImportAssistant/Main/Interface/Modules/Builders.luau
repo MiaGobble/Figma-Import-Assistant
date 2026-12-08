@@ -36,9 +36,10 @@ function Builders.BuildRow(scope : any, seam : any, jian : any, children : {any}
 end
 
 function Builders.BuildTextInput(scope : any, inputRefs : {[string] : any}, jian : any, key : string, title : string, activeState : any, width : UDim2?) : any
+	-- Default fills a 2-column BuildRow with 8px horizontal padding: 0.5*W - 4 each.
 	return Builders.RegisterInput(inputRefs, key, scope:New(jian.TextBox, {
 		Title = title,
-		Size = width or UDim2.fromScale(0.45, 1),
+		Size = width or UDim2.new(0.5, -4, 1, 0),
 		Active = activeState,
 	}))
 end
