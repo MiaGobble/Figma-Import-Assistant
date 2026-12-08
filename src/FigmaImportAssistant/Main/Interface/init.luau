@@ -444,13 +444,33 @@ local function BuildEditor(parent)
 	}, ScrollingList, true)
 
 	Builders.BuildSection(Scope, Seam, Jian, "Settings", {
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "Aspect Ratio Constraint", IsAnyUIObjectElementEnabled, SettingValues.KeepAspectRatio, UDim2.fromScale(0.45, 1)),
-			Builders.BuildCheckbox(Scope, Jian, "Clip Descendants", IsAnyUIObjectElementEnabled, SettingValues.ClipDescendants, UDim2.fromScale(0.45, 1)),
-		}, 22, nil, Enum.HorizontalAlignment.Left),
-		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildCheckbox(Scope, Jian, "UI Shadows", IsAnyUIObjectElementEnabled, SettingValues.UseUIShadows, UDim2.fromScale(0.45, 1)),
-		}, 22, nil, Enum.HorizontalAlignment.Left),
+		Builders.BuildSettingOption(
+			Scope,
+			Seam,
+			Jian,
+			"Aspect Ratio Constraint",
+			"Keep the Figma aspect ratio on the selected instance.",
+			IsAnyUIObjectElementEnabled,
+			SettingValues.KeepAspectRatio
+		),
+		Builders.BuildSettingOption(
+			Scope,
+			Seam,
+			Jian,
+			"Clip Descendants",
+			"Clip children to the instance bounds.",
+			IsAnyUIObjectElementEnabled,
+			SettingValues.ClipDescendants
+		),
+		Builders.BuildSettingOption(
+			Scope,
+			Seam,
+			Jian,
+			"UI Shadows",
+			"Prefer native UIShadow for drop shadows on this instance.",
+			IsAnyUIObjectElementEnabled,
+			SettingValues.UseUIShadows
+		),
 	}, ScrollingList, true)
 
 	Builders.BuildSection(Scope, Seam, Jian, "Instance Building", {
