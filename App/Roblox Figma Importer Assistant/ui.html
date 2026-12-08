@@ -233,6 +233,9 @@
       </div>
       <a id="classicExportsLink" class="link-quiet" href="#">Where did Classic exports go?</a>
     </div>
+    <p class="muted" style="margin-top: 10px;">
+      <a id="editCredentialsFromHomeLink" class="link-quiet" href="#">Edit Open Cloud key</a>
+    </p>
   </section>
 
   <section id="view-classic" class="panel hidden">
@@ -255,8 +258,8 @@
   </section>
 
   <section id="view-credentials" class="panel hidden">
-    <h1 class="title">Open Cloud setup</h1>
-    <p class="muted">Required once before sync. Key stays in this Figma client only.</p>
+    <h1 class="title">Open Cloud key</h1>
+    <p class="muted">Used for Sync image uploads. Stored in this Figma client only. You can change it any time from home or Sync.</p>
     <p class="muted"><a href="https://create.roblox.com/dashboard/credentials" target="_blank">How do I make a key?</a></p>
     <ul>
       <li>Create an API key on Creator Dashboard → Credentials</li>
@@ -268,7 +271,7 @@
     <label>User id</label>
     <input id="userIdInput" type="text" placeholder="123456789" />
     <div class="row">
-      <button id="saveCredentialsButton" class="btn primary">Save &amp; continue</button>
+      <button id="saveCredentialsButton" class="btn primary">Save</button>
       <button id="backFromCredentialsButton" class="btn">Back</button>
     </div>
     <p id="credentialsStatus" class="status"></p>
@@ -282,6 +285,7 @@
         <button id="syncExportButton" class="btn primary" disabled>Export / Send to Studio</button>
         <button id="cancelUploadButton" class="btn danger" disabled>Cancel upload</button>
         <button id="openOpportunisticFromSyncButton" class="btn">Open Opportunistic View</button>
+        <button id="editCredentialsFromSyncButton" class="btn">Edit Open Cloud key</button>
         <button id="disconnectSyncButton" class="btn">Disconnect</button>
       </div>
       <p id="syncSelectionWarning" class="status status-warning">Select one or more layers to export.</p>
@@ -369,6 +373,8 @@
     importTextAsText: true,
   };
   let previousView = "home";
+  let credentialsReturnView = "home";
+  let credentialsResumeSync = false;
   let pendingRequestId = null;
   let selectionCount = 0;
   let appliedTags = [];
@@ -733,9 +739,18 @@
     });
   }
 
+  function openCredentialsEditor(returnView, resumeSync) {
+    credentialsReturnView = returnView || "home";
+    credentialsResumeSync = resumeSync === true;
+    apiKeyInput.value = apiKey;
+    userIdInput.value = userId;
+    setCredentialsStatus("");
+    showView("credentials");
+  }
+
   async function beginSyncFlow() {
     if (!apiKey || !userId) {
-      showView("credentials");
+      openCredentialsEditor("home", true);
       return;
     }
 
@@ -745,6 +760,15 @@
 
   document.getElementById("startSyncButton").addEventListener("click", () => {
     beginSyncFlow();
+  });
+
+  document.getElementById("editCredentialsFromHomeLink").addEventListener("click", (event) => {
+    event.preventDefault();
+    openCredentialsEditor("home", false);
+  });
+
+  document.getElementById("editCredentialsFromSyncButton").addEventListener("click", () => {
+    openCredentialsEditor("sync", false);
   });
 
   document.getElementById("classicExportsLink").addEventListener("click", (event) => {
@@ -776,7 +800,7 @@
   });
 
   document.getElementById("backFromCredentialsButton").addEventListener("click", () => {
-    showView("home");
+    showView(credentialsReturnView === "sync" ? "sync" : "home");
   });
 
   document.getElementById("saveCredentialsButton").addEventListener("click", () => {
@@ -891,7 +915,12 @@
 
     if (message.type === "credentialsSaved") {
       setCredentialsStatus(message.message);
-      beginSyncFlow();
+      if (credentialsResumeSync) {
+        credentialsResumeSync = false;
+        beginSyncFlow();
+        return;
+      }
+      showView(credentialsReturnView === "sync" ? "sync" : "home");
       return;
     }
 
