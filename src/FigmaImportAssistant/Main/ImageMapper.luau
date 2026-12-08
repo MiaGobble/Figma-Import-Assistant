@@ -11,8 +11,8 @@ local Utility = require(script.Parent.Utility)
 
 -- Variables
 local Scope = Seam.Scope(Seam)
-local Widget = nil
 local List = nil
+local Active = false
 local ImageInputs = {}
 
 local function GetCurrentScreenGui() : ScreenGui?
@@ -195,14 +195,13 @@ local function BuildApplyButtonRow()
 				Utility.ApplyImage(data.Object, data.Input.Text)
 			end
 
-			-- Rebuild to refresh warning colors after apply.
 			ImageMapper.Refresh()
 		end,
 	})
 end
 
 function ImageMapper.Refresh()
-	if not Widget or not Widget.Enabled then
+	if not List or not Active then
 		return
 	end
 
@@ -230,43 +229,34 @@ function ImageMapper.Refresh()
 	BuildApplyButtonRow()
 end
 
-function ImageMapper.Init()
-	Widget = Scope:New(Jian.Widget, {
-		WidgetId = "FigmaImportAssistantImageMapper",
-		Title = "Figma Image Mapper",
-		InitialDockState = Enum.InitialDockState.Float,
-		InitialEnabled = false,
-		OverridePreviousState = false,
-		DefaultWidth = 460,
-		DefaultHeight = 500,
-		MinimumWidth = 360,
-		MinimumHeight = 280,
-	})
+function ImageMapper.SetActive(isActive : boolean)
+	Active = isActive == true
 
-	Scope:New(Jian.Background, {
-		Parent = Widget,
-	})
+	if Active then
+		ImageMapper.Refresh()
+	end
+end
 
+function ImageMapper.IsActive() : boolean
+	return Active
+end
+
+function ImageMapper.Mount(parent : Instance)
 	List = Scope:New(Jian.ScrollingList, {
-		Parent = Widget,
+		Parent = parent,
 	})
 
 	Scope:New(Jian.Padding, {
 		Parent = List,
 	})
-
-	SelectionService.SelectionChanged:Connect(function()
-		ImageMapper.Refresh()
-	end)
 end
 
-function ImageMapper.Toggle()
-	if not Widget then
-		return
-	end
-
-	Widget.Enabled = not Widget.Enabled
-	ImageMapper.Refresh()
+function ImageMapper.Init()
+	SelectionService.SelectionChanged:Connect(function()
+		if Active then
+			ImageMapper.Refresh()
+		end
+	end)
 end
 
 return ImageMapper

@@ -35,10 +35,6 @@ local function Init()
 	Button.Click:Connect(function()
 		Interface.ToggleVisibility()
 	end)
-
-	Interface.OnOpenImageMapper(function()
-		ImageMapper.Toggle()
-	end)
 end
 
 Init()

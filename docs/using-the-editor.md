@@ -47,7 +47,7 @@ Convert the selection while keeping what can copy across: ImageLabel / ImageButt
 
 ![](/image-mapping.png)
 
-Bulk-apply image IDs. Sync already sets ids from Open Cloud; use this after clipboard imports or to swap assets. [Image Mapping](./image-mapping.md).
+Click **Open Image Mapping** to open the mapping page in the same plugin window. Sync already sets ids from Open Cloud; use this after clipboard imports or to swap assets. [Image Mapping](./image-mapping.md).
 
 ## Opportunistic Import
 

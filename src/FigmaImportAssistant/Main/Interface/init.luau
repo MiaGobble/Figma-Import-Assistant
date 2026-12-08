@@ -11,6 +11,7 @@ local Jian = require(Packages.Jian)
 local Builders = require(script.Modules.Builders)
 local Data = require(script.Modules.Data)
 local SmokeOpen = require(script.Parent.SmokeOpen)
+local ImageMapper = require(script.Parent.ImageMapper)
 local SyncSession = require(script.Parent.Sync.Session)
 local SyncClient = require(script.Parent.Sync.Client)
 local ImportQueue = require(script.Parent.Sync.ImportQueue)
@@ -21,7 +22,7 @@ local Protocol = require(script.Parent.Sync.Protocol)
 local Scope = Seam.Scope(Seam)
 local Widget = nil
 local CurrentSelectedInstance = Scope:Value(nil)
-local ViewMode = Scope:Value("home") -- home | editor
+local ViewMode = Scope:Value("home") -- home | editor | imageMapping
 local SyncStatusText = Scope:Value("Disconnected")
 local SyncConnectButtonText = Scope:Value("Connect to Sync")
 local QueueVisible = Scope:Value(false)
@@ -31,7 +32,6 @@ local ApplyCallbacks = {}
 local AutoImportCallbacks = {}
 local CreateInstanceCallbacks = {}
 local ConvertInstanceCallbacks = {}
-local OpenImageMapperCallbacks = {}
 local InputRefs = {}
 
 local SettingValues = {
@@ -56,6 +56,18 @@ local SettingValues = {
 
 local AlwaysEnabled = Scope:Value(true)
 
+local function PageIndexForMode(mode : string) : number
+	if mode == "imageMapping" then
+		return 2
+	end
+
+	if mode == "editor" then
+		return 1
+	end
+
+	return 0
+end
+
 local IsHomeVisible = Scope:Computed(function(Use)
 	return Use(ViewMode) == "home"
 end)
@@ -64,7 +76,11 @@ local IsEditorVisible = Scope:Computed(function(Use)
 	return Use(ViewMode) == "editor"
 end)
 
--- 0 = home, 1 = editor. Springs drive slide transitions between pages.
+local IsImageMappingVisible = Scope:Computed(function(Use)
+	return Use(ViewMode) == "imageMapping"
+end)
+
+-- 0 = home, 1 = editor, 2 = image mapping. Springs drive slide transitions.
 local PageProgress = Scope:Value(0)
 local PageMotion = Scope:Spring(PageProgress, 30, 0.8)
 
@@ -73,7 +89,9 @@ local function SetView(mode : string)
 end
 
 Seam.OnChanged(ViewMode, function()
-	PageProgress.Value = if ViewMode.Value == "editor" then 1 else 0
+	local Mode = ViewMode.Value
+	PageProgress.Value = PageIndexForMode(Mode)
+	ImageMapper.SetActive(Mode == "imageMapping")
 end)
 
 local LoadingBusy = Scope:Value(false)
@@ -632,8 +650,8 @@ local function BuildEditor(parent)
 
 	Builders.BuildSection(Scope, Seam, Jian, "Image Mapping", {
 		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildButton(Scope, Seam, Jian, "Open Image Mapping Widget", IsAnyUIObjectElementEnabled, UDim2.fromScale(1, 1), function()
-				RunCallbacks(OpenImageMapperCallbacks)
+			Builders.BuildButton(Scope, Seam, Jian, "Open Image Mapping", IsAnyUIObjectElementEnabled, UDim2.fromScale(1, 1), function()
+				SetView("imageMapping")
 			end),
 		}),
 	}, ScrollingList)
@@ -725,6 +743,35 @@ local function BuildEditor(parent)
 	})
 end
 
+local function BuildImageMapping(parent)
+	local Root = Scope:New("Frame", {
+		Parent = parent,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+	})
+
+	local BackRow = Builders.BuildRow(Scope, Seam, Jian, {
+		Builders.BuildButton(Scope, Seam, Jian, "Back to Editor", AlwaysEnabled, UDim2.fromScale(1, 1), function()
+			SetView("editor")
+		end),
+	}, 28)
+	BackRow.Parent = Root
+	BackRow.Position = UDim2.fromOffset(8, 8)
+	BackRow.Size = UDim2.new(1, -16, 0, 28)
+
+	local ListHost = Scope:New("Frame", {
+		Parent = Root,
+		Name = "ImageMappingListHost",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 44),
+		Size = UDim2.new(1, 0, 1, -44),
+	})
+
+	ImageMapper.Mount(ListHost)
+end
+
 local function BuildInterface()
 	Scope:New(Jian.Background, {
 		Parent = Widget,
@@ -764,8 +811,21 @@ local function BuildInterface()
 		Active = IsEditorVisible,
 	})
 
+	local ImageMappingPage = Scope:New("Frame", {
+		Parent = PageHost,
+		Name = "ImageMappingPage",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+		Position = Scope:Computed(function(Use)
+			return UDim2.fromScale(2 - Use(PageMotion), 0)
+		end),
+		Active = IsImageMappingVisible,
+	})
+
 	BuildHome(HomePage)
 	BuildEditor(EditorPage)
+	BuildImageMapping(ImageMappingPage)
 
 	-- Centered host (no UIListLayout): layout containers pivot rotation at top-left.
 	SpinnerHost = Scope:New("Frame", {
@@ -924,10 +984,6 @@ end
 
 function Interface.OnConvertInstance(callback : (...any) -> ())
 	table.insert(ConvertInstanceCallbacks, callback)
-end
-
-function Interface.OnOpenImageMapper(callback : (...any) -> ())
-	table.insert(OpenImageMapperCallbacks, callback)
 end
 
 function Interface.OnSelection(selectedInstance : Instance?)
