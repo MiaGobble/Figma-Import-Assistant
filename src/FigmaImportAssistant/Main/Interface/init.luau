@@ -98,7 +98,7 @@ local LoadingBusy = Scope:Value(false)
 local LoadingMessage = Scope:Value("Loading…")
 local SpinnerHost : Frame? = nil
 local SpinnerSpinning = false
-const LoadingSpinnerImage = "rbxassetid://17687447043"
+const LoadingSpinnerImage = "rbxassetid://17766445911"
 const SpinnerSecondsPerTurn = 0.75
 
 local function IsSyncWaitingStatus(status : string) : boolean
