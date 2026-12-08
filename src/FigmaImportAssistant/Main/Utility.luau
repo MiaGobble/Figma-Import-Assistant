@@ -23,12 +23,16 @@ function Utility.GetParentProperties(parent : Instance?) : (Vector2, Vector2)
 		return Size, Position
 	end
 
-	if parent:GetAttribute("FigmaSize") then
-		Size = parent:GetAttribute("FigmaSize")
+	local SizeAttribute = parent:GetAttribute("FigmaSize")
+
+	if typeof(SizeAttribute) == "Vector2" then
+		Size = SizeAttribute
 	end
 
-	if parent:GetAttribute("FigmaPosition") then
-		Position = parent:GetAttribute("FigmaPosition")
+	local PositionAttribute = parent:GetAttribute("FigmaPosition")
+
+	if typeof(PositionAttribute) == "Vector2" then
+		Position = PositionAttribute
 	end
 
 	return Size, Position
@@ -42,9 +46,18 @@ function Utility.ConvertToContextualScale(object : Instance, pixels : Vector2) :
 end
 
 function Utility.ApplyImage(imageLabel : Instance, image : string)
+	if not (imageLabel:IsA("ImageLabel") or imageLabel:IsA("ImageButton")) then
+		return
+	end
+
 	pcall(function()
 		local AssetId = image:gsub("rbxassetid://", "")
-		imageLabel.Image = `rbxassetid://{AssetId}`
+
+		if imageLabel:IsA("ImageLabel") then
+			imageLabel.Image = `rbxassetid://{AssetId}`
+		elseif imageLabel:IsA("ImageButton") then
+			imageLabel.Image = `rbxassetid://{AssetId}`
+		end
 	end)
 end
 

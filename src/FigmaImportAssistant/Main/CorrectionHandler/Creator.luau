@@ -116,28 +116,30 @@ local function ApplyImportedTextProperties(object : Instance, child : {[string] 
 		return
 	end
 
-	object.Text = child.Text or object.Text
-	local BaseTextSize = tonumber(child.TextSize) or object.TextSize
-	object.TextSize = BaseTextSize
-	object.TextColor3 = child.TextColor or object.TextColor3
-	object.TextXAlignment = Enum.TextXAlignment[Pure.MapFigmaTextXAlignment(child.TextAlignHorizontal)]
-	object.TextYAlignment = Enum.TextYAlignment[Pure.MapFigmaTextYAlignment(child.TextAlignVertical)]
+	-- Shared text props across TextLabel / TextButton / TextBox; cast to one concrete type for Luau.
+	local TextObject = object :: TextLabel
+	TextObject.Text = child.Text or TextObject.Text
+	local BaseTextSize = tonumber(child.TextSize) or TextObject.TextSize
+	TextObject.TextSize = BaseTextSize
+	TextObject.TextColor3 = child.TextColor or TextObject.TextColor3
+	TextObject.TextXAlignment = Enum.TextXAlignment[Pure.MapFigmaTextXAlignment(child.TextAlignHorizontal)]
+	TextObject.TextYAlignment = Enum.TextYAlignment[Pure.MapFigmaTextYAlignment(child.TextAlignVertical)]
 
 	local ResolvedFont = ResolveFontFromFigma(child.TextFontFamily, child.TextFontStyle)
 
 	if ResolvedFont then
-		object.FontFace = ResolvedFont
+		TextObject.FontFace = ResolvedFont
 	end
 
-	local ExistingPadding = object:FindFirstChild("FigmaTextPadding")
+	local ExistingPadding = TextObject:FindFirstChild("FigmaTextPadding")
 
 	if ScaleText then
-		object.TextScaled = true
+		TextObject.TextScaled = true
 
 		if not ExistingPadding then
 			ExistingPadding = Instance.new("UIPadding")
 			ExistingPadding.Name = "FigmaTextPadding"
-			ExistingPadding.Parent = object
+			ExistingPadding.Parent = TextObject
 		end
 
 		local ElementHeight = tonumber(child.Size and child.Size.Y) or 0
@@ -152,12 +154,15 @@ local function ApplyImportedTextProperties(object : Instance, child : {[string] 
 		end
 
 		local Padding = UDim.new(VerticalPaddingScale, 0)
-		ExistingPadding.PaddingTop = Padding
-		ExistingPadding.PaddingBottom = Padding
-		ExistingPadding.PaddingLeft = UDim.new(0, 0)
-		ExistingPadding.PaddingRight = UDim.new(0, 0)
+
+		if ExistingPadding:IsA("UIPadding") then
+			ExistingPadding.PaddingTop = Padding
+			ExistingPadding.PaddingBottom = Padding
+			ExistingPadding.PaddingLeft = UDim.new(0, 0)
+			ExistingPadding.PaddingRight = UDim.new(0, 0)
+		end
 	else
-		object.TextScaled = false
+		TextObject.TextScaled = false
 
 		if ExistingPadding and ExistingPadding:IsA("UIPadding") then
 			ExistingPadding:Destroy()
@@ -225,17 +230,23 @@ local function SyncUIGradient(object : Instance, gradient : {[string] : any}?, u
 		Existing.Parent = object
 	end
 
+	if not Existing:IsA("UIGradient") or not gradient then
+		return
+	end
+
 	local ColorKeypoints = {}
 	local TransparencyKeypoints = {}
+	local Colors = gradient.Colors or {}
+	local Transparencies = gradient.Transparencies or {}
 
-	for _, stop in gradient.Colors do
+	for _, stop in Colors do
 		table.insert(ColorKeypoints, ColorSequenceKeypoint.new(
 			math.clamp(tonumber(stop.Time) or 0, 0, 1),
 			Color3.new(tonumber(stop.R) or 0, tonumber(stop.G) or 0, tonumber(stop.B) or 0)
 		))
 	end
 
-	for _, stop in gradient.Transparencies do
+	for _, stop in Transparencies do
 		table.insert(TransparencyKeypoints, NumberSequenceKeypoint.new(
 			math.clamp(tonumber(stop.Time) or 0, 0, 1),
 			math.clamp(tonumber(stop.Transparency) or 0, 0, 1)
@@ -260,10 +271,11 @@ local function ApplyImportEnhancements(object : Instance, child : {[string] : an
 		object.BackgroundTransparency = 1
 	end
 
-	if (object:IsA("Frame") or object:IsA("CanvasGroup")) and RespectProperties then
-		object.BackgroundTransparency = 1 - (child.Opacity or 1)
-		object.BorderSizePixel = 0
-		object.BackgroundColor3 = child.Color or Color3.fromRGB(255, 255, 255)
+	if RespectProperties and (object:IsA("Frame") or object:IsA("CanvasGroup")) then
+		local StyledBackground = object :: Frame
+		StyledBackground.BackgroundTransparency = 1 - (child.Opacity or 1)
+		StyledBackground.BorderSizePixel = 0
+		StyledBackground.BackgroundColor3 = child.Color or Color3.fromRGB(255, 255, 255)
 	end
 
 	SyncUIGradient(object, child.Gradient, UseUIGradients)

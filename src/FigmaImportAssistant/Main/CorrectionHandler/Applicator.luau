@@ -134,7 +134,7 @@ local function ReadShadowOffset(shadow : {[string] : any}?) : Vector2
 end
 
 local function ResolveShadowReferenceSize(selectedInstance : Instance, figmaSize : Vector2) : Vector2
-	local AbsoluteSize = selectedInstance.AbsoluteSize
+	local AbsoluteSize = if selectedInstance:IsA("GuiObject") then selectedInstance.AbsoluteSize else Vector2.zero
 
 	-- UIShadow multiplies scale by AbsoluteSize. Using AbsoluteSize as the
 	-- denominator keeps rendered blur/offset/spread at full Figma pixels.
@@ -144,6 +144,26 @@ local function ResolveShadowReferenceSize(selectedInstance : Instance, figmaSize
 	end
 
 	return Vector2.new(math.max(figmaSize.X, 1), math.max(figmaSize.Y, 1))
+end
+
+local function ReadVector2Attribute(instance : Instance, attributeName : string, fallback : Vector2) : Vector2
+	local Value = instance:GetAttribute(attributeName)
+
+	if typeof(Value) == "Vector2" then
+		return Value
+	end
+
+	return fallback
+end
+
+local function ReadNumberAttribute(instance : Instance, attributeName : string, fallback : number) : number
+	local Value = instance:GetAttribute(attributeName)
+
+	if type(Value) == "number" then
+		return Value
+	end
+
+	return fallback
 end
 
 local function SyncUIShadow(selectedInstance : Instance, shadow : {[string] : any}?, figmaSize : Vector2, strokePixels : number, useUIShadow : boolean)
@@ -200,14 +220,16 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 		return
 	end
 
+	local ExistingSize = ReadVector2Attribute(selectedInstance, "FigmaSize", Vector2.new(100, 100))
+	local ExistingPosition = ReadVector2Attribute(selectedInstance, "FigmaPosition", Vector2.new(0, 0))
 	local Size = Vector2.new(
-		Utility.ToNumber(data.Size and data.Size.X, selectedInstance:GetAttribute("FigmaSize") and selectedInstance:GetAttribute("FigmaSize").X or 100),
-		Utility.ToNumber(data.Size and data.Size.Y, selectedInstance:GetAttribute("FigmaSize") and selectedInstance:GetAttribute("FigmaSize").Y or 100)
+		Utility.ToNumber(data.Size and data.Size.X, ExistingSize.X),
+		Utility.ToNumber(data.Size and data.Size.Y, ExistingSize.Y)
 	)
 
 	local Position = Vector2.new(
-		Utility.ToNumber(data.Position and data.Position.X, selectedInstance:GetAttribute("FigmaPosition") and selectedInstance:GetAttribute("FigmaPosition").X or 0),
-		Utility.ToNumber(data.Position and data.Position.Y, selectedInstance:GetAttribute("FigmaPosition") and selectedInstance:GetAttribute("FigmaPosition").Y or 0)
+		Utility.ToNumber(data.Position and data.Position.X, ExistingPosition.X),
+		Utility.ToNumber(data.Position and data.Position.Y, ExistingPosition.Y)
 	)
 
 	Utility.CreateUndoMarkerStart()
@@ -247,7 +269,7 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 		Utility.ToNumber(data.AnchorPoint and data.AnchorPoint.Y, selectedInstance.AnchorPoint.Y)
 	)
 
-	local Stroke = Utility.ToNumber(data.Stroke, selectedInstance:GetAttribute("FigmaStrokeThickness") or 0)
+	local Stroke = Utility.ToNumber(data.Stroke, ReadNumberAttribute(selectedInstance, "FigmaStrokeThickness", 0))
 	local UseUIShadow = ShouldUseUIShadow(selectedInstance, data)
 	local ShadowExpansion, ShadowOffset = GetShadowExpansionAndOffset(data.Shadow)
 
@@ -272,19 +294,24 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 	local UsesLegacyXYPosition = data.PositionSource ~= "relativeTransform"
 	local GeometrySize = Size
 	local GeometryPosition = Position
+	local Parent = selectedInstance.Parent
 
 	if UsesLegacyXYPosition then
 		GeometrySize = CorrectedSize
 		GeometryPosition = CorrectedPosition
 
-		if selectedInstance.Parent:GetAttribute("FigmaStrokeThickness") then
-			local ParentStrokeOffset = selectedInstance.Parent:GetAttribute("FigmaStrokeThickness") - Stroke
-			GeometrySize -= Vector2.new(ParentStrokeOffset, ParentStrokeOffset) * 2
-			GeometryPosition += Vector2.new(ParentStrokeOffset, ParentStrokeOffset)
-		end
+		if Parent then
+			local ParentStroke = ReadNumberAttribute(Parent, "FigmaStrokeThickness", 0)
 
-		if selectedInstance.Parent:GetAttribute("IsFigmaImportGroup") then
-			GeometryPosition -= selectedInstance.Parent:GetAttribute("FigmaPosition")
+			if Parent:GetAttribute("FigmaStrokeThickness") ~= nil then
+				local ParentStrokeOffset = ParentStroke - Stroke
+				GeometrySize -= Vector2.new(ParentStrokeOffset, ParentStrokeOffset) * 2
+				GeometryPosition += Vector2.new(ParentStrokeOffset, ParentStrokeOffset)
+			end
+
+			if Parent:GetAttribute("IsFigmaImportGroup") then
+				GeometryPosition -= ReadVector2Attribute(Parent, "FigmaPosition", Vector2.zero)
+			end
 		end
 	end
 
