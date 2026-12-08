@@ -621,8 +621,11 @@ local function BuildEditor(parent)
 			end),
 		}),
 		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildButton(Scope, Seam, Jian, "To ScrollingFrame", IsAnyUIObjectElementEnabled, UDim2.fromScale(1, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "To ScrollingFrame", IsAnyUIObjectElementEnabled, Builders.HalfWidth, function()
 				RunCallbacks(ConvertInstanceCallbacks, "ScrollingFrame", CurrentSelectedInstance.Value)
+			end),
+			Builders.BuildButton(Scope, Seam, Jian, "To CanvasGroup", IsAnyUIObjectElementEnabled, Builders.HalfWidth, function()
+				RunCallbacks(ConvertInstanceCallbacks, "CanvasGroup", CurrentSelectedInstance.Value)
 			end),
 		}),
 	}, ScrollingList)

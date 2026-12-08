@@ -41,7 +41,7 @@ Quick-create: ImageLabel, ImageButton, TextLabel, TextButton, TextBox, Frame, Sc
 
 ![](/convert-selected.png)
 
-Convert the selection while keeping what can copy across: ImageLabel / ImageButton, Frame / ScrollingFrame, TextLabel / TextButton / TextBox.
+Convert the selection while keeping what can copy across: ImageLabel / ImageButton, Frame / CanvasGroup / ScrollingFrame, TextLabel / TextButton / TextBox.
 
 ## Image Mapping
 

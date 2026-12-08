@@ -17,6 +17,7 @@ SmokeContract.RequiredLabels = {
 	"UI Shadows",
 	"Instance Building",
 	"Convert Selected",
+	"To CanvasGroup",
 	"Image Mapping",
 	"Open Image Mapping Widget",
 	"Opportunistic Import",
