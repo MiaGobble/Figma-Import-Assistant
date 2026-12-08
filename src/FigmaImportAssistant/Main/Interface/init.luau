@@ -379,21 +379,23 @@ local function BuildHome(parent)
 	local QueuePanel = Scope:New("Frame", {
 		Parent = HomeList,
 		BackgroundTransparency = 0,
-		BackgroundColor3 = Color3.fromRGB(40, 40, 40),
+		BackgroundColor3 = Color3.fromRGB(64, 64, 64),
 		BorderSizePixel = 0,
+		ClipsDescendants = true,
 		Visible = QueueVisible,
-		Size = UDim2.new(1, 0, 0, 92),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(1, 0, 0, 0),
 		[Seam.Children] = {
-			Scope:New("UICorner", {CornerRadius = UDim.new(0, 6)}),
+			Scope:New("UICorner", {CornerRadius = UDim.new(0, 8)}),
 			Scope:New("UIPadding", {
-				PaddingTop = UDim.new(0, 8),
-				PaddingBottom = UDim.new(0, 8),
-				PaddingLeft = UDim.new(0, 8),
-				PaddingRight = UDim.new(0, 8),
+				PaddingTop = UDim.new(0, 10),
+				PaddingBottom = UDim.new(0, 10),
+				PaddingLeft = UDim.new(0, 10),
+				PaddingRight = UDim.new(0, 10),
 			}),
 			Scope:New("UIListLayout", {
 				FillDirection = Enum.FillDirection.Vertical,
-				Padding = UDim.new(0, 6),
+				Padding = UDim.new(0, 8),
 				SortOrder = Enum.SortOrder.LayoutOrder,
 			}),
 			Scope:New(Jian.Text, {
@@ -406,13 +408,14 @@ local function BuildHome(parent)
 				Text = QueueSummary,
 				Size = UDim2.new(1, 0, 0, 18),
 				TextXAlignment = Enum.TextXAlignment.Left,
-				TextColor3 = Color3.fromRGB(200, 200, 200),
+				TextColor3 = Color3.fromRGB(210, 210, 210),
 				LayoutOrder = 2,
 			}),
 			Scope:New("Frame", {
-				BackgroundColor3 = Color3.fromRGB(60, 60, 60),
+				BackgroundColor3 = Color3.fromRGB(40, 40, 40),
 				BorderSizePixel = 0,
-				Size = UDim2.new(1, 0, 0, 6),
+				ClipsDescendants = true,
+				Size = UDim2.new(1, 0, 0, 8),
 				LayoutOrder = 3,
 				[Seam.Children] = {
 					Scope:New("UICorner", {CornerRadius = UDim.new(1, 0)}),
@@ -428,26 +431,27 @@ local function BuildHome(parent)
 					}),
 				},
 			}),
-			Builders.BuildRow(Scope, Seam, Jian, {
-				Builders.BuildButton(Scope, Seam, Jian, "Accept", AlwaysEnabled, UDim2.fromScale(0.45, 1), function()
-					local Ok, Err = pcall(function()
-						RunWithLoading("Importing…", function()
-							SyncSession.AcceptPending()
-						end)
-					end)
-
-					if not Ok then
-						warn(Err)
-					end
-				end),
-				Builders.BuildButton(Scope, Seam, Jian, "Decline", AlwaysEnabled, UDim2.fromScale(0.45, 1), function()
-					SyncSession.DeclinePending("declined")
-				end),
-			}, 28),
 		},
 	})
 
-	-- Keep LayoutOrder on queue row children; Jian Text may not use LayoutOrder via props on Frame children above.
+	local QueueActions = Builders.BuildRow(Scope, Seam, Jian, {
+		Builders.BuildButton(Scope, Seam, Jian, "Accept", AlwaysEnabled, Builders.HalfWidth, function()
+			local Ok, Err = pcall(function()
+				RunWithLoading("Importing…", function()
+					SyncSession.AcceptPending()
+				end)
+			end)
+
+			if not Ok then
+				warn(Err)
+			end
+		end),
+		Builders.BuildButton(Scope, Seam, Jian, "Decline", AlwaysEnabled, Builders.HalfWidth, function()
+			SyncSession.DeclinePending("declined")
+		end),
+	}, 30)
+	QueueActions.Parent = QueuePanel
+	QueueActions.LayoutOrder = 4
 	QueuePanel.LayoutOrder = 0
 
 	Builders.BuildRow(Scope, Seam, Jian, {
@@ -929,8 +933,23 @@ function Interface.Init()
 	EnsureSpinnerLoop()
 
 	RunService.Heartbeat:Connect(function()
-		if ImportQueue.GetPending() then
-			QueueProgress.Value = ImportQueue.GetProgress()
+		local Pending = ImportQueue.GetPending()
+
+		if not Pending then
+			return
+		end
+
+		QueueProgress.Value = ImportQueue.GetProgress()
+
+		-- Backup for plugin contexts where task.delay can miss the expire.
+		if ImportQueue.GetRemainingSeconds() <= 0 then
+			local Ok, Err = pcall(function()
+				SyncSession.DeclinePending("expired")
+			end)
+
+			if not Ok then
+				warn(Err)
+			end
 		end
 	end)
 

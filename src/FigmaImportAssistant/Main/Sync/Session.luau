@@ -240,8 +240,21 @@ local function BeginQueue(requestId : string, payload : {[string] : any})
 	SetStatus("Awaiting confirmation")
 	CancelExpireThread()
 	ExpireThread = task.delay(Protocol.QueueTimeoutSeconds, function()
-		if ImportQueue.GetPending() and ImportQueue.GetPending().RequestId == requestId then
+		ExpireThread = nil
+		local Pending = ImportQueue.GetPending()
+
+		if not Pending or Pending.RequestId ~= requestId then
+			return
+		end
+
+		local Ok, Err = pcall(function()
 			Session.DeclinePending("expired")
+		end)
+
+		if not Ok then
+			ImportQueue.Clear()
+			SetStatus("Import expired")
+			warn(`Sync import expire failed: {Err}`)
 		end
 	end)
 end
