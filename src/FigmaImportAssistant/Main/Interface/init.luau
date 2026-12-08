@@ -344,7 +344,7 @@ local function BuildHome(parent)
 	QueuePanel.LayoutOrder = 0
 
 	Builders.BuildRow(Scope, Seam, Jian, {
-		Builders.BuildButton(Scope, Seam, Jian, SyncConnectButtonText, AlwaysEnabled, UDim2.fromScale(0.95, 1), function()
+		Builders.BuildButton(Scope, Seam, Jian, SyncConnectButtonText, AlwaysEnabled, UDim2.fromScale(1, 1), function()
 			if SyncClient.IsConnected() then
 				SyncSession.Disconnect()
 				return
@@ -363,7 +363,7 @@ local function BuildHome(parent)
 	}, 32).Parent = HomeList
 
 	Builders.BuildRow(Scope, Seam, Jian, {
-		Builders.BuildButton(Scope, Seam, Jian, "Open Editor", AlwaysEnabled, UDim2.fromScale(0.95, 1), function()
+		Builders.BuildButton(Scope, Seam, Jian, "Open Editor", AlwaysEnabled, UDim2.fromScale(1, 1), function()
 			ViewMode.Value = "editor"
 		end),
 	}, 32).Parent = HomeList
@@ -396,7 +396,7 @@ local function BuildEditor(parent)
 	})
 
 	Builders.BuildRow(Scope, Seam, Jian, {
-		Builders.BuildButton(Scope, Seam, Jian, "Back to Home", AlwaysEnabled, UDim2.fromScale(0.95, 1), function()
+		Builders.BuildButton(Scope, Seam, Jian, "Back to Home", AlwaysEnabled, UDim2.fromScale(1, 1), function()
 			ViewMode.Value = "home"
 		end),
 	}, 28).Parent = ScrollingList
@@ -513,7 +513,7 @@ local function BuildEditor(parent)
 			end),
 		}),
 		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildButton(Scope, Seam, Jian, "To ScrollingFrame", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.95, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "To ScrollingFrame", IsAnyUIObjectElementEnabled, UDim2.fromScale(1, 1), function()
 				RunCallbacks(ConvertInstanceCallbacks, "ScrollingFrame", CurrentSelectedInstance.Value)
 			end),
 		}),
@@ -521,7 +521,7 @@ local function BuildEditor(parent)
 
 	Builders.BuildSection(Scope, Seam, Jian, "Image Mapping", {
 		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildButton(Scope, Seam, Jian, "Open Image Mapping Widget", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.95, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "Open Image Mapping Widget", IsAnyUIObjectElementEnabled, UDim2.fromScale(1, 1), function()
 				RunCallbacks(OpenImageMapperCallbacks)
 			end),
 		}),
@@ -577,7 +577,7 @@ local function BuildEditor(parent)
 
 	table.insert(AutoImportChildren, InputRefs.ImportJSON)
 	table.insert(AutoImportChildren, Builders.BuildRow(Scope, Seam, Jian, {
-		Builders.BuildButton(Scope, Seam, Jian, "Auto Import", IsAutoImportElementEnabled, UDim2.fromScale(0.95, 1), function()
+		Builders.BuildButton(Scope, Seam, Jian, "Auto Import", IsAutoImportElementEnabled, UDim2.fromScale(1, 1), function()
 			Data.ApplyImportSettingsToRoot(Seam, CurrentSelectedInstance.Value, SettingValues)
 			RunCallbacks(AutoImportCallbacks, Builders.ReadText(InputRefs, "ImportJSON"), CurrentSelectedInstance.Value)
 			InputRefs.ImportJSON.Text = ""
