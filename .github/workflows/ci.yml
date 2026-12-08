@@ -50,6 +50,20 @@ jobs:
         with:
           cache: true
 
+      # pesde downloads engines via api.github.com; anonymous shared-runner IPs get 403.
+      # Write the token before any `pesde` invocation so engine fetch is authenticated.
+      - name: Authenticate pesde GitHub downloads
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$HOME/.pesde"
+          printf '%s\n' \
+            'default_index = "https://github.com/pesde-pkg/index"' \
+            '' \
+            '[tokens]' \
+            "\"https://github.com\" = \"Bearer ${GITHUB_TOKEN}\"" \
+            > "$HOME/.pesde/config.toml"
+
       - name: Install pesde packages
         run: pesde install
 
