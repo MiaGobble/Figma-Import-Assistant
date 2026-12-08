@@ -1,5 +1,9 @@
 local Builders = {}
 
+-- Fill a BuildRow with default 8px gaps: 2-col / 3-col.
+Builders.HalfWidth = UDim2.new(0.5, -4, 1, 0)
+Builders.ThirdWidth = UDim2.new(1 / 3, -16 / 3, 1, 0)
+
 function Builders.RegisterInput(inputRefs : {[string] : any}, key : string, input : any) : any
 	inputRefs[key] = input
 	return input
@@ -39,7 +43,7 @@ function Builders.BuildTextInput(scope : any, inputRefs : {[string] : any}, jian
 	-- Default fills a 2-column BuildRow with 8px horizontal padding: 0.5*W - 4 each.
 	return Builders.RegisterInput(inputRefs, key, scope:New(jian.TextBox, {
 		Title = title,
-		Size = width or UDim2.new(0.5, -4, 1, 0),
+		Size = width or Builders.HalfWidth,
 		Active = activeState,
 	}))
 end

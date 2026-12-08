@@ -471,7 +471,7 @@ local function BuildHome(parent)
 		table.insert(SyncSettingsChildren, row)
 	end
 
-	Builders.BuildSection(Scope, Seam, Jian, "Sync Settings", SyncSettingsChildren, HomeList)
+	Builders.BuildSection(Scope, Seam, Jian, "Sync Settings", SyncSettingsChildren, HomeList, true)
 end
 
 local function BuildEditor(parent)
@@ -563,35 +563,35 @@ local function BuildEditor(parent)
 
 	Builders.BuildSection(Scope, Seam, Jian, "Instance Building", {
 		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildButton(Scope, Seam, Jian, "New ImageLabel", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "New ImageLabel", IsDefaultElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(CreateInstanceCallbacks, "ImageLabel", CurrentSelectedInstance.Value)
 			end),
-			Builders.BuildButton(Scope, Seam, Jian, "New ImageButton", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "New ImageButton", IsDefaultElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(CreateInstanceCallbacks, "ImageButton", CurrentSelectedInstance.Value)
 			end),
-			Builders.BuildButton(Scope, Seam, Jian, "New TextLabel", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "New TextLabel", IsDefaultElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(CreateInstanceCallbacks, "TextLabel", CurrentSelectedInstance.Value)
 			end),
 		}),
 		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildButton(Scope, Seam, Jian, "New TextButton", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "New TextButton", IsDefaultElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(CreateInstanceCallbacks, "TextButton", CurrentSelectedInstance.Value)
 			end),
-			Builders.BuildButton(Scope, Seam, Jian, "New TextBox", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "New TextBox", IsDefaultElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(CreateInstanceCallbacks, "TextBox", CurrentSelectedInstance.Value)
 			end),
-			Builders.BuildButton(Scope, Seam, Jian, "New Frame", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "New Frame", IsDefaultElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(CreateInstanceCallbacks, "Frame", CurrentSelectedInstance.Value)
 			end),
 		}),
 		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildButton(Scope, Seam, Jian, "New ScrollingFrame", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "New ScrollingFrame", IsDefaultElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(CreateInstanceCallbacks, "ScrollingFrame", CurrentSelectedInstance.Value)
 			end),
-			Builders.BuildButton(Scope, Seam, Jian, "New UICorner", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "New UICorner", IsDefaultElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(CreateInstanceCallbacks, "UICorner", CurrentSelectedInstance.Value)
 			end),
-			Builders.BuildButton(Scope, Seam, Jian, "New UIStroke", IsDefaultElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "New UIStroke", IsDefaultElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(CreateInstanceCallbacks, "UIStroke", CurrentSelectedInstance.Value)
 			end),
 		}),
@@ -599,24 +599,24 @@ local function BuildEditor(parent)
 
 	Builders.BuildSection(Scope, Seam, Jian, "Convert Selected", {
 		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildButton(Scope, Seam, Jian, "To ImageLabel", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "To ImageLabel", IsAnyUIObjectElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(ConvertInstanceCallbacks, "ImageLabel", CurrentSelectedInstance.Value)
 			end),
-			Builders.BuildButton(Scope, Seam, Jian, "To ImageButton", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "To ImageButton", IsAnyUIObjectElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(ConvertInstanceCallbacks, "ImageButton", CurrentSelectedInstance.Value)
 			end),
-			Builders.BuildButton(Scope, Seam, Jian, "To Frame", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "To Frame", IsAnyUIObjectElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(ConvertInstanceCallbacks, "Frame", CurrentSelectedInstance.Value)
 			end),
 		}),
 		Builders.BuildRow(Scope, Seam, Jian, {
-			Builders.BuildButton(Scope, Seam, Jian, "To TextLabel", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "To TextLabel", IsAnyUIObjectElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(ConvertInstanceCallbacks, "TextLabel", CurrentSelectedInstance.Value)
 			end),
-			Builders.BuildButton(Scope, Seam, Jian, "To TextButton", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "To TextButton", IsAnyUIObjectElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(ConvertInstanceCallbacks, "TextButton", CurrentSelectedInstance.Value)
 			end),
-			Builders.BuildButton(Scope, Seam, Jian, "To TextBox", IsAnyUIObjectElementEnabled, UDim2.fromScale(0.3, 1), function()
+			Builders.BuildButton(Scope, Seam, Jian, "To TextBox", IsAnyUIObjectElementEnabled, Builders.ThirdWidth, function()
 				RunCallbacks(ConvertInstanceCallbacks, "TextBox", CurrentSelectedInstance.Value)
 			end),
 		}),
