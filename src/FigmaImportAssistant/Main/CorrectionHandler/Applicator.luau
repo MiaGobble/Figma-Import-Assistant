@@ -331,23 +331,36 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 	local UseUIShadow = ShouldUseUIShadow(selectedInstance, data)
 	local ShadowExpansion, ShadowOffset = GetShadowExpansionAndOffset(data.Shadow)
 	local IsImageHost = Pure.IsImageClass(selectedInstance)
+	local Rotation = Utility.ToNumber(data.Rotation, selectedInstance.Rotation)
+	local A, B, C, D, X, Y = ReadRelativeTransformComponents(data)
 
-	-- UIShadow draws outside the host; do not inflate layout for it.
-	-- Image PNGs bake effects; prefer absoluteRenderBounds from Figma (matches exportAsync).
-	local LayoutShadowExpansion = if UseUIShadow then Vector2.zero else ShadowExpansion
-	local LayoutShadowOffset = if UseUIShadow then Vector2.zero else ShadowOffset
-	local CorrectedSize, ContentInset = GetLayoutInflation(Size, Stroke, LayoutShadowExpansion, LayoutShadowOffset)
+	-- absoluteRenderBounds is axis-aligned in page space. Only safe when the
+	-- ImageLabel is not also rotated (exportAsync already bakes rotation into the PNG).
+	local IsAxisAlignedImage = IsImageHost and math.abs(Rotation) < 0.5
+
+	-- Frames with UIStroke/UIShadow keep Figma width/height as-is (effects draw outside).
+	-- Image PNGs bake stroke+shadow; size to absoluteRenderBounds (or estimate).
+	local CorrectedSize = Size
+	local ContentInset = Vector2.zero
+	local UseBakedRenderBounds = false
 
 	if IsImageHost then
 		local RenderSize, RenderInset = GetRenderBoundsInflation(data, Size)
 
-		if RenderSize and RenderInset then
+		if IsAxisAlignedImage and RenderSize and RenderInset then
 			CorrectedSize = RenderSize
 			ContentInset = RenderInset
+			UseBakedRenderBounds = true
+			Rotation = 0
+		elseif Pure.HasMeaningfulShadow(data.Shadow) or Stroke > 0 then
+			CorrectedSize, ContentInset = GetLayoutInflation(Size, Stroke, ShadowExpansion, ShadowOffset)
 		end
+	elseif not UseUIShadow then
+		-- Legacy non-image path: inflate for property-field shadows / baked stroke.
+		CorrectedSize, ContentInset = GetLayoutInflation(Size, Stroke, ShadowExpansion, ShadowOffset)
 	end
 
-	-- Parent image/stroke inflation: shift this child into the parent's content box.
+	-- Parent image inflation: shift this child into the parent's content box.
 	local Parent = selectedInstance.Parent
 	local ParentContentInset = Vector2.zero
 
@@ -386,19 +399,22 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 		end
 	end
 
-	local Rotation = Utility.ToNumber(data.Rotation, selectedInstance.Rotation)
 	local FinalPositionWithAnchor = nil
-	local A, B, C, D, X, Y = ReadRelativeTransformComponents(data)
 	local AnchorOffsetPixels = Vector2.new(GeometrySize.X * AnchorPoint.X, GeometrySize.Y * AnchorPoint.Y)
 
 	if data.PositionSource == "relativeTransform" and A ~= nil then
 		-- relativeTransform translation is the content top-left; move to expanded top-left.
 		local TopLeft = Vector2.new(X, Y) + ParentContentInset - ContentInset
 
-		FinalPositionWithAnchor = Vector2.new(
-			TopLeft.X + A * AnchorOffsetPixels.X + C * AnchorOffsetPixels.Y,
-			TopLeft.Y + B * AnchorOffsetPixels.X + D * AnchorOffsetPixels.Y
-		)
+		if UseBakedRenderBounds then
+			-- PNG is axis-aligned; ignore matrix rotation (already baked into pixels).
+			FinalPositionWithAnchor = TopLeft + AnchorOffsetPixels
+		else
+			FinalPositionWithAnchor = Vector2.new(
+				TopLeft.X + A * AnchorOffsetPixels.X + C * AnchorOffsetPixels.Y,
+				TopLeft.Y + B * AnchorOffsetPixels.X + D * AnchorOffsetPixels.Y
+			)
+		end
 	else
 		FinalPositionWithAnchor = GeometryPosition + RotateVector(AnchorOffsetPixels, Rotation)
 	end

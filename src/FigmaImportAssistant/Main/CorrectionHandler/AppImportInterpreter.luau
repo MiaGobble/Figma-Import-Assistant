@@ -279,6 +279,26 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			PositionSource = "relativeTransform"
 		end
 
+		local RenderBounds = child.renderBounds or child.RenderBounds
+		local RenderSize = nil
+		local RenderInset = nil
+
+		if type(RenderBounds) == "table" then
+			local RenderWidth = tonumber(RenderBounds.width or RenderBounds.Width)
+			local RenderHeight = tonumber(RenderBounds.height or RenderBounds.Height)
+
+			if RenderWidth and RenderWidth > 0 and RenderHeight and RenderHeight > 0 then
+				RenderSize = {
+					X = RenderWidth,
+					Y = RenderHeight,
+				}
+				RenderInset = {
+					X = tonumber(RenderBounds.insetX or RenderBounds.InsetX) or 0,
+					Y = tonumber(RenderBounds.insetY or RenderBounds.InsetY) or 0,
+				}
+			end
+		end
+
 		local Interpretation = {
 			Size = {
 				X = child.width,
@@ -292,6 +312,8 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 
 			PositionSource = PositionSource,
 			RelativeTransform = RelativeTransform,
+			RenderSize = RenderSize,
+			RenderInset = RenderInset,
 
 			Rotation = Rotation,
 
