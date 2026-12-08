@@ -18,6 +18,7 @@ local Pure = require(script.Parent.Parent.Pure)
 local StatusHandlers : {(status : string) -> ()} = {}
 local StatusText = "Disconnected"
 local ExpireThread : thread? = nil
+local FigmaWaitThread : thread? = nil
 
 local function SetStatus(status : string)
 	StatusText = status
@@ -32,6 +33,29 @@ local function CancelExpireThread()
 		task.cancel(ExpireThread)
 		ExpireThread = nil
 	end
+end
+
+local function CancelFigmaWaitThread()
+	if FigmaWaitThread then
+		task.cancel(FigmaWaitThread)
+		FigmaWaitThread = nil
+	end
+end
+
+local function BeginFigmaWaitTimeout()
+	CancelFigmaWaitThread()
+	FigmaWaitThread = task.delay(Protocol.FigmaWaitTimeoutSeconds, function()
+		FigmaWaitThread = nil
+
+		if StatusText ~= "Waiting for Figma…" then
+			return
+		end
+
+		CancelExpireThread()
+		ImportQueue.Clear()
+		Client.Disconnect()
+		SetStatus("Figma timed out")
+	end)
 end
 
 local function CountNodes(nodes : {any}) : number
@@ -90,7 +114,7 @@ function Session.GetStatus() : string
 end
 
 function Session.PushSettings()
-	if not Client.IsConnected() then
+	if not Client.IsConnected() or not Client.IsPaired() then
 		return
 	end
 
@@ -112,6 +136,7 @@ end
 
 function Session.Disconnect()
 	CancelExpireThread()
+	CancelFigmaWaitThread()
 	ImportQueue.Clear()
 	Client.Disconnect()
 	SetStatus("Disconnected")
@@ -265,23 +290,40 @@ Client.OnMessage(function(message)
 	local RequestId = message.requestId or HttpService:GenerateGUID(false)
 
 	if MessageType == Protocol.Types.Hello then
-		SetStatus("Connected")
-		Session.PushSettings()
+		if Client.IsPaired() then
+			CancelFigmaWaitThread()
+			SetStatus("Synced")
+			Session.PushSettings()
+		else
+			SetStatus("Waiting for Figma…")
+			BeginFigmaWaitTimeout()
+		end
+
 		return
 	end
 
 	if MessageType == Protocol.Types.Paired then
 		if Payload.paired == true then
+			CancelFigmaWaitThread()
 			SetStatus("Synced")
 			Session.PushSettings()
 		else
 			SetStatus("Waiting for Figma…")
+			BeginFigmaWaitTimeout()
 		end
 
 		return
 	end
 
 	if MessageType == Protocol.Types.ImportRequest then
+		if not Client.IsPaired() then
+			Client.Send(Protocol.Types.ImportDeclined, {
+				reason = "not_paired",
+				error = "Studio is not synced with Figma.",
+			}, RequestId)
+			return
+		end
+
 		local NodeCount = CountNodes(Payload.nodes or {})
 		Payload._summary = {
 			nodeCount = NodeCount,
@@ -293,7 +335,19 @@ Client.OnMessage(function(message)
 	end
 
 	if MessageType == Protocol.Types.Error then
-		SetStatus(`Sync error: {Payload.message or "unknown"}`)
+		local ErrorMessage = tostring(Payload.message or "unknown")
+
+		-- Expected while Figma has not joined yet; keep waiting instead of sticking on Sync error.
+		if string.find(ErrorMessage, "No figma client", 1, true) then
+			if Client.IsConnected() and not Client.IsPaired() then
+				SetStatus("Waiting for Figma…")
+				BeginFigmaWaitTimeout()
+			end
+
+			return
+		end
+
+		SetStatus(`Sync error: {ErrorMessage}`)
 	end
 end)
 

@@ -4,6 +4,7 @@ local Protocol = {}
 Protocol.DefaultUrl = "ws://localhost:3847"
 Protocol.DefaultPort = 3847
 Protocol.QueueTimeoutSeconds = 15
+Protocol.FigmaWaitTimeoutSeconds = 3
 
 Protocol.Types = {
 	Hello = "hello",

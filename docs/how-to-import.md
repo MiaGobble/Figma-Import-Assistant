@@ -68,6 +68,7 @@ Sync fills image ids during upload. [Image Mapping](./image-mapping.md) is for c
 ## Notes
 
 - Sync WebSockets are edit-mode only. Stop playtesting first.
+- Studio only stays connected when Figma is paired. After Connect, it waits up to 3 seconds for Figma (loading overlay). If Figma never pairs, status becomes **Figma timed out** and Studio disconnects. Start Sync in Figma first, then Connect in Studio.
 - Sync Host uploads Open Cloud **Image** assets for Figma (`rbxassetid://…` on `ImageLabel` / `ImageButton`).
 - Unchanged PNGs reuse a content-hash → `assetId` cache in Figma `clientStorage`.
 - Rasterized nodes follow the same class rules as Studio (tags + Infer Frames / Infer Text).
