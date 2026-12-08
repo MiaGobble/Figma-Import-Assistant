@@ -158,6 +158,38 @@ function cornerRadiiForNode(node) {
     };
 }
 
+// PNG export includes effects. absoluteRenderBounds is the real bitmap size;
+// absoluteBoundingBox is the content box. Inset = content origin within the PNG.
+function renderBoundsForNode(node) {
+    if (!node || !("absoluteRenderBounds" in node) || !node.absoluteRenderBounds) {
+        return null;
+    }
+
+    const render = node.absoluteRenderBounds;
+    const box = node.absoluteBoundingBox;
+    const width = safeNumber(render.width, 0);
+    const height = safeNumber(render.height, 0);
+
+    if (width <= 0 || height <= 0) {
+        return null;
+    }
+
+    let insetX = 0;
+    let insetY = 0;
+
+    if (box) {
+        insetX = safeNumber(box.x, 0) - safeNumber(render.x, 0);
+        insetY = safeNumber(box.y, 0) - safeNumber(render.y, 0);
+    }
+
+    return {
+        width,
+        height,
+        insetX,
+        insetY,
+    };
+}
+
 function relativeTransformForNode(node) {
     if (!("relativeTransform" in node)) {
         return null;
@@ -287,7 +319,10 @@ async function exportSceneNodePng(sceneNode) {
     const hidden = collectImageExportHideTargets(sceneNode);
 
     try {
-        return await sceneNode.exportAsync({ format: "PNG" });
+        // Measure after hide-targets so bounds match the PNG that exportAsync emits.
+        const bounds = renderBoundsForNode(sceneNode);
+        const bytes = await sceneNode.exportAsync({ format: "PNG" });
+        return { bytes, bounds };
     } finally {
         restoreHiddenNodes(hidden);
     }
@@ -324,6 +359,7 @@ async function readNode(node) {
         cornerRadii: cornerRadiiForNode(node),
         text: textPropsForNode(node),
         autoLayout: autoLayoutPropsForNode(node),
+        renderBounds: renderBoundsForNode(node),
         children: [],
     };
 
@@ -746,7 +782,8 @@ async function exportSelectionWithImages(options) {
             label,
         });
 
-        const bytes = await exportSceneNodePng(sceneNode);
+        const exportedImage = await exportSceneNodePng(sceneNode);
+        const bytes = exportedImage.bytes;
         const contentHash = await hashPngBytes(bytes);
         const cacheKey = imageCacheLookupKey(userId, contentHash);
         let assetId = readCachedAssetId(imageCache, cacheKey);
@@ -775,6 +812,10 @@ async function exportSelectionWithImages(options) {
         }
 
         exportedNode.imageAssetId = assetId;
+        // Prefer bounds measured with the same hide-set as the PNG.
+        if (exportedImage.bounds) {
+            exportedNode.renderBounds = exportedImage.bounds;
+        }
         imageMap[exportedNode.id] = assetId;
 
         figma.ui.postMessage({

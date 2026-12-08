@@ -23,9 +23,13 @@ function Utility.GetParentProperties(parent : Instance?) : (Vector2, Vector2)
 		return Size, Position
 	end
 
+	-- Prefer layout size when the parent was expanded for baked shadows / stroke.
+	local LayoutSizeAttribute = parent:GetAttribute("FigmaLayoutSize")
 	local SizeAttribute = parent:GetAttribute("FigmaSize")
 
-	if typeof(SizeAttribute) == "Vector2" then
+	if typeof(LayoutSizeAttribute) == "Vector2" then
+		Size = LayoutSizeAttribute
+	elseif typeof(SizeAttribute) == "Vector2" then
 		Size = SizeAttribute
 	end
 
@@ -52,12 +56,8 @@ function Utility.ApplyImage(imageLabel : Instance, image : string)
 
 	pcall(function()
 		local AssetId = image:gsub("rbxassetid://", "")
-
-		if imageLabel:IsA("ImageLabel") then
-			imageLabel.Image = `rbxassetid://{AssetId}`
-		elseif imageLabel:IsA("ImageButton") then
-			imageLabel.Image = `rbxassetid://{AssetId}`
-		end
+		local ImageObject = imageLabel :: ImageLabel
+		ImageObject.Image = `rbxassetid://{AssetId}`
 	end)
 end
 
