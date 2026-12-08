@@ -76,6 +76,82 @@ Seam.OnChanged(ViewMode, function()
 	PageProgress.Value = if ViewMode.Value == "editor" then 1 else 0
 end)
 
+local LoadingBusy = Scope:Value(false)
+local LoadingMessage = Scope:Value("Loading…")
+local SpinnerHost : Frame? = nil
+local SpinnerSpinning = false
+const LoadingSpinnerImage = "rbxassetid://17687447043"
+const SpinnerSecondsPerTurn = 0.75
+
+local function IsSyncWaitingStatus(status : string) : boolean
+	return string.find(status, "Connecting", 1, true) ~= nil
+		or string.find(status, "Waiting for Figma", 1, true) ~= nil
+end
+
+local function IsLoadingActive() : boolean
+	return LoadingBusy.Value == true or IsSyncWaitingStatus(SyncStatusText.Value)
+end
+
+local IsLoadingOverlayVisible = Scope:Computed(function(Use)
+	return Use(LoadingBusy) == true or IsSyncWaitingStatus(Use(SyncStatusText))
+end)
+
+local LoadingOverlayText = Scope:Computed(function(Use)
+	if Use(LoadingBusy) == true then
+		local Message = Use(LoadingMessage)
+
+		if type(Message) == "string" and Message ~= "" then
+			return Message
+		end
+
+		return "Loading…"
+	end
+
+	return Use(SyncStatusText)
+end)
+
+local function EnsureSpinnerLoop()
+	if SpinnerSpinning then
+		return
+	end
+
+	SpinnerSpinning = true
+
+	task.spawn(function()
+		while SpinnerSpinning do
+			local Delta = task.wait()
+
+			if SpinnerHost and IsLoadingActive() then
+				SpinnerHost.Rotation += (Delta / SpinnerSecondsPerTurn) * 360
+
+				if SpinnerHost.Rotation >= 360 or SpinnerHost.Rotation <= -360 then
+					SpinnerHost.Rotation %= 360
+				end
+			end
+		end
+	end)
+end
+
+local function BeginLoading(message : string)
+	LoadingMessage.Value = message
+	LoadingBusy.Value = true
+	EnsureSpinnerLoop()
+end
+
+local function EndLoading()
+	LoadingBusy.Value = false
+end
+
+local function RunWithLoading(message : string, callback : () -> ())
+	BeginLoading(message)
+	local Ok, Err = pcall(callback)
+	EndLoading()
+
+	if not Ok then
+		error(Err)
+	end
+end
+
 local IsDefaultElementEnabled = Scope:Computed(function(Use)
 	return Use(CurrentSelectedInstance) ~= nil
 end)
@@ -337,7 +413,9 @@ local function BuildHome(parent)
 			Builders.BuildRow(Scope, Seam, Jian, {
 				Builders.BuildButton(Scope, Seam, Jian, "Accept", AlwaysEnabled, UDim2.fromScale(0.45, 1), function()
 					local Ok, Err = pcall(function()
-						SyncSession.AcceptPending()
+						RunWithLoading("Importing…", function()
+							SyncSession.AcceptPending()
+						end)
 					end)
 
 					if not Ok then
@@ -608,9 +686,17 @@ local function BuildEditor(parent)
 	table.insert(AutoImportChildren, InputRefs.ImportJSON)
 	table.insert(AutoImportChildren, Builders.BuildRow(Scope, Seam, Jian, {
 		Builders.BuildButton(Scope, Seam, Jian, "Import Now", IsAutoImportElementEnabled, UDim2.fromScale(1, 1), function()
-			Data.ApplyImportSettingsToRoot(Seam, CurrentSelectedInstance.Value, SettingValues)
-			RunCallbacks(AutoImportCallbacks, Builders.ReadText(InputRefs, "ImportJSON"), CurrentSelectedInstance.Value)
-			InputRefs.ImportJSON.Text = ""
+			local Ok, Err = pcall(function()
+				RunWithLoading("Importing…", function()
+					Data.ApplyImportSettingsToRoot(Seam, CurrentSelectedInstance.Value, SettingValues)
+					RunCallbacks(AutoImportCallbacks, Builders.ReadText(InputRefs, "ImportJSON"), CurrentSelectedInstance.Value)
+					InputRefs.ImportJSON.Text = ""
+				end)
+			end)
+
+			if not Ok then
+				warn(Err)
+			end
 		end),
 	}))
 
@@ -677,6 +763,55 @@ local function BuildInterface()
 
 	BuildHome(HomePage)
 	BuildEditor(EditorPage)
+
+	-- Centered host (no UIListLayout): layout containers pivot rotation at top-left.
+	SpinnerHost = Scope:New("Frame", {
+		Name = "SpinnerHost",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, -24),
+		Size = UDim2.fromOffset(48, 48),
+		Rotation = 0,
+		ZIndex = 101,
+		[Seam.Children] = {
+			Scope:New("ImageLabel", {
+				Name = "Spinner",
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				Size = UDim2.fromScale(1, 1),
+				Image = LoadingSpinnerImage,
+				ScaleType = Enum.ScaleType.Fit,
+				ZIndex = 102,
+			}),
+		},
+	})
+
+	Scope:New("Frame", {
+		Parent = Widget,
+		Name = "LoadingOverlay",
+		BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+		BackgroundTransparency = 0.45,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 100,
+		Visible = IsLoadingOverlayVisible,
+		Active = IsLoadingOverlayVisible,
+		[Seam.Children] = {
+			SpinnerHost,
+			Scope:New(Jian.Text, {
+				Text = LoadingOverlayText,
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				TextColor3 = Color3.fromRGB(230, 230, 230),
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0.5, 36),
+				Size = UDim2.new(1, -32, 0, 40),
+				ZIndex = 101,
+			}),
+		},
+	})
 end
 
 local function RefreshQueueUi()
@@ -718,11 +853,17 @@ function Interface.Init()
 		SyncConnectButtonText.Value = if SyncClient.IsConnected()
 			then "Disconnect from Sync"
 			else "Connect to Sync"
+
+		if IsLoadingActive() then
+			EnsureSpinnerLoop()
+		end
 	end)
 
 	ImportQueue.OnChanged(function()
 		RefreshQueueUi()
 	end)
+
+	EnsureSpinnerLoop()
 
 	RunService.Heartbeat:Connect(function()
 		if ImportQueue.GetPending() then
