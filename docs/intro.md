@@ -1,20 +1,20 @@
 # Getting Started
 
-Figma Importer Assistant builds Roblox UI from Figma. Sync is the main path: install Sync Host, pair both plugins, send a selection.
+Figma Importer Assistant builds Roblox UI from Figma.
 
-You need all three:
-
+At minimum, you need both
 1. The Roblox Studio plugin
 2. The Figma plugin
-3. Sync Host
 
-Clipboard JSON (no Open Cloud) is still supported as [Clipboard Import](./clipboard-import.md). Prefer Sync unless you have a reason not to.
+You will likely be using sync mode with this plugin for automatic image exports/imports. If so, you will also need to download the sync host.
 
-## Why this instead of "fully automatic"?
+## Why is this plugin so cool?
 
-Full automation usually means you lose control and get a result you did not want.
+To begin, this plugin is and will always be free and open-source. That already is a huge advantage over other importers.
 
-Other Figma→Roblox tools still leave you fighting device scaling, aspect ratios, and reclassing. Here you keep control over how frames, text, images, and layout land in Studio, including structure that holds across resolutions.
+Practically speaking, this plugin does everything for you and on your local machine. You can export from Figma and import to Studio with near-perfect parity, with support for different device resolutions using scaling and aspect ratios! When possible, this plugin will also try to use Roblox instances over images, including for shadows, corners, text, gradients, and more.
+
+This plugin is created by somebody who frequently has to import UI as part of their work. This means you can expect features to always get better over time as needs are met.
 
 ## Install the Roblox plugin
 
@@ -27,8 +27,6 @@ Creator Hub installs update automatically. As of v2.2.0, `.rbxm` downloads are n
 ## Install the Figma plugin
 
 ***[Figma Community](https://www.figma.com/community/plugin/1474417780898732294/roblox-figma-importer-assistant)***
-
-Required for Sync and for clipboard export.
 
 ## Install Sync Host
 
@@ -44,9 +42,13 @@ Sync Host runs on your machine. It pairs Figma with Studio and uploads images th
 Next: [How to Import](./how-to-import.md).
 
 ::: tip
-Windows SmartScreen on unsigned builds: **More info** → **Run anyway** when the file is from this repo’s Releases page.
+Uh oh, Windows users might see a scary screen from Windows SmartScreen! Don't click "Don't Run"; this only appears because the application is unsigned. I'll work on getting this fixed.
+
+In the meantime, press **More info** → **Run anyway**.
 :::
 
 ## Support
 
 Feedback on the Roblox plugin page or the [DevForum post](https://devforum.roblox.com/t/v120-figma-importer-assistant-a-faster-way-to-create-your-ui/2961561) helps. Using the plugin already counts. If you want to do more, play my games.
+
+Really want to go above and beyond? [Buy me a coffee](https://ko-fi.com/igottic), I'd love some energy to keep developing.

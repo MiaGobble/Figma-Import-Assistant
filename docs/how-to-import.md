@@ -1,8 +1,8 @@
 # How to Import
 
-Sync sends a Figma selection to Studio through Sync Host: layout over a local WebSocket, PNGs through Open Cloud, then a one-shot import into a new `ScreenGui` under `StarterGui`.
+The current best way to import UI from Figma into Studio is by using Sync Mode, which handles all of the dirty work for you.
 
-Put the UI in a parent frame that matches your target viewport. 1920×1080 is the usual 16:9 size and matches the plugin default when no Figma size is stored yet.
+To start, put the UI you made in Figma in a parent frame that matches your target viewport resolution. 1920×1080 is the usual 16:9 size and matches the plugin default when no Figma size is stored yet.
 
 ::: warning
 Exports without a clear parent frame are harder to scale and position. Prefer a fixed parent (for example 1920×1080). Sync also needs that parent size as `rootSize`; without it, the Studio import fails.
@@ -24,23 +24,25 @@ Download from [GitHub Releases](https://github.com/MiaGobble/Figma-Import-Assist
 2. Click **Enable Sync**
 3. Leave **Enable on startup** and **Allow in background** on unless you prefer otherwise
 
-Port is `3847` (`ws://localhost:3847`). With background allowed, closing the window keeps Sync in the tray. While running, the primary button reads **Disconnect**.
+::: warning
+Uh oh, Windows users might see a scary screen from Windows SmartScreen! Don't click "Don't Run"; this only appears because the application is unsigned. I'll work on getting this fixed.
 
-::: tip
-Windows SmartScreen: **More info** → **Run anyway** for Releases builds from this repo.
+In the meantime, press **More info** → **Run anyway**.
 :::
 
-## 2. Open Cloud key (Figma, once)
+## 2. Open Cloud key (Figma)
 
-In the Figma plugin, click **Start Sync**. If no key is saved, **Open Cloud setup** appears.
+In the Figma plugin, click **Start Sync**. If no key is saved, **Open Cloud key** appears first. You can also open that screen any time from **Edit Open Cloud key** on the home page or while Sync is open.
 
 1. Open [Creator Dashboard credentials](https://create.roblox.com/dashboard/credentials)
 2. Create an API key
 3. Access Permissions → **Assets** → **Write** (`asset:write`)
 4. Paste the key and your numeric Roblox **user id**
-5. Save (**Save & continue**). Credentials stay in Figma `clientStorage` on this machine
+5. Click **Save**.
 
-Figma connects to Sync Host and waits for Studio.
+::: tip
+Your API keys are saved locally to your machine for your privacy and security. However, this means you will need to re-enter it for every device you use!
+:::
 
 ## 3. Pair Studio
 
@@ -48,32 +50,22 @@ Figma connects to Sync Host and waits for Studio.
 2. Click **Connect to Sync**
 3. When Sync Host shows Figma and Studio online, and both plugins report paired, you are ready
 
-While paired, Studio pushes [Import Settings](./import-settings.md) to Figma. Edit those toggles on the Studio home page under **Sync Settings** (same list also appears under Opportunistic Import in the editor). **Auto-approve sync requests** skips the 15s Accept queue.
+While paired, Studio pushes [Import Settings](./import-settings.md) to Figma. You can edit those toggles on the Studio home page under **Sync Settings**.
 
-Connected Studio label: **Disconnect from Sync**.
+Want to auto-accept sync requests? Enable **Auto-approve sync requests** in sync settings in Studio.
 
 ## 4. Export and send
 
+Now that everything is hooked up, you can prep and export your UI:
 1. Apply [tags](./tags.md) when you need a specific class or to skip / group nodes
 2. Select the frame or subtree in Figma
 3. Click **Export / Send to Studio**
-4. Watch upload progress (**Cancel upload** if needed)
-5. Without auto-approve, Studio queues the import for **15 seconds**:
+4. Without auto-approve, Studio queues the import for **15 seconds**:
    - **Accept** creates a new `ScreenGui` under `StarterGui` with layout and `rbxassetid` images
    - **Decline** or timeout does nothing
 
-While Studio waits, Figma shows **Awaiting confirmation in Studio**.
+Sync mode will automatically apply image IDs when importing.
 
-Sync fills image ids during upload. [Image Mapping](./image-mapping.md) is for clipboard imports or later edits.
-
-## Notes
-
-- Sync WebSockets are edit-mode only. Stop playtesting first.
-- Studio only stays connected when Figma is paired. After Connect, it waits up to 3 seconds for Figma (loading overlay). If Figma never pairs, status becomes **Figma timed out** and Studio disconnects. Start Sync in Figma first, then Connect in Studio.
-- Sync Host uploads Open Cloud **Image** assets for Figma (`rbxassetid://…` on `ImageLabel` / `ImageButton`).
-- Unchanged PNGs reuse a content-hash → `assetId` cache in Figma `clientStorage`.
-- Rasterized nodes follow the same class rules as Studio (tags + Infer Frames / Infer Text).
-
-### Developers
-
-`npm run sync-host:install`, then `npm run sync-host`. Build installers with `npm run sync-host:dist`.
+::: tip
+Studio only stays connected when Figma is paired. After Connect, it waits up to 3 seconds for Figma (loading overlay). If Figma never pairs, status becomes **Figma timed out** and Studio disconnects. Start Sync in Figma first, then Connect in Studio.
+:::

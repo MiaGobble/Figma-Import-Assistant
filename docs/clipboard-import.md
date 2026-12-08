@@ -1,14 +1,12 @@
 # Clipboard Import
 
-Export JSON from Figma, paste it in Studio, then map images yourself. Sync (layout + Open Cloud images) is [How to Import](./how-to-import.md).
-
-Use this when you do not want Open Cloud uploads, or when you are editing a tree that already exists under a `ScreenGui`.
+You can import UI from Figma using your clipboard instead of syncing; this mode of import is known as "opportunistic" importing. This is a great option if you want an alternative to downloading a computer application, with the main drawback being that you cannot auto export/import images.
 
 ::: warning
 Install the Figma plugin first. [Getting Started](./intro.md).
 :::
 
-Opportunistic view in Figma:
+To start, use opportunistic view in Figma:
 
 ![](/figma-plugin.png)
 
@@ -25,8 +23,4 @@ Opportunistic view in Figma:
 
 Those toggles are the same [Import Settings](./import-settings.md) as Sync. On Import Now they are written as attributes on the owning `ScreenGui`, then the tree is built.
 
-::: tip
-Paste accepts plain JSON or JSON in a markdown code fence. Invisible layers still export (`visible` is stored). `@IGNORE` and `@TEXTURE` drop a node from the instance tree.
-:::
-
-Upload images on Roblox, then apply ids with [Image Mapping](./image-mapping.md) (preferred) or the property Image Id field.
+To finish, upload images on Roblox, then apply ids with [Image Mapping](./image-mapping.md) (preferred) or the property Image Id field.

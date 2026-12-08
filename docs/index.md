@@ -18,8 +18,8 @@ hero:
 
 features:
   - icon: "◎"
-    title: Sync Host
-    details: Install on Windows, macOS, or Linux. Enable Sync, keep it in the tray, and pair Figma with Studio.
+    title: Direct Syncing
+    details: Directly sync your Figma UI to Studio with minimal clicks.
   - icon: "#"
     title: Mapping
     details: Layout, text, corners, UIShadow, UIGradient, fonts, and strokes. Sync uploads images for you.

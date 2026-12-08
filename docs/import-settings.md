@@ -1,9 +1,8 @@
 # Import Settings
 
-These toggles control how the next Sync or clipboard import builds instances. Defaults match the usual Figma look.
+These toggles control how the next Sync or clipboard import builds instances.
 
 **Where to edit them**
-
 - Studio home → **Sync Settings** (primary for Sync; pushed to Figma while paired)
 - Studio editor → **Opportunistic Import** (same list; written onto the owning `ScreenGui` on **Import Now**)
 
