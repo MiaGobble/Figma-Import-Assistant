@@ -1,63 +1,93 @@
 # Common Issues
 
-Sometimes automatic (or manual) importing fights you on size, position, or class type. Most of these are expected once you know how the settings work.
+## Sync Host will not connect
 
-## Shadows Look Wrong or Get Clipped
+**Problem**: Figma or Studio reports Sync Host disconnected or unreachable, or **Enable Sync** fails.
 
-**Problem**: Drop shadows are cut off, missing, or the old “layout got bigger” behavior shows up.
+**Reason**: Sync Host is stopped, port `3847` is in use, or Studio is in play mode (Sync is edit-mode only).
 
-**Reason**: With **UI Shadows** on (default), Figma drop shadows become native `UIShadow`. That path does not inflate layout size, and hosts with a shadow turn **Clip Descendants** off so the offset is visible. Image classes never get `UIShadow`. If **UI Shadows** is off, the plugin falls back to the older property / inflation path, which is easier to knock out of alignment.
+**Solution**:
 
-**Solution**: Leave **UI Shadows** on for new imports. If a shadow is clipped, check that the host is not clipping descendants. If you intentionally use the legacy path, expect to tweak Shadow Offset / Spread / Radius in the property panel.
+1. Open Sync Host and click **Enable Sync**
+2. Confirm status is not Stopped and the port is `3847`
+3. In Figma, click **Start Sync**
+4. In Studio, stop playtesting, then **Connect to Sync**
+5. If the port is busy, quit the other Sync Host instance and Enable Sync again
 
-## Device Resolutions Affecting Position
+Windows SmartScreen on the installer: **More info** → **Run anyway** for Releases builds from this repo.
 
-**Problem**: After import, ultrawide / mobile / other aspect ratios shift the UI.
+## Open Cloud upload fails
 
-**Reason**: `UIAspectRatioConstraint` behavior. It is expected.
+**Problem**: Sync export fails during image upload, or setup rejects the key.
 
-**Solution**: Disable aspect ratio on the instance, or set the anchor to `0.5, 0.5` (Auto Import’s **Default Middle Anchor**, or the property fields).
+**Reason**: Missing or wrong API key / user id, or the key lacks `asset:write`.
 
-## Sizing Issues
+**Solution**: In Figma, open Open Cloud setup again. Create a key with Assets → Write, paste your numeric user id, save. Confirm Sync Host is enabled, then retry **Export / Send to Studio**.
 
-**Problem**: Something is not the size you expected.
+## Figma timed out in Studio
 
-**Reason**: Often the same aspect-ratio constraint behavior.
+**Problem**: Studio shows **Figma timed out** shortly after Connect.
 
-**Solution**: Disable aspect ratio, or re-check the Figma parent frame size (1920x1080 is the usual default).
+**Reason**: Studio waits about 3 seconds for Figma to pair. If Figma is not already on Sync (or Sync Host is down), Studio disconnects.
 
-## Elements Not Importing as Correct Types
+**Solution**: Start Sync in Figma first, confirm Sync Host is enabled, then Connect in Studio.
 
-**Problem**: Nodes come in as the wrong class (often `ImageLabel`).
+## Shadows look wrong or get clipped
 
-**Reason**: No tags, and Infer Frames / Infer Text are off (or the layer needed an explicit `@TYPE_*` / `@TEXT` tag).
+**Problem**: Drop shadows are cut off, missing, or layout looks inflated.
 
-**Solution**: Turn inference on, or tag in Figma. See [Auto Importing](./auto-importing.md).
+**Reason**: With **UI Shadows** on (default), frame drop shadows become `UIShadow` and do not change layout size (so children stay flush with the content box). Image classes never get `UIShadow`; their PNG already includes the glow, so the importer sizes the ImageLabel to `absoluteRenderBounds` and insets children. Hosts with a shadow turn **Clip Descendants** off. With **UI Shadows** off, non-image hosts use the older property / inflation path.
 
-## Gradients Missing
+**Solution**: Leave **UI Shadows** on. Re-export/import if an image glow is clipped or stretched. If a frame shadow is clipped, check clipping on the host. Details: [Shadows](./shadows.md).
+
+## Device resolutions shift the UI
+
+**Problem**: Ultrawide / mobile / other aspect ratios shift the UI after import.
+
+**Reason**: `UIAspectRatioConstraint` behavior.
+
+**Solution**: Disable aspect ratio on the instance, or use anchor `0.5, 0.5` (**Default Middle Anchor**, or the property fields).
+
+## Sizing issues
+
+**Problem**: Size does not match Figma.
+
+**Reason**: Often the same aspect-ratio constraint, or a weak parent frame size in Figma.
+
+**Solution**: Disable aspect ratio, or re-check the Figma parent frame (1920×1080 is the usual default). Sync also requires a valid parent `rootSize`.
+
+## Wrong instance classes
+
+**Problem**: Nodes land as the wrong class (often `ImageLabel`).
+
+**Reason**: No tags, and Infer Frames / Infer Text are off (or the layer needed `@TYPE_*` / `@TEXT`).
+
+**Solution**: Turn inference on ([Import Settings](./import-settings.md)), or [tag](./tags.md) in Figma.
+
+## Gradients missing
 
 **Problem**: A Figma gradient did not become a `UIGradient`.
 
-**Reason**: **Infer Gradients** is off, the fill is not the topmost visible gradient, or the host cannot take a gradient (`ImageLabel` / `ImageButton` keep image paint; `ScrollingFrame` / `TextBox` are skipped).
+**Reason**: **Infer Gradients** is off, the fill is not the topmost visible gradient, or the host skips gradients (`ImageLabel` / `ImageButton` keep image paint; `ScrollingFrame` / `TextBox` are skipped).
 
-**Solution**: Enable Infer Gradients, put the gradient on a supported host, or keep image paint for image classes.
+**Solution**: Enable Infer Gradients, use a supported host, or keep image paint on image classes. Details: [Gradients](./gradients.md).
 
-## Rotated Elements Don't Import Correctly
+## Rotated elements land wrong
 
-**Problem**: Rotated layers land in weird positions.
+**Problem**: Rotated layers land in the wrong place.
 
-**Reason**: Figma and Roblox disagree on rotation origins. The exporter includes `relativeTransform` when it can, and the Studio plugin prefers that. Middle anchoring still helps when transforms are awkward.
+**Reason**: Figma and Roblox disagree on rotation origins. The exporter includes `relativeTransform` when it can. Middle anchoring helps when transforms are awkward. Vector rasters always force middle anchor.
 
-**Solution**: Turn on **Default Middle Anchor** for the import, or set Anchor Point to `0.5, 0.5` and nudge with the property panel.
+**Solution**: Leave **Default Middle Anchor** on, or set Anchor Point to `0.5, 0.5` and nudge in the property panel.
 
-## Plugin Does Nothing in Play Mode
+## Plugin does nothing in play mode
 
-**Problem**: The Studio plugin will not open or apply changes while the game is running.
+**Problem**: The Studio plugin will not open, apply changes, or connect to Sync while the game is running.
 
-**Reason**: The plugin is edit-mode only.
+**Reason**: Edit-mode only (including Sync WebSockets).
 
 **Solution**: Stop playtesting, then use the plugin.
 
-## Issue Not Here?
+## Issue not here?
 
-If you don't see your issue here, it may be a bug. Please report it on the [DevForum post](https://devforum.roblox.com/t/v120-figma-importer-assistant-a-faster-way-to-create-your-ui/2961561) or GitHub.
+Report it on the [DevForum post](https://devforum.roblox.com/t/v120-figma-importer-assistant-a-faster-way-to-create-your-ui/2961561) or GitHub.

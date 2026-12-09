@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Figma Importer Assistant Sync Host</title>
+  <style>
+    :root {
+      --bg: #232323;
+      --text: #ffffff;
+      --muted: #a3a3a3;
+      --border: #282828;
+      --panel: #2c2c2c;
+      --accent: #0d99ff;
+      --danger: #ff5c5c;
+      --success: #3d9e5f;
+      --sans: "Segoe UI", "Tahoma", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      user-select: none;
+    }
+    main {
+      height: 100%;
+      padding: 24px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo {
+      width: 96px;
+      height: 96px;
+      border-radius: 18px;
+      display: block;
+    }
+    .title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      line-height: 1.4;
+      max-width: 320px;
+    }
+    .panel {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .status-label {
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .status-value {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 20px;
+    }
+    .status-value.ok { color: var(--success); }
+    .status-value.warn { color: #f0c000; }
+    .status-value.err { color: var(--danger); }
+    .roles {
+      margin-top: 10px;
+      display: grid;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .roles span.on { color: var(--success); }
+    .roles span.off { color: var(--muted); }
+    .btn {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #3c3c3c;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 11px 14px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+      filter: none;
+    }
+    .checks {
+      width: 100%;
+      display: grid;
+      gap: 10px;
+    }
+    label.check {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--text);
+      cursor: pointer;
+    }
+    label.check input {
+      margin-top: 2px;
+      accent-color: var(--accent);
+    }
+    label.check small {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 2px;
+    }
+    .spacer { flex: 1; }
+    .error {
+      width: 100%;
+      margin: 0;
+      min-height: 16px;
+      font-size: 11px;
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="logo" src="./assets/icon.png" alt="Figma Importer Assistant" />
+    <h1 class="title">Figma Importer Assistant</h1>
+    <p class="subtitle">Sync Host keeps the local relay running so Figma and Studio can pair and upload images.</p>
+
+    <div class="panel">
+      <p class="status-label">Relay status</p>
+      <p id="statusValue" class="status-value">Checking…</p>
+      <div class="roles">
+        <div>Figma: <span id="roleFigma" class="off">offline</span></div>
+        <div>Studio: <span id="roleStudio" class="off">offline</span></div>
+        <div>Port: <span id="portLabel">3847</span></div>
+      </div>
+    </div>
+
+    <button id="primaryButton" class="btn primary" type="button">Enable Sync</button>
+    <p id="errorText" class="error"></p>
+
+    <div class="checks">
+      <label class="check">
+        <input id="enableOnStartup" type="checkbox" checked />
+        <span>
+          Enable on startup
+          <small>Starts Sync Host when you sign in to this computer.</small>
+        </span>
+      </label>
+      <label class="check">
+        <input id="allowInBackground" type="checkbox" checked />
+        <span>
+          Allow in background
+          <small>Closing minimizes to the tray. Startup can enable Sync without showing this window.</small>
+        </span>
+      </label>
+    </div>
+
+    <div class="spacer"></div>
+  </main>
+
+  <script>
+    const statusValue = document.getElementById("statusValue");
+    const roleFigma = document.getElementById("roleFigma");
+    const roleStudio = document.getElementById("roleStudio");
+    const portLabel = document.getElementById("portLabel");
+    const primaryButton = document.getElementById("primaryButton");
+    const errorText = document.getElementById("errorText");
+    const enableOnStartup = document.getElementById("enableOnStartup");
+    const allowInBackground = document.getElementById("allowInBackground");
+
+    let busy = false;
+    let current = null;
+
+    function setRole(el, online) {
+      el.textContent = online ? "online" : "offline";
+      el.className = online ? "on" : "off";
+    }
+
+    function render(status) {
+      current = status;
+      statusValue.textContent = status.label;
+      statusValue.className = "status-value " + (status.paired ? "ok" : status.running ? "warn" : "err");
+      setRole(roleFigma, Boolean(status.roles && status.roles.figma));
+      setRole(roleStudio, Boolean(status.roles && status.roles.studio));
+      portLabel.textContent = String(status.port || 3847);
+      enableOnStartup.checked = status.enableOnStartup !== false;
+      allowInBackground.checked = status.allowInBackground !== false;
+
+      if (status.running) {
+        primaryButton.textContent = "Disconnect";
+        primaryButton.className = "btn danger";
+      } else {
+        primaryButton.textContent = "Enable Sync";
+        primaryButton.className = "btn primary";
+      }
+      primaryButton.disabled = busy;
+    }
+
+    async function savePrefs() {
+      errorText.textContent = "";
+      try {
+        const status = await window.syncHost.setPrefs({
+          enableOnStartup: enableOnStartup.checked,
+          allowInBackground: allowInBackground.checked,
+        });
+        render(status);
+      } catch (error) {
+        errorText.textContent = error && error.message ? error.message : String(error);
+      }
+    }
+
+    primaryButton.addEventListener("click", async () => {
+      if (busy) return;
+      busy = true;
+      primaryButton.disabled = true;
+      errorText.textContent = "";
+      try {
+        const status = current && current.running
+          ? await window.syncHost.disconnectSync()
+          : await window.syncHost.enableSync();
+        render(status);
+      } catch (error) {
+        errorText.textContent = error && error.message ? error.message : String(error);
+      } finally {
+        busy = false;
+        primaryButton.disabled = false;
+      }
+    });
+
+    enableOnStartup.addEventListener("change", savePrefs);
+    allowInBackground.addEventListener("change", savePrefs);
+
+    window.syncHost.onStatus(render);
+    window.syncHost.getStatus().then(render).catch((error) => {
+      errorText.textContent = error && error.message ? error.message : String(error);
+    });
+  </script>
+</body>
+</html>

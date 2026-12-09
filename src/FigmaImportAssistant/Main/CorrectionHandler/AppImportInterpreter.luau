@@ -25,7 +25,7 @@ local function GetOpacityAndColor(child : {[string] : any}, gradient : {[string]
 		return FillOpacity * Alpha, Color
 	end
 
-	if PrimaryFill and string.sub(tostring(PrimaryFill.type or ""), 1, 9) == "GRADIENT_" then
+	if PrimaryFill and tostring(PrimaryFill.type or ""):sub(1, 9) == "GRADIENT_" then
 		-- Fully transparent gradient fill (not compiled): treat as no paint.
 		return 0, Color
 	end
@@ -238,14 +238,65 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 
 		local IsText = child.type == "TEXT"
 		local IsGroup = child.type == "GROUP"
-		local HasAutoLayout = LayoutMode ~= nil and LayoutMode ~= "NONE"
+		local HasAutoLayout = Pure.HasAutoLayoutMode(LayoutMode)
 		local HasStroke = Pure.HasVisibleStroke(child)
 		local StrokeWeight = Pure.GetStrokeWeight(child)
+
+		-- Free form leftover spacing/padding must not become UIListLayout gaps.
+		if not HasAutoLayout then
+			ItemSpacing = 0
+			PaddingLeft = 0
+			PaddingRight = 0
+			PaddingTop = 0
+			PaddingBottom = 0
+			LayoutWrap = nil
+			PrimaryAxisSizingMode = nil
+			CounterAxisSizingMode = nil
+			PrimaryAxisAlignItems = nil
+			CounterAxisAlignItems = nil
+		end
 
 		if IsGroup then
 			Opacity = 0
 			HasStroke = false
 			StrokeWeight = 0
+		end
+
+		local IsVectorShape = Pure.IsVectorShapeType(child.type) or child.vectorShape == true
+		local StrokeAlign = if type(child.strokeAlign) == "string" then child.strokeAlign else "CENTER"
+
+		-- Vectors: keep position/rotation on a clean relativeTransform (no size changes).
+		if IsVectorShape then
+			if PositionX == nil then
+				PositionX = tonumber(child.x) or 0
+			end
+
+			if PositionY == nil then
+				PositionY = tonumber(child.y) or 0
+			end
+
+			RelativeTransform = Pure.NormalizeVectorTransform(PositionX, PositionY, -Rotation)
+			PositionSource = "relativeTransform"
+		end
+
+		local RenderBounds = child.renderBounds or child.RenderBounds
+		local RenderSize = nil
+		local RenderInset = nil
+
+		if type(RenderBounds) == "table" then
+			local RenderWidth = tonumber(RenderBounds.width or RenderBounds.Width)
+			local RenderHeight = tonumber(RenderBounds.height or RenderBounds.Height)
+
+			if RenderWidth and RenderWidth > 0 and RenderHeight and RenderHeight > 0 then
+				RenderSize = {
+					X = RenderWidth,
+					Y = RenderHeight,
+				}
+				RenderInset = {
+					X = tonumber(RenderBounds.insetX or RenderBounds.InsetX) or 0,
+					Y = tonumber(RenderBounds.insetY or RenderBounds.InsetY) or 0,
+				}
+			end
 		end
 
 		local Interpretation = {
@@ -261,22 +312,26 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 
 			PositionSource = PositionSource,
 			RelativeTransform = RelativeTransform,
+			RenderSize = RenderSize,
+			RenderInset = RenderInset,
 
 			Rotation = Rotation,
 
 			LayoutOrder = index,
 
 			AnchorPoint = {
-				X = 0,
-				Y = 0,
+				X = if IsVectorShape then 0.5 else 0,
+				Y = if IsVectorShape then 0.5 else 0,
 			},
 
 			Name = child.name or "AUTOIMPORT",
-			Image = "",
+			Image = Pure.FormatRbxAssetId(child.imageAssetId or child.Image or child.image),
 			Stroke = StrokeWeight,
+			StrokeAlign = StrokeAlign,
 			Oblique = 0,
 			IsGroup = IsGroup,
 			IsText = IsText,
+			IsVectorShape = IsVectorShape,
 			HasAutoLayout = HasAutoLayout,
 			HasStroke = HasStroke,
 			RawType = child.type,
@@ -330,9 +385,9 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 end
 
 local function NormalizeImportJson(jsonData : string) : string
-	local Trimmed = string.match(jsonData, "^%s*(.-)%s*$") or jsonData
-	local Fenced = string.match(Trimmed, "^```[Jj][Ss][Oo][Nn]%s*\r?\n?(.-)\r?\n?```$")
-		or string.match(Trimmed, "^```%s*\r?\n?(.-)\r?\n?```$")
+	local Trimmed = jsonData:match("^%s*(.-)%s*$") or jsonData
+	local Fenced = Trimmed:match("^```[Jj][Ss][Oo][Nn]%s*\r?\n?(.-)\r?\n?```$")
+		or Trimmed:match("^```%s*\r?\n?(.-)\r?\n?```$")
 
 	return Fenced or Trimmed
 end

@@ -1,54 +1,47 @@
 <style>
   :root {
     --bg: #232323;
-    --panel: #232323;
-    --panel-2: #232323;
     --text: #ffffff;
     --muted: #a3a3a3;
-    --accent: #3c3c3c;
-    --accent-2: #3c3c3c;
-    --danger: #323232;
     --border: #282828;
+    --panel: #2c2c2c;
+    --accent: #0d99ff;
+    --danger: #ff5c5c;
+    --success: #3d9e5f;
+    --warning: #f0c000;
     --mono: "Consolas", monospace;
     --sans: "Segoe UI", "Tahoma", sans-serif;
   }
-
-  * {
-    box-sizing: border-box;
-  }
-
-  body {
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
     margin: 0;
-    padding: 14px;
+  }
+  /* One scroll surface only: Figma's iframe + body both scrolling stacks bars. */
+  html {
+    overflow: hidden;
+  }
+  body {
+    overflow: hidden;
     background: var(--bg);
     color: var(--text);
     font-family: var(--sans);
   }
-
-  .stack {
-    display: grid;
-    gap: 12px;
+  main {
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 14px;
   }
-
+  .stack { display: grid; gap: 12px; }
   .panel {
     border: 1px solid var(--border);
     background: var(--panel);
     border-radius: 6px;
     padding: 10px;
   }
-
-  .title {
-    font-size: 15px;
-    font-weight: 700;
-    margin: 0 0 6px;
-  }
-
-  .muted {
-    color: var(--muted);
-    font-size: 11px;
-    margin: 0;
-  }
-
+  .title { font-size: 15px; font-weight: 700; margin: 0 0 6px; }
+  .muted { color: var(--muted); font-size: 11px; margin: 0; }
   .row {
     display: flex;
     gap: 8px;
@@ -56,7 +49,6 @@
     flex-wrap: wrap;
     margin-top: 8px;
   }
-
   .btn {
     border: 1px solid var(--border);
     background: #3c3c3c;
@@ -66,32 +58,52 @@
     cursor: pointer;
     font-weight: 600;
   }
-
-  .btn:hover {
-    filter: brightness(1.08);
-  }
-
-  .btn.primary {
-    background: #3c3c3c;
-    border-color: #282828;
-    color: #ffffff;
-  }
-
-  .btn.good {
-    background: #3c3c3c;
-    border-color: #282828;
-    color: #ffffff;
-  }
-
+  .btn:hover { filter: brightness(1.08); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .btn.danger {
-    background: #323232;
-    border-color: #282828;
-    color: #ffffff;
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
   }
-
-  textarea {
+  .btn.success {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+  }
+  .btn:disabled,
+  .btn:disabled:hover {
+    opacity: 0.45;
+    cursor: default;
+    filter: none;
+  }
+  .btn.shimmer,
+  .btn.shimmer:disabled,
+  .btn.shimmer:disabled:hover {
+    position: relative;
+    overflow: hidden;
+    opacity: 0.9;
+  }
+  .btn.shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.38) 45%,
+      rgba(255, 255, 255, 0.08) 55%,
+      transparent 80%
+    );
+    background-size: 220% 100%;
+    animation: button-shimmer 1.15s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes button-shimmer {
+    from { background-position: 120% 0; }
+    to { background-position: -120% 0; }
+  }
+  textarea, input {
     width: 100%;
-    min-height: 180px;
     border-radius: 6px;
     border: 1px solid var(--border);
     background: #323232;
@@ -99,76 +111,473 @@
     font-family: var(--mono);
     font-size: 11px;
     padding: 8px;
-    resize: vertical;
   }
-
-  label {
+  textarea { min-height: 160px; resize: vertical; }
+  label { font-size: 12px; color: var(--muted); display: block; margin-top: 8px; }
+  .status { font-size: 11px; color: var(--muted); min-height: 16px; }
+  .status.status-error { color: var(--danger); }
+  .status.status-warning { color: var(--warning); }
+  .hidden { display: none !important; }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 20px;
+    text-align: center;
+  }
+  .progress {
+    width: 100%;
+    height: 8px;
+    background: #444;
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress > span {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+  }
+  a { color: var(--accent); }
+  a.link-quiet {
+    font-size: 11px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+  a.link-quiet:hover { filter: brightness(1.12); }
+  .row.row-spread { justify-content: space-between; }
+  .row-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 11px; }
+  .explain-list {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    color: var(--text);
     font-size: 12px;
-    color: var(--muted);
+    line-height: 1.45;
   }
-
-  .status {
+  .explain-list li { margin: 6px 0; }
+  .tag-list {
+    display: grid;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .tag-section-label {
+    margin: 6px 0 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .tag-row {
+    display: grid;
+    grid-template-columns: 28px minmax(120px, 150px) 1fr;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #323232;
+  }
+  .tag-row.applied {
+    border-color: #3d5c3d;
+    background: #2b332b;
+  }
+  .tag-row .btn {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    padding: 0;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    line-height: 1;
+    font-weight: 700;
+  }
+  .tag-name {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .tag-desc {
+    margin: 0;
     font-size: 11px;
     color: var(--muted);
-    min-height: 16px;
+    line-height: 1.35;
   }
 </style>
 
 <main class="stack">
-  <section class="panel">
-    <h1 class="title">Figma Import Assistant Export</h1>
-    <p class="muted">Select any frame or subtree (full UI or a child section) and export JSON for the Roblox plugin.</p>
-
-    <div class="row">
-      <button id="exportButton" class="btn primary">Export Selection</button>
-      <button id="copyButton" class="btn">Copy JSON</button>
-      <button id="clearButton" class="btn danger">Clear</button>
+  <section id="view-home" class="panel">
+    <h1 class="title">Figma Importer Assistant</h1>
+    <p class="muted">Sync pushes layout + images into Studio over Sync Host. Opportunistic view keeps the clipboard JSON workflow.</p>
+    <p id="homeStatus" class="status">Sync Host: disconnected</p>
+    <div class="row row-spread">
+      <div class="row-actions">
+        <button id="startSyncButton" class="btn primary">Start Sync</button>
+        <button id="openOpportunisticButton" class="btn">Open Opportunistic View</button>
+      </div>
+      <a id="classicExportsLink" class="link-quiet" href="#">Where did Classic exports go?</a>
     </div>
-    <p id="status" class="status"></p>
+    <p class="muted" style="margin-top: 10px;">
+      <a id="editCredentialsFromHomeLink" class="link-quiet" href="#">Edit Open Cloud key</a>
+    </p>
   </section>
 
-  <section class="panel">
-    <h2 class="title">Tag Tools</h2>
-    <p class="muted">Apply or remove tags from selected layers without editing names manually.</p>
+  <section id="view-classic" class="panel hidden">
+    <h1 class="title">Where did Classic exports go?</h1>
+    <p class="muted">Classic is an outdated export path. Opportunistic replaced it and does the same clipboard JSON job with clearer tagging and Studio auto import.</p>
+    <p class="muted">If you used Classic before, recreate it with Opportunistic:</p>
+    <ol class="explain-list">
+      <li>On the home page, click <strong>Open Opportunistic View</strong>.</li>
+      <li>Select the frame or subtree you used to export with Classic.</li>
+      <li>Apply any tags you need (class overrides, <code>@IGNORE</code>, <code>@TEXTURE</code>, and so on).</li>
+      <li>Click <strong>Export Selection</strong>, then <strong>Copy JSON</strong>.</li>
+      <li>In Roblox Studio, open the plugin editor, select a <code>ScreenGui</code> (or a child under one), paste into Opportunistic Import, and click Import Now.</li>
+      <li>Map images the same way as before (Image Mapping), unless you switch to Sync for Open Cloud uploads.</li>
+    </ol>
+    <p class="muted">Prefer Sync when you want live pairing and automatic image uploads. Use Opportunistic when you want the old copy-paste flow.</p>
     <div class="row">
-      <button class="btn good" data-tag="GROUP" data-action="add">+ @GROUP</button>
-      <button class="btn good" data-tag="IGNORE" data-action="add">+ @IGNORE</button>
-      <button class="btn" data-tag="TEXT" data-action="add">+ @TEXT</button>
-      <button class="btn" data-tag="TYPE_IMAGE" data-action="add">+ @TYPE_IMAGE</button>
-      <button class="btn" data-tag="TYPE_BUTTON" data-action="add">+ @TYPE_BUTTON</button>
-      <button class="btn" data-tag="TYPE_FRAME" data-action="add">+ @TYPE_FRAME</button>
-      <button class="btn" data-tag="TYPE_SCROLLING_FRAME" data-action="add">+ @TYPE_SCROLLING_FRAME</button>
-    </div>
-    <div class="row">
-      <button class="btn danger" data-tag="GROUP" data-action="remove">- @GROUP</button>
-      <button class="btn danger" data-tag="IGNORE" data-action="remove">- @IGNORE</button>
-      <button class="btn danger" data-tag="TEXT" data-action="remove">- @TEXT</button>
-      <button class="btn danger" data-tag="TYPE_IMAGE" data-action="remove">- @TYPE_IMAGE</button>
-      <button class="btn danger" data-tag="TYPE_BUTTON" data-action="remove">- @TYPE_BUTTON</button>
-      <button class="btn danger" data-tag="TYPE_FRAME" data-action="remove">- @TYPE_FRAME</button>
-      <button class="btn danger" data-tag="TYPE_SCROLLING_FRAME" data-action="remove">- @TYPE_SCROLLING_FRAME</button>
+      <button id="openOpportunisticFromClassicButton" class="btn primary">Open Opportunistic View</button>
+      <button id="backFromClassicButton" class="btn">Back</button>
     </div>
   </section>
 
-  <section class="panel">
-    <h2 class="title">Export JSON</h2>
-    <textarea id="output" placeholder="Your export JSON will appear here..."></textarea>
+  <section id="view-credentials" class="panel hidden">
+    <h1 class="title">Open Cloud key</h1>
+    <p class="muted">Used for Sync image uploads. Stored in this Figma client only. You can change it any time from home or Sync.</p>
+    <p class="muted"><a href="https://create.roblox.com/dashboard/credentials" target="_blank">How do I make a key?</a></p>
+    <ul>
+      <li>Create an API key on Creator Dashboard → Credentials</li>
+      <li>Access Permissions → Assets → enable <strong>Write</strong> (<code>asset:write</code>)</li>
+      <li>Paste the key and your numeric Roblox user id below</li>
+    </ul>
+    <label>API key</label>
+    <input id="apiKeyInput" type="password" autocomplete="off" placeholder="x-api-key value" />
+    <label>User id</label>
+    <input id="userIdInput" type="text" placeholder="123456789" />
+    <div class="row">
+      <button id="saveCredentialsButton" class="btn primary">Save</button>
+      <button id="backFromCredentialsButton" class="btn">Back</button>
+    </div>
+    <p id="credentialsStatus" class="status"></p>
+  </section>
+
+  <section id="view-sync" class="stack hidden">
+    <div class="panel">
+      <h1 class="title">Sync mode</h1>
+      <p id="syncStatus" class="status">Connecting…</p>
+      <div class="row">
+        <button id="syncExportButton" class="btn primary" disabled>Export / Send to Studio</button>
+        <button id="cancelUploadButton" class="btn danger" disabled>Cancel upload</button>
+        <button id="openOpportunisticFromSyncButton" class="btn">Open Opportunistic View</button>
+        <button id="editCredentialsFromSyncButton" class="btn">Edit Open Cloud key</button>
+        <button id="disconnectSyncButton" class="btn">Disconnect</button>
+      </div>
+      <p id="syncSelectionWarning" class="status status-warning">Select one or more layers to export.</p>
+      <div class="progress"><span id="uploadBar"></span></div>
+      <p id="uploadStatus" class="status"></p>
+    </div>
+    <div class="panel">
+      <h2 class="title">Tags</h2>
+      <p class="muted">Applied tags for the current selection appear first. Add or remove updates every selected layer.</p>
+      <p id="syncTagWarning" class="status status-warning">Select one or more layers to manage tags.</p>
+      <div id="tagListSync" class="tag-list"></div>
+    </div>
+  </section>
+
+  <section id="view-opportunistic" class="stack hidden">
+    <div class="panel">
+      <h1 class="title">Opportunistic export</h1>
+      <p class="muted">Clipboard JSON workflow (no Open Cloud upload).</p>
+      <div class="row">
+        <button id="exportButton" class="btn primary" disabled>Export Selection</button>
+        <button id="copyButton" class="btn" disabled>Copy JSON</button>
+        <button id="clearButton" class="btn danger" disabled>Clear</button>
+        <button id="backFromOpportunisticButton" class="btn">Back</button>
+      </div>
+      <p id="opportunisticSelectionWarning" class="status status-warning">Select one or more layers to export.</p>
+      <p id="status" class="status"></p>
+    </div>
+    <div class="panel">
+      <h2 class="title">Tags</h2>
+      <p class="muted">Applied tags for the current selection appear first. Add or remove updates every selected layer.</p>
+      <p id="opportunisticTagWarning" class="status status-warning">Select one or more layers to manage tags.</p>
+      <div id="tagListOpportunistic" class="tag-list"></div>
+    </div>
+    <div class="panel">
+      <h2 class="title">Export JSON</h2>
+      <textarea id="output" placeholder="Your export JSON will appear here..."></textarea>
+    </div>
   </section>
 </main>
 
+<div id="awaitOverlay" class="overlay hidden">
+  <div>
+    <h2 class="title">Awaiting confirmation in Studio</h2>
+    <p class="muted">Accept, decline, or wait for the 15s timeout in the Roblox plugin.</p>
+  </div>
+</div>
+
 <script>
+  const RELAY_URL = "ws://localhost:3847";
+  const views = {
+    home: document.getElementById("view-home"),
+    classic: document.getElementById("view-classic"),
+    credentials: document.getElementById("view-credentials"),
+    sync: document.getElementById("view-sync"),
+    opportunistic: document.getElementById("view-opportunistic"),
+  };
+
   const output = document.getElementById("output");
   const status = document.getElementById("status");
+  const homeStatus = document.getElementById("homeStatus");
+  const syncStatus = document.getElementById("syncStatus");
+  const uploadStatus = document.getElementById("uploadStatus");
+  const uploadBar = document.getElementById("uploadBar");
+  const awaitOverlay = document.getElementById("awaitOverlay");
+  const apiKeyInput = document.getElementById("apiKeyInput");
+  const userIdInput = document.getElementById("userIdInput");
+  const cancelUploadButton = document.getElementById("cancelUploadButton");
+  const syncExportButton = document.getElementById("syncExportButton");
+  const openOpportunisticFromSyncButton = document.getElementById("openOpportunisticFromSyncButton");
+  const disconnectSyncButton = document.getElementById("disconnectSyncButton");
+  const exportButton = document.getElementById("exportButton");
+  const copyButton = document.getElementById("copyButton");
+  const clearButton = document.getElementById("clearButton");
+  const syncSelectionWarning = document.getElementById("syncSelectionWarning");
+  const opportunisticSelectionWarning = document.getElementById("opportunisticSelectionWarning");
+  const syncTagWarning = document.getElementById("syncTagWarning");
+  const opportunisticTagWarning = document.getElementById("opportunisticTagWarning");
 
-  function setStatus(text) {
-    status.textContent = text;
+  let apiKey = "";
+  let userId = "";
+  let socket = null;
+  let paired = false;
+  let studioSettings = {
+    importFramesAsFrames: true,
+    importTextAsText: true,
+  };
+  let previousView = "home";
+  let credentialsReturnView = "home";
+  let credentialsResumeSync = false;
+  let pendingRequestId = null;
+  let selectionCount = 0;
+  let appliedTags = [];
+  let isSyncExporting = false;
+  let isOpportunisticExporting = false;
+  let pairWatchTimer = null;
+  let pairWatchMisses = 0;
+  const PAIR_CHECK_MS = 3000;
+  const PAIR_WATCH_MISS_LIMIT = 2;
+
+  const TAG_DEFS = [
+    {
+      id: "GROUP",
+      description: "Export as a Frame container and skip exporting children.",
+    },
+    {
+      id: "IGNORE",
+      description: "Skip this layer in the export tree and hide it in parent image exports.",
+    },
+    {
+      id: "TEXTURE",
+      description: "Skip this layer in the export tree, but keep it visible in parent image exports.",
+    },
+    {
+      id: "INDEPENDENT",
+      description: "Still exports as its own instance, but is hidden when a parent is auto-exported as an image.",
+    },
+    {
+      id: "FIT",
+      description: "On ImageLabel / ImageButton imports, use ScaleType Fit instead of Stretch.",
+    },
+    {
+      id: "NO_CLIP",
+      description: "Force ClipsDescendants off on import (overrides Clip Frames).",
+    },
+    {
+      id: "TEXT",
+      description: "Force export as a TextLabel.",
+    },
+    {
+      id: "TYPE_IMAGE",
+      description: "Force export as an ImageLabel.",
+    },
+    {
+      id: "TYPE_BUTTON",
+      description: "Force export as an ImageButton.",
+    },
+    {
+      id: "TYPE_FRAME",
+      description: "Force export as a Frame.",
+    },
+    {
+      id: "TYPE_SCROLLING_FRAME",
+      description: "Force export as a ScrollingFrame.",
+    },
+  ];
+
+  function showView(name) {
+    Object.entries(views).forEach(([key, el]) => {
+      el.classList.toggle("hidden", key !== name);
+    });
+  }
+
+  function applyStatus(el, text, level) {
+    el.textContent = text || "";
+    el.classList.remove("status-error", "status-warning");
+    if (level === "error") {
+      el.classList.add("status-error");
+    } else if (level === "warning") {
+      el.classList.add("status-warning");
+    }
+  }
+
+  function setStatus(text, level) {
+    applyStatus(status, text, level);
+  }
+
+  function setSyncStatus(text, level) {
+    applyStatus(syncStatus, text, level);
+    applyStatus(homeStatus, text, level);
+  }
+
+  function setUploadStatus(text, level) {
+    applyStatus(uploadStatus, text, level);
+  }
+
+  function setCredentialsStatus(text, level) {
+    applyStatus(document.getElementById("credentialsStatus"), text, level);
+  }
+
+  function post(pluginMessage) {
+    parent.postMessage({ pluginMessage }, "*");
+  }
+
+  function createTagRow(tagDef, applied, enabled) {
+    const row = document.createElement("div");
+    row.className = applied ? "tag-row applied" : "tag-row";
+
+    const button = document.createElement("button");
+    button.className = applied ? "btn danger" : "btn success";
+    button.type = "button";
+    button.textContent = applied ? "-" : "+";
+    button.disabled = !enabled;
+    button.setAttribute("data-tag", tagDef.id);
+    button.setAttribute("data-action", applied ? "remove" : "add");
+    button.title = !enabled
+      ? "Select one or more layers first"
+      : applied
+        ? `Remove @${tagDef.id}`
+        : `Add @${tagDef.id}`;
+
+    const name = document.createElement("p");
+    name.className = "tag-name";
+    name.textContent = `@${tagDef.id}`;
+
+    const desc = document.createElement("p");
+    desc.className = "tag-desc";
+    desc.textContent = tagDef.description;
+
+    row.appendChild(button);
+    row.appendChild(name);
+    row.appendChild(desc);
+    return row;
+  }
+
+  function renderTagList(container) {
+    if (!container) {
+      return;
+    }
+
+    container.innerHTML = "";
+    const tagsEnabled = selectionCount > 0 && !isSyncExporting && !isOpportunisticExporting;
+    const appliedSet = new Set(selectionCount > 0 ? appliedTags : []);
+    const appliedDefs = TAG_DEFS.filter((tag) => appliedSet.has(tag.id));
+    const availableDefs = TAG_DEFS.filter((tag) => !appliedSet.has(tag.id));
+
+    if (appliedDefs.length > 0) {
+      const label = document.createElement("p");
+      label.className = "tag-section-label";
+      label.textContent = "Applied";
+      container.appendChild(label);
+      appliedDefs.forEach((tag) => {
+        container.appendChild(createTagRow(tag, true, tagsEnabled));
+      });
+    }
+
+    if (availableDefs.length > 0) {
+      const label = document.createElement("p");
+      label.className = "tag-section-label";
+      label.textContent = selectionCount > 0 ? "Available" : "Tags";
+      container.appendChild(label);
+      availableDefs.forEach((tag) => {
+        container.appendChild(createTagRow(tag, false, tagsEnabled));
+      });
+    }
+  }
+
+  function renderAllTagLists() {
+    renderTagList(document.getElementById("tagListSync"));
+    renderTagList(document.getElementById("tagListOpportunistic"));
+  }
+
+  function setButtonShimmer(button, enabled) {
+    button.classList.toggle("shimmer", Boolean(enabled));
+  }
+
+  function updateActionAvailability() {
+    const hasSelection = selectionCount > 0;
+    const hasOutput = Boolean(output.value);
+
+    syncExportButton.disabled = !hasSelection || !paired || isSyncExporting;
+    setButtonShimmer(syncExportButton, isSyncExporting);
+    cancelUploadButton.disabled = !isSyncExporting;
+    openOpportunisticFromSyncButton.disabled = isSyncExporting;
+    disconnectSyncButton.disabled = isSyncExporting;
+
+    exportButton.disabled = !hasSelection || isOpportunisticExporting;
+    setButtonShimmer(exportButton, isOpportunisticExporting);
+    copyButton.disabled = !hasOutput || isOpportunisticExporting;
+    clearButton.disabled = !hasOutput || isOpportunisticExporting;
+
+    syncSelectionWarning.classList.toggle("hidden", hasSelection);
+    opportunisticSelectionWarning.classList.toggle("hidden", hasSelection);
+    syncTagWarning.classList.toggle("hidden", hasSelection);
+    opportunisticTagWarning.classList.toggle("hidden", hasSelection);
+
+    if (!hasSelection) {
+      syncSelectionWarning.textContent = "Select one or more layers to export.";
+      opportunisticSelectionWarning.textContent = "Select one or more layers to export.";
+      syncTagWarning.textContent = "Select one or more layers to manage tags.";
+      opportunisticTagWarning.textContent = "Select one or more layers to manage tags.";
+    } else if (!paired && !isSyncExporting) {
+      syncSelectionWarning.classList.remove("hidden");
+      syncSelectionWarning.textContent = "Wait until Studio is synced before exporting.";
+    }
+
+    renderAllTagLists();
   }
 
   function tryCopyWithExecCommand(text) {
     output.focus();
     output.select();
     output.setSelectionRange(0, text.length);
-
     try {
       return document.execCommand("copy");
     } catch (_) {
@@ -176,82 +585,405 @@
     }
   }
 
-  document.getElementById("exportButton").addEventListener("click", () => {
-    setStatus("Exporting selection...");
-    parent.postMessage(
-      {
-        pluginMessage: {
-          type: "export",
-        },
-      },
-      "*"
-    );
-  });
+  function wsSend(type, payload, requestId) {
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
+      throw new Error("Sync Host is not connected. Open Sync Host and click Enable Sync.");
+    }
+    socket.send(JSON.stringify({ type, payload: payload || {}, requestId }));
+  }
 
-  document.getElementById("copyButton").addEventListener("click", async () => {
-    if (!output.value) {
-      setStatus("Nothing to copy yet.");
+  function applyPairState(nextPaired) {
+    const wasPaired = paired;
+    paired = Boolean(nextPaired);
+
+    if (paired) {
+      setSyncStatus("Synced with Studio");
+    } else if (socket && socket.readyState === WebSocket.OPEN) {
+      setSyncStatus("Connected. Waiting for Studio…");
+    }
+
+    if (wasPaired !== paired) {
+      updateActionAvailability();
+    }
+  }
+
+  function stopPairWatch() {
+    if (pairWatchTimer) {
+      clearInterval(pairWatchTimer);
+      pairWatchTimer = null;
+    }
+    pairWatchMisses = 0;
+  }
+
+  function startPairWatch() {
+    stopPairWatch();
+    pairWatchTimer = setInterval(() => {
+      if (!socket || socket.readyState !== WebSocket.OPEN) {
+        stopPairWatch();
+        paired = false;
+        setSyncStatus("Sync Host: disconnected", "warning");
+        updateActionAvailability();
+        return;
+      }
+
+      pairWatchMisses += 1;
+
+      try {
+        wsSend("ping", { source: "figma-pair-watch" });
+      } catch (_error) {
+        disconnectSocket();
+        return;
+      }
+
+      fetch("http://localhost:3847/health")
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`health ${response.status}`);
+          }
+          return response.json();
+        })
+        .then((body) => {
+          pairWatchMisses = 0;
+          applyPairState(body && body.paired);
+        })
+        .catch(() => {
+          if (pairWatchMisses >= PAIR_WATCH_MISS_LIMIT) {
+            disconnectSocket();
+            setSyncStatus("Sync Host unreachable. Open Sync Host and Enable Sync.", "error");
+          }
+        });
+    }, PAIR_CHECK_MS);
+  }
+
+  function disconnectSocket() {
+    stopPairWatch();
+    if (socket) {
+      try { socket.close(); } catch (_) {}
+    }
+    socket = null;
+    paired = false;
+    setSyncStatus("Sync Host: disconnected", "warning");
+    updateActionAvailability();
+  }
+
+  function connectSocket() {
+    disconnectSocket();
+    setSyncStatus("Connecting to Sync Host…");
+    socket = new WebSocket(RELAY_URL);
+
+    socket.addEventListener("open", () => {
+      wsSend("hello", { role: "figma" });
+      setSyncStatus("Connected to Sync Host. Waiting for Studio…");
+      startPairWatch();
+    });
+
+    socket.addEventListener("message", (event) => {
+      let message;
+      try {
+        message = JSON.parse(event.data);
+      } catch (_) {
+        return;
+      }
+
+      if (message.type === "paired" || message.type === "pong") {
+        pairWatchMisses = 0;
+        if (message.payload && Object.prototype.hasOwnProperty.call(message.payload, "paired")) {
+          applyPairState(message.payload.paired);
+        }
+        return;
+      }
+
+      if (message.type === "settings") {
+        studioSettings = Object.assign({}, studioSettings, message.payload || {});
+        return;
+      }
+
+      if (message.type === "awaitingConfirmation") {
+        awaitOverlay.classList.remove("hidden");
+        return;
+      }
+
+      if (message.type === "importAccepted" || message.type === "importDeclined" || message.type === "importExpired") {
+        awaitOverlay.classList.add("hidden");
+        pendingRequestId = null;
+        if (message.type === "importAccepted") {
+          setUploadStatus("Studio accepted import.");
+        } else if (message.type === "importExpired") {
+          setUploadStatus("Studio import timed out.", "warning");
+        } else {
+          setUploadStatus("Studio declined import.", "warning");
+        }
+        return;
+      }
+
+      if (message.type === "error") {
+        setSyncStatus(
+          `Sync Host error: ${(message.payload && message.payload.message) || "unknown"}`,
+          "error"
+        );
+      }
+    });
+
+    socket.addEventListener("close", () => {
+      stopPairWatch();
+      socket = null;
+      paired = false;
+      awaitOverlay.classList.add("hidden");
+      setSyncStatus("Sync Host: disconnected", "warning");
+      updateActionAvailability();
+    });
+
+    socket.addEventListener("error", () => {
+      setSyncStatus("Sync Host connection failed. Open Sync Host and Enable Sync.", "error");
+      updateActionAvailability();
+    });
+  }
+
+  function openCredentialsEditor(returnView, resumeSync) {
+    credentialsReturnView = returnView || "home";
+    credentialsResumeSync = resumeSync === true;
+    apiKeyInput.value = apiKey;
+    userIdInput.value = userId;
+    setCredentialsStatus("");
+    showView("credentials");
+  }
+
+  async function beginSyncFlow() {
+    if (!apiKey || !userId) {
+      openCredentialsEditor("home", true);
       return;
     }
 
+    showView("sync");
+    connectSocket();
+  }
+
+  document.getElementById("startSyncButton").addEventListener("click", () => {
+    beginSyncFlow();
+  });
+
+  document.getElementById("editCredentialsFromHomeLink").addEventListener("click", (event) => {
+    event.preventDefault();
+    openCredentialsEditor("home", false);
+  });
+
+  document.getElementById("editCredentialsFromSyncButton").addEventListener("click", () => {
+    openCredentialsEditor("sync", false);
+  });
+
+  document.getElementById("classicExportsLink").addEventListener("click", (event) => {
+    event.preventDefault();
+    showView("classic");
+  });
+
+  document.getElementById("backFromClassicButton").addEventListener("click", () => {
+    showView("home");
+  });
+
+  document.getElementById("openOpportunisticFromClassicButton").addEventListener("click", () => {
+    previousView = "home";
+    showView("opportunistic");
+  });
+
+  document.getElementById("openOpportunisticButton").addEventListener("click", () => {
+    previousView = "home";
+    showView("opportunistic");
+  });
+
+  document.getElementById("openOpportunisticFromSyncButton").addEventListener("click", () => {
+    previousView = "sync";
+    showView("opportunistic");
+  });
+
+  document.getElementById("backFromOpportunisticButton").addEventListener("click", () => {
+    showView(previousView === "sync" ? "sync" : "home");
+  });
+
+  document.getElementById("backFromCredentialsButton").addEventListener("click", () => {
+    showView(credentialsReturnView === "sync" ? "sync" : "home");
+  });
+
+  document.getElementById("saveCredentialsButton").addEventListener("click", () => {
+    apiKey = apiKeyInput.value.trim();
+    userId = userIdInput.value.trim();
+    if (!apiKey || !userId) {
+      setCredentialsStatus("Both API key and user id are required.", "error");
+      return;
+    }
+    post({ type: "saveCredentials", apiKey, userId });
+  });
+
+  document.getElementById("disconnectSyncButton").addEventListener("click", () => {
+    disconnectSocket();
+    showView("home");
+  });
+
+  syncExportButton.addEventListener("click", () => {
+    if (!selectionCount) {
+      setUploadStatus("Select one or more layers to export.", "warning");
+      return;
+    }
+    if (!paired) {
+      setUploadStatus("Wait until Studio is synced.", "warning");
+      return;
+    }
+    isSyncExporting = true;
+    uploadBar.style.width = "0%";
+    setUploadStatus("Exporting and uploading images…");
+    updateActionAvailability();
+    post({
+      type: "syncExport",
+      apiKey,
+      userId,
+      settings: studioSettings,
+    });
+  });
+
+  cancelUploadButton.addEventListener("click", () => {
+    post({ type: "cancelUpload" });
+  });
+
+  exportButton.addEventListener("click", () => {
+    if (!selectionCount) {
+      setStatus("Select one or more layers to export.", "warning");
+      return;
+    }
+    isOpportunisticExporting = true;
+    setStatus("Exporting selection...");
+    updateActionAvailability();
+    post({ type: "export" });
+  });
+
+  copyButton.addEventListener("click", async () => {
+    if (!output.value) {
+      setStatus("Nothing to copy yet.", "warning");
+      return;
+    }
     if (tryCopyWithExecCommand(output.value)) {
       setStatus("Copied export JSON to clipboard.");
       return;
     }
-
     try {
       await navigator.clipboard.writeText(output.value);
       setStatus("Copied export JSON to clipboard.");
     } catch (_) {
       output.focus();
       output.select();
-      setStatus("Copy blocked by host; JSON is selected so you can press Ctrl+C.");
+      setStatus("Copy blocked by host; JSON is selected so you can press Ctrl+C.", "warning");
     }
   });
 
-  document.getElementById("clearButton").addEventListener("click", () => {
+  clearButton.addEventListener("click", () => {
     output.value = "";
     setStatus("Cleared output.");
+    updateActionAvailability();
   });
 
-  document.querySelectorAll("button[data-tag]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const tag = button.getAttribute("data-tag");
-      const action = button.getAttribute("data-action");
-
-      parent.postMessage(
-        {
-          pluginMessage: {
-            type: "tag",
-            tag,
-            action,
-          },
-        },
-        "*"
-      );
+  function onTagListClick(event) {
+    const button = event.target.closest("button[data-tag]");
+    if (!button || button.disabled) {
+      return;
+    }
+    post({
+      type: "tag",
+      tag: button.getAttribute("data-tag"),
+      action: button.getAttribute("data-action"),
     });
-  });
+  }
+
+  document.getElementById("tagListSync").addEventListener("click", onTagListClick);
+  document.getElementById("tagListOpportunistic").addEventListener("click", onTagListClick);
 
   onmessage = (event) => {
     const message = event.data.pluginMessage;
+    if (!message) return;
 
-    if (!message) {
+    if (message.type === "selectionTags") {
+      selectionCount = message.selectionCount || 0;
+      appliedTags = Array.isArray(message.appliedTags) ? message.appliedTags : [];
+      updateActionAvailability();
+      return;
+    }
+
+    if (message.type === "credentials") {
+      apiKey = message.apiKey || "";
+      userId = message.userId || "";
+      apiKeyInput.value = apiKey;
+      userIdInput.value = userId;
+      return;
+    }
+
+    if (message.type === "credentialsSaved") {
+      setCredentialsStatus(message.message);
+      if (credentialsResumeSync) {
+        credentialsResumeSync = false;
+        beginSyncFlow();
+        return;
+      }
+      showView(credentialsReturnView === "sync" ? "sync" : "home");
       return;
     }
 
     if (message.type === "exportResult") {
+      isOpportunisticExporting = false;
       output.value = message.payload;
       setStatus(`Export complete. ${message.nodeCount} node(s) included.`);
+      updateActionAvailability();
+      return;
+    }
+
+    if (message.type === "uploadProgress") {
+      const total = Math.max(message.total || 1, 1);
+      const current = message.current || 0;
+      uploadBar.style.width = `${Math.round((current / total) * 100)}%`;
+      setUploadStatus(`Uploading ${current}/${total}: ${message.label || ""}`);
+      return;
+    }
+
+    if (message.type === "syncExportResult") {
+      isSyncExporting = false;
+      uploadBar.style.width = "100%";
+      pendingRequestId = `req_${Date.now()}`;
+      try {
+        wsSend("importRequest", message.payload, pendingRequestId);
+        setUploadStatus("Sent to Studio. Waiting for confirmation…");
+        awaitOverlay.classList.remove("hidden");
+      } catch (error) {
+        setUploadStatus(error.message, "error");
+      }
+      updateActionAvailability();
+      return;
+    }
+
+    if (message.type === "uploadCancelled") {
+      isSyncExporting = false;
+      setUploadStatus(message.message || "Upload cancelled.", "warning");
+      awaitOverlay.classList.add("hidden");
+      updateActionAvailability();
       return;
     }
 
     if (message.type === "tagResult") {
       setStatus(message.message);
+      setUploadStatus(message.message);
       return;
     }
 
     if (message.type === "error") {
-      setStatus(message.message);
+      const isCancel = /upload cancelled/i.test(String(message.message || ""));
+      isSyncExporting = false;
+      isOpportunisticExporting = false;
+      setStatus(message.message, isCancel ? "warning" : "error");
+      setUploadStatus(message.message, isCancel ? "warning" : "error");
+      if (!isCancel) {
+        setSyncStatus(message.message, "error");
+      }
+      awaitOverlay.classList.add("hidden");
+      updateActionAvailability();
     }
   };
+
+  updateActionAvailability();
+  showView("home");
+  post({ type: "ready" });
 </script>

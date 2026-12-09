@@ -1,5 +1,8 @@
 local ImageMapper = {}
 
+-- Constants
+const IMAGE_MAP_PREFIX = "ImageMapItem_"
+
 -- Services
 const SelectionService = game:GetService("Selection")
 
@@ -11,8 +14,8 @@ local Utility = require(script.Parent.Utility)
 
 -- Variables
 local Scope = Seam.Scope(Seam)
-local Widget = nil
 local List = nil
+local IsActive = false
 local ImageInputs = {}
 
 local function GetCurrentScreenGui() : ScreenGui?
@@ -33,7 +36,7 @@ end
 
 local function CollectHierarchyRecursive(parent : Instance, depth : number, pathPrefix : string, output : {any}) : boolean
 	local BranchEntries = {}
-	local BranchHasImage = false
+	local HasImageInBranch = false
 
 	for _, child in parent:GetChildren() do
 		local IsImage = child:IsA("ImageLabel") or child:IsA("ImageButton")
@@ -54,17 +57,17 @@ local function CollectHierarchyRecursive(parent : Instance, depth : number, path
 				table.insert(BranchEntries, childEntry)
 			end
 
-			BranchHasImage = true
+			HasImageInBranch = true
 		end
 	end
 
-	if BranchHasImage then
+	if HasImageInBranch then
 		for _, entry in BranchEntries do
 			table.insert(output, entry)
 		end
 	end
 
-	return BranchHasImage
+	return HasImageInBranch
 end
 
 local function ClearListRows()
@@ -75,7 +78,7 @@ local function ClearListRows()
 	end
 
 	for _, child in List:GetChildren() do
-		if string.sub(child.Name, 1, 13) == "ImageMapItem_" then
+		if child.Name:sub(1, #IMAGE_MAP_PREFIX) == IMAGE_MAP_PREFIX then
 			child:Destroy()
 		end
 	end
@@ -83,7 +86,7 @@ end
 
 local function AddInfoRow(text : string)
 	Scope:New("TextLabel", {
-		Name = "ImageMapItem_Info",
+		Name = `{IMAGE_MAP_PREFIX}Info`,
 		Parent = List,
 		BackgroundTransparency = 1,
 		Text = text,
@@ -102,7 +105,7 @@ local function BuildImageRow(index : number, entry : {[string] : any})
 	local DisplayName = `{entry.Object.Name} [{entry.Object.ClassName}]`
 
 	local Row = Scope:New("Frame", {
-		Name = `ImageMapItem_{tostring(index)}`,
+		Name = `{IMAGE_MAP_PREFIX}{tostring(index)}`,
 		Parent = List,
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 28),
@@ -179,7 +182,7 @@ end
 
 local function BuildApplyButtonRow()
 	local Row = Scope:New("Frame", {
-		Name = "ImageMapItem_ApplyRow",
+		Name = `{IMAGE_MAP_PREFIX}ApplyRow`,
 		Parent = List,
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 32),
@@ -195,14 +198,13 @@ local function BuildApplyButtonRow()
 				Utility.ApplyImage(data.Object, data.Input.Text)
 			end
 
-			-- Rebuild to refresh warning colors after apply.
 			ImageMapper.Refresh()
 		end,
 	})
 end
 
 function ImageMapper.Refresh()
-	if not Widget or not Widget.Enabled then
+	if not List or not IsActive then
 		return
 	end
 
@@ -230,43 +232,34 @@ function ImageMapper.Refresh()
 	BuildApplyButtonRow()
 end
 
-function ImageMapper.Init()
-	Widget = Scope:New(Jian.Widget, {
-		WidgetId = "FigmaImportAssistantImageMapper",
-		Title = "Figma Image Mapper",
-		InitialDockState = Enum.InitialDockState.Float,
-		InitialEnabled = false,
-		OverridePreviousState = false,
-		DefaultWidth = 460,
-		DefaultHeight = 500,
-		MinimumWidth = 360,
-		MinimumHeight = 280,
-	})
+function ImageMapper.SetActive(isActive : boolean)
+	IsActive = isActive == true
 
-	Scope:New(Jian.Background, {
-		Parent = Widget,
-	})
+	if IsActive then
+		ImageMapper.Refresh()
+	end
+end
 
+function ImageMapper.IsActive() : boolean
+	return IsActive
+end
+
+function ImageMapper.Mount(parent : Instance)
 	List = Scope:New(Jian.ScrollingList, {
-		Parent = Widget,
+		Parent = parent,
 	})
 
 	Scope:New(Jian.Padding, {
 		Parent = List,
 	})
-
-	SelectionService.SelectionChanged:Connect(function()
-		ImageMapper.Refresh()
-	end)
 end
 
-function ImageMapper.Toggle()
-	if not Widget then
-		return
-	end
-
-	Widget.Enabled = not Widget.Enabled
-	ImageMapper.Refresh()
+function ImageMapper.Init()
+	SelectionService.SelectionChanged:Connect(function()
+		if IsActive then
+			ImageMapper.Refresh()
+		end
+	end)
 end
 
 return ImageMapper

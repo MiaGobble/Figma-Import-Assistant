@@ -23,12 +23,20 @@ function Utility.GetParentProperties(parent : Instance?) : (Vector2, Vector2)
 		return Size, Position
 	end
 
-	if parent:GetAttribute("FigmaSize") then
-		Size = parent:GetAttribute("FigmaSize")
+	-- Prefer layout size when the parent was expanded for baked shadows / stroke.
+	local LayoutSizeAttribute = parent:GetAttribute("FigmaLayoutSize")
+	local SizeAttribute = parent:GetAttribute("FigmaSize")
+
+	if typeof(LayoutSizeAttribute) == "Vector2" then
+		Size = LayoutSizeAttribute
+	elseif typeof(SizeAttribute) == "Vector2" then
+		Size = SizeAttribute
 	end
 
-	if parent:GetAttribute("FigmaPosition") then
-		Position = parent:GetAttribute("FigmaPosition")
+	local PositionAttribute = parent:GetAttribute("FigmaPosition")
+
+	if typeof(PositionAttribute) == "Vector2" then
+		Position = PositionAttribute
 	end
 
 	return Size, Position
@@ -42,9 +50,14 @@ function Utility.ConvertToContextualScale(object : Instance, pixels : Vector2) :
 end
 
 function Utility.ApplyImage(imageLabel : Instance, image : string)
+	if not (imageLabel:IsA("ImageLabel") or imageLabel:IsA("ImageButton")) then
+		return
+	end
+
 	pcall(function()
 		local AssetId = image:gsub("rbxassetid://", "")
-		imageLabel.Image = `rbxassetid://{AssetId}`
+		local ImageObject = imageLabel :: ImageLabel
+		ImageObject.Image = `rbxassetid://{AssetId}`
 	end)
 end
 

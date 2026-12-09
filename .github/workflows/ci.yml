@@ -50,6 +50,20 @@ jobs:
         with:
           cache: true
 
+      # pesde downloads engines via api.github.com; anonymous shared-runner IPs get 403.
+      # Write the token before any `pesde` invocation so engine fetch is authenticated.
+      - name: Authenticate pesde GitHub downloads
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$HOME/.pesde"
+          printf '%s\n' \
+            'default_index = "https://github.com/pesde-pkg/index"' \
+            '' \
+            '[tokens]' \
+            "\"https://github.com\" = \"Bearer ${GITHUB_TOKEN}\"" \
+            > "$HOME/.pesde/config.toml"
+
       - name: Install pesde packages
         run: pesde install
 
@@ -81,3 +95,38 @@ jobs:
 
       - name: Build docs
         run: npm run docs:build
+
+  sync-host:
+    name: Sync Host
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: |
+            relay/package-lock.json
+            sync-host/package-lock.json
+
+      - name: Install relay deps
+        working-directory: relay
+        run: npm ci
+
+      - name: Install Sync Host deps
+        working-directory: sync-host
+        run: npm ci
+
+      - name: Pack Sync Host
+        working-directory: sync-host
+        run: npm run pack
+
+      - name: Upload linux-unpacked
+        uses: actions/upload-artifact@v4
+        with:
+          name: sync-host-linux-unpacked
+          path: sync-host/dist/linux-unpacked/
+          if-no-files-found: error

@@ -1,10 +1,15 @@
 -- Pure open-contract for the main plugin widget. Used by SmokeOpen at boot and by lune tests.
 local SmokeContract = {}
 
-SmokeContract.MainWidgetTitle = "Figma Import Assistant"
+SmokeContract.MainWidgetTitle = "Figma Importer Assistant"
 
--- Labels that must exist after Interface.Init / BuildInterface (sections, settings, auto import).
+-- Labels that must exist after Interface.Init (home + editor are both built).
 SmokeContract.RequiredLabels = {
+	"Connect to Sync",
+	"Open Editor",
+	"Sync Settings",
+	"Auto-approve sync requests",
+	"Back to Home",
 	"Figma Properties",
 	"Settings",
 	"Aspect Ratio Constraint",
@@ -12,11 +17,15 @@ SmokeContract.RequiredLabels = {
 	"UI Shadows",
 	"Instance Building",
 	"Convert Selected",
+	"To CanvasGroup",
 	"Image Mapping",
-	"Open Image Mapping Widget",
-	"Auto Import",
+	"Open Image Mapping",
+	"Back to Editor",
+	"Opportunistic Import",
+	"Import Now",
 	"Infer Aspect Ratio",
 	"Default Middle Anchor",
+	"Top-Level Constraints",
 	"Infer Frames",
 	"Infer Text",
 	"Scale Text",

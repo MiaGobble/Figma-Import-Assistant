@@ -17,13 +17,13 @@ local function Init()
 	local Scope = Seam.Scope(Seam)
 
 	local Toolbar = Scope:New(Jian.Toolbar, {
-		Name = "Figma Import Assistant",
+		Name = "Figma Importer Assistant",
 	})
 
 	local Button = Scope:New(Jian.ToolbarButton, {
 		Toolbar = Toolbar,
 		Active = true,
-		ToolTip = "Open Figma Import Assistant",
+		ToolTip = "Open Figma Importer Assistant",
 		Image = "rbxassetid://17426758390",
 		Name = "Open",
 	})
@@ -34,10 +34,6 @@ local function Init()
 
 	Button.Click:Connect(function()
 		Interface.ToggleVisibility()
-	end)
-
-	Interface.OnOpenImageMapper(function()
-		ImageMapper.Toggle()
 	end)
 end
 

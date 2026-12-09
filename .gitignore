@@ -63,3 +63,10 @@ pesde.lock
 node_modules/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
+
+# Sync Host build output
+sync-host/dist/
+sync-host/out/
+
+# Rojo
+*.rbxm

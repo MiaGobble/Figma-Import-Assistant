@@ -4,6 +4,10 @@ local Pure = {}
 const TAG_ACTIONS = {
 	GROUP = "BreakAfter",
 	IGNORE = "Continue",
+	TEXTURE = "Continue",
+	INDEPENDENT = "Independent",
+	FIT = "Fit",
+	NO_CLIP = "NoClip",
 	TEXT = "ClassTextLabel",
 	TYPE_IMAGE = "ClassImageLabel",
 	TYPE_BUTTON = "ClassImageButton",
@@ -32,7 +36,7 @@ function Pure.GetDictionaryLength(dictionary : {[any] : any}) : number
 end
 
 function Pure.GetActionsFromName(name : string) : ({[string] : boolean}, string)
-	local RawTags = string.split(name, "@")
+	local RawTags = name:split("@")
 	local BaseName = RawTags[1]
 	local Actions = {}
 
@@ -45,8 +49,117 @@ function Pure.GetActionsFromName(name : string) : ({[string] : boolean}, string)
 	return Actions, BaseName
 end
 
+-- Figma geometry nodes that import as raster ImageLabels (not Frames).
+function Pure.IsVectorShapeType(rawType : unknown) : boolean
+	local Raw = tostring(rawType or ""):upper()
+
+	return Raw == "RECTANGLE"
+		or Raw == "ELLIPSE"
+		or Raw == "VECTOR"
+		or Raw == "BOOLEAN_OPERATION"
+		or Raw == "STAR"
+		or Raw == "LINE"
+		or Raw == "POLYGON"
+end
+
+-- Rebuild a clean relativeTransform from translation + rotation (degrees, Figma sense).
+function Pure.NormalizeVectorTransform(x : number, y : number, rotationDegrees : number) : {{number}}
+	local Rad = math.rad(tonumber(rotationDegrees) or 0)
+	local Cos = math.cos(Rad)
+	local Sin = math.sin(Rad)
+	local X = tonumber(x) or 0
+	local Y = tonumber(y) or 0
+
+	return {
+		{Cos, -Sin, X},
+		{Sin, Cos, Y},
+	}
+end
+
+-- Mirrors Creator class resolution for sync image rasterization.
+-- settings.importFramesAsFrames / importTextAsText default true when nil.
+function Pure.ResolveImportClassName(nodeName : string, rawType : unknown, isText : boolean?, settings : {[string] : boolean}?) : string
+	local Actions = Pure.GetActionsFromName(tostring(nodeName or ""))
+	local Settings = settings or {}
+
+	if Actions.ClassImageButton then
+		return "ImageButton"
+	end
+
+	if Actions.ClassImageLabel then
+		return "ImageLabel"
+	end
+
+	if Actions.ClassFrame then
+		return "Frame"
+	end
+
+	if Actions.ClassScrollingFrame then
+		return "ScrollingFrame"
+	end
+
+	if Actions.ClassTextLabel then
+		return "TextLabel"
+	end
+
+	local Raw = tostring(rawType or "")
+	local ImportFrames = Settings.importFramesAsFrames ~= false and Settings.ImportFramesAsFrames ~= false
+	local ImportText = Settings.importTextAsText ~= false and Settings.ImportTextAsText ~= false
+
+	if isText == true or Raw == "TEXT" then
+		if ImportText then
+			return "TextLabel"
+		end
+
+		return "ImageLabel"
+	end
+
+	if Raw == "FRAME" or Raw == "GROUP" or Raw == "COMPONENT" or Raw == "INSTANCE" then
+		if ImportFrames then
+			return "Frame"
+		end
+
+		return "ImageLabel"
+	end
+
+	if Pure.IsVectorShapeType(Raw) then
+		return "ImageLabel"
+	end
+
+	return "ImageLabel"
+end
+
+function Pure.NeedsRasterImage(className : string) : boolean
+	return className == "ImageLabel" or className == "ImageButton"
+end
+
+function Pure.FormatRbxAssetId(assetId : unknown) : string
+	local AsString = tostring(assetId or "")
+
+	if AsString == "" then
+		return ""
+	end
+
+	if AsString:sub(1, 13) == "rbxassetid://" then
+		return AsString
+	end
+
+	local Digits = AsString:match("(%d+)")
+
+	if not Digits then
+		return ""
+	end
+
+	return `rbxassetid://{Digits}`
+end
+
 -- Figma often leaves strokeWeight set even when strokes is empty. A stroke only
 -- counts if weight is positive and at least one stroke paint is visible.
+-- Figma free form uses layoutMode "NONE" but can still expose leftover itemSpacing.
+function Pure.HasAutoLayoutMode(layoutMode : unknown) : boolean
+	return type(layoutMode) == "string" and layoutMode ~= "" and layoutMode ~= "NONE"
+end
+
 function Pure.HasVisibleStroke(node : {[string] : any}) : boolean
 	local StrokeWeight = tonumber(node.strokeWeight)
 
@@ -92,13 +205,7 @@ end
 -- UIStroke ScaledSize thickness is a fraction of the GuiObject's size. Match Figma
 -- pixels with strokePixels / min(width, height). For text, prefer TextSize when it is
 -- smaller than the label bounds so Contextual strokes track glyphs, not padded boxes.
-function Pure.ToScaledStrokeThickness(
-	strokePixels : number,
-	sizeX : number,
-	sizeY : number,
-	fallbackMinAxis : number?,
-	textSize : number?
-) : number
+function Pure.ToScaledStrokeThickness(strokePixels : number, sizeX : number, sizeY : number, fallbackMinAxis : number?, textSize : number?) : number
 	local StrokePixels = tonumber(strokePixels) or 0
 	local ElementMinAxis = math.min(tonumber(sizeX) or 0, tonumber(sizeY) or 0)
 	local TextSize = tonumber(textSize) or 0
@@ -199,6 +306,30 @@ function Pure.HasCornerRadius(corners : {[string] : any}?) : boolean
 	return type(corners) == "table" and (tonumber(corners.Max) or 0) > 0
 end
 
+-- Figma cornerRadius is the path radius. CENTER/OUTSIDE strokes make the outer
+-- silhouette rounder (about +stroke/2 or +stroke). Roblox Outer UIStroke often
+-- keeps the fill's corner family, so bake that outer boost into UICorner Offset.
+function Pure.ToEffectiveCornerPixels(cornerPixels : number, strokePixels : number?, strokeAlign : string?) : number
+	local Corner = math.max(0, tonumber(cornerPixels) or 0)
+	local Stroke = math.max(0, tonumber(strokePixels) or 0)
+	local Align = tostring(strokeAlign or "CENTER"):upper()
+
+	if Stroke <= 0 then
+		return Corner
+	end
+
+	if Align == "OUTSIDE" then
+		return Corner + Stroke
+	end
+
+	if Align == "INSIDE" then
+		return Corner
+	end
+
+	-- CENTER (Figma default) and unknown aligns
+	return Corner + Stroke * 0.5
+end
+
 -- True for a Figma export node (has type/name). False for envelope keys like meta.
 function Pure.IsImportNode(node : unknown) : boolean
 	if type(node) ~= "table" then
@@ -264,7 +395,7 @@ end
 -- Figma textAlignHorizontal → Roblox TextXAlignment name.
 -- JUSTIFIED has no Roblox equivalent; fall back to Left.
 function Pure.MapFigmaTextXAlignment(value : unknown) : string
-	local Normalized = string.upper(tostring(value or "LEFT"))
+	local Normalized = tostring(value or "LEFT"):upper()
 
 	if Normalized == "CENTER" then
 		return "Center"
@@ -279,7 +410,7 @@ end
 
 -- Figma textAlignVertical → Roblox TextYAlignment name.
 function Pure.MapFigmaTextYAlignment(value : unknown) : string
-	local Normalized = string.upper(tostring(value or "TOP"))
+	local Normalized = tostring(value or "TOP"):upper()
 
 	if Normalized == "CENTER" then
 		return "Center"
@@ -294,25 +425,25 @@ end
 
 -- Figma fontName.style (e.g. "Bold Italic") → Roblox FontWeight / FontStyle names.
 function Pure.MapFigmaFontFace(style : unknown) : (string, string)
-	local Normalized = string.lower(tostring(style or "Regular")):gsub("%s+", "")
-	local IsItalic = string.find(Normalized, "italic", 1, true) ~= nil
+	local Normalized = tostring(style or "Regular"):lower():gsub("%s+", "")
+	local IsItalic = Normalized:find("italic", 1, true) ~= nil
 	local Weight = "Regular"
 
-	if string.find(Normalized, "thin", 1, true) then
+	if Normalized:find("thin", 1, true) then
 		Weight = "Thin"
-	elseif string.find(Normalized, "extralight", 1, true) or string.find(Normalized, "ultralight", 1, true) then
+	elseif Normalized:find("extralight", 1, true) or Normalized:find("ultralight", 1, true) then
 		Weight = "ExtraLight"
-	elseif string.find(Normalized, "light", 1, true) then
+	elseif Normalized:find("light", 1, true) then
 		Weight = "Light"
-	elseif string.find(Normalized, "medium", 1, true) then
+	elseif Normalized:find("medium", 1, true) then
 		Weight = "Medium"
-	elseif string.find(Normalized, "semibold", 1, true) or string.find(Normalized, "demibold", 1, true) then
+	elseif Normalized:find("semibold", 1, true) or Normalized:find("demibold", 1, true) then
 		Weight = "SemiBold"
-	elseif string.find(Normalized, "extrabold", 1, true) or string.find(Normalized, "ultrabold", 1, true) then
+	elseif Normalized:find("extrabold", 1, true) or Normalized:find("ultrabold", 1, true) then
 		Weight = "ExtraBold"
-	elseif string.find(Normalized, "black", 1, true) or string.find(Normalized, "heavy", 1, true) then
+	elseif Normalized:find("black", 1, true) or Normalized:find("heavy", 1, true) then
 		Weight = "Heavy"
-	elseif string.find(Normalized, "bold", 1, true) then
+	elseif Normalized:find("bold", 1, true) then
 		Weight = "Bold"
 	end
 
@@ -425,7 +556,7 @@ function Pure.GetPrimaryFill(fills : unknown) : {[string] : any}?
 		-- Keep opacity 0 fills: they mean fully transparent paint, not "no fill".
 		local FillType = tostring(fill.type or "")
 
-		if FillType == "SOLID" or string.sub(FillType, 1, 9) == "GRADIENT_" then
+		if FillType == "SOLID" or FillType:sub(1, 9) == "GRADIENT_" then
 			Chosen = fill
 		end
 	end
@@ -440,7 +571,7 @@ function Pure.CompileGradientFromFill(fill : {[string] : any}?) : {[string] : an
 
 	local FillType = tostring(fill.type or "")
 
-	if string.sub(FillType, 1, 9) ~= "GRADIENT_" then
+	if FillType:sub(1, 9) ~= "GRADIENT_" then
 		return nil
 	end
 

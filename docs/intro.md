@@ -1,52 +1,54 @@
 # Getting Started
 
-It's a shame that Roblox Studio doesn't natively support Figma imports, but with the help of this plugin, you can make the import process easier!
+Figma Importer Assistant builds Roblox UI from Figma.
 
-This plugin gives you tools to either manually or automatically import your UI from Figma into Roblox.
+At minimum, you need both
+1. The Roblox Studio plugin
+2. The Figma plugin
 
-Features include:
+You will likely be using sync mode with this plugin for automatic image exports/imports. If so, you will also need to download the sync host.
 
-- Auto importing that infers frames, text, strokes, auto layout, corners, fonts, and opacity
-- Native `UIShadow` and `UIGradient` mapping from Figma effects / fills
-- Manual property tools in Figma units (position, size, stroke, shadow, anchors)
-- Scaling and aspect ratio tools so UI holds up across devices
-- A companion Figma plugin for tags and JSON export (full UI or a subtree)
-- Image mapping to bulk-apply uploaded asset IDs
-- Instance create / convert helpers
-- Per-import toggles for shadows, gradients, clips, CanvasGroups, and more
+## Why is this plugin so cool?
 
-## Better Than Alternatives? Yes!
+To begin, this plugin is and will always be free and open-source. That already is a huge advantage over other importers.
 
-Let's face it, automating everything leads to a lack of customization and gives you a result you weren't hoping for.
+Practically speaking, this plugin does everything for you and on your local machine. You can export from Figma and import to Studio with near-perfect parity, with support for different device resolutions using scaling and aspect ratios! When possible, this plugin will also try to use Roblox instances over images, including for shadows, corners, text, gradients, and more.
 
-With other tools, you still have to put in the extra work to make it work with different devices via contextual scaling and aspect ratio constraints. With this plugin, you can customize how you import your content without the headache of scaling, aspect ratios, positioning, reclassing, and most importantly, how modular the UI is.
+This plugin is created by somebody who frequently has to import UI as part of their work. This means you can expect features to always get better over time as needs are met.
 
-With auto-import, you can customize a blockout to automatically be generated in just moments. All that's needed is for you to export the images!
+## Install the Roblox plugin
 
-## Installing the Roblox Plugin
-
-***For the easiest option, get it from the creator store: [Creator Hub page](https://create.roblox.com/store/asset/17426771250/Figma-Importer-Assistant).***
+***[Creator Hub](https://create.roblox.com/store/asset/17426771250/Figma-Importer-Assistant)***
 
 ::: info
-Downloading it from the Creator Hub ensures that you receive automatic updates. If you want finer control though, download it from releases.
+Creator Hub installs update automatically. As of v2.2.0, `.rbxm` downloads are not offered.
 :::
 
-Alternatively, download it from the [GitHub releases page](https://github.com/MiaGobble/Figma-Import-Assistant/releases). If you get it from the GitHub releases page, you can install it by inserting the `.rbxm` file into Studio, right-clicking it, and clicking "save as local plugin".
+## Install the Figma plugin
 
-## Installing the Figma Plugin
+***[Figma Community](https://www.figma.com/community/plugin/1474417780898732294/roblox-figma-importer-assistant)***
 
-You will need the Figma plugin in order to do automatic importing.
+## Install Sync Host
 
-***You can get the plugin [on Figma from the plugin page](https://www.figma.com/community/plugin/1474417780898732294/roblox-figma-importer-assistant).***
+Sync Host runs on your machine. It pairs Figma with Studio and uploads images through Open Cloud (Figma cannot call `apis.roblox.com` directly).
 
-*For OLD VERSIONS ONLY*, you can get it from the GitHub releases page. Once downloaded:
+1. Download the installer from [GitHub Releases](https://github.com/MiaGobble/Figma-Import-Assistant/releases)
+2. Install (`Setup.exe` on Windows, `.dmg` on macOS, `.AppImage` / `.deb` on Linux)
+3. Open **Figma Importer Assistant Sync Host**
+4. Click **Enable Sync**
 
-- Unzip `app` folder
-- In Figma, go to Plugins -> Development -> Import plugin from manifest
-- Go to the unzipped App folder and import the file named "manifest"
+**Enable on startup** and **Allow in background** default on. With background allowed, closing the window keeps Sync in the tray.
 
-## Support This Plugin
+Next: [How to Import](./how-to-import.md).
 
-Please leave a reply on either the Roblox plugin page or [the DevForum post](https://devforum.roblox.com/t/v120-figma-importer-assistant-a-faster-way-to-create-your-ui/2961561) with your feedback, good or bad!
+::: tip
+Uh oh, Windows users might see a scary screen from Windows SmartScreen! Don't click "Don't Run"; this only appears because the application is unsigned. I'll work on getting this fixed.
 
-Simply using this plugin supports me. If you want to do more, feel free to play my games.
+In the meantime, press **More info** → **Run anyway**.
+:::
+
+## Support
+
+Feedback on the Roblox plugin page or the [DevForum post](https://devforum.roblox.com/t/v120-figma-importer-assistant-a-faster-way-to-create-your-ui/2961561) helps. Using the plugin already counts. If you want to do more, play my games.
+
+Really want to go above and beyond? [Buy me a coffee](https://ko-fi.com/igottic), I'd love some energy to keep developing.

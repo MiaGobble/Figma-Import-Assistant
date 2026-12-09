@@ -1,0 +1,14 @@
+{
+	"files.watcherExclude": {
+		"**/sync-host/dist/**": true,
+		"**/sync-host/out/**": true
+	},
+	"files.exclude": {
+		"**/sync-host/dist": true,
+		"**/sync-host/out": true
+	},
+	"search.exclude": {
+		"**/sync-host/dist": true,
+		"**/sync-host/out": true
+	}
+}

@@ -9,14 +9,77 @@ local Seam = require(Packages.Seam)
 
 const FIGMA_UI_SHADOW_NAME = "FigmaUIShadow"
 
+local function ReadShadowOffset(shadow : {[string] : any}?) : Vector2
+	local RawOffset = shadow and shadow.Offset
+
+	if typeof(RawOffset) == "Vector2" then
+		return RawOffset
+	end
+
+	if type(RawOffset) == "table" then
+		return Vector2.new(
+			tonumber(RawOffset.X or RawOffset.x) or 0,
+			tonumber(RawOffset.Y or RawOffset.y) or 0
+		)
+	end
+
+	return Vector2.new(0, 0)
+end
+
+-- Uniform blur/spread padding around the content rect, plus the drop offset.
 local function GetShadowExpansionAndOffset(shadow : {[string] : any}?) : (Vector2, Vector2)
 	local SafeShadow = shadow or {}
-	local Offset = SafeShadow.Offset or Vector2.new(0, 0)
-	local Radius = SafeShadow.Radius or 0
-	local Spread = SafeShadow.Spread or 0
-	local Expansion = Vector2.new(Radius, Radius) + Vector2.new(Spread, Spread)
+	local Offset = ReadShadowOffset(SafeShadow)
+	local Radius = tonumber(SafeShadow.Radius) or 0
+	local Spread = tonumber(SafeShadow.Spread) or 0
+	local Expansion = Vector2.new(Radius + Spread, Radius + Spread)
 
 	return Expansion, Offset
+end
+
+-- Baked image shadows (and stroke) sit outside Figma's content size. Expand the
+-- host so the PNG/glow is not clipped, then inset children back into content space.
+local function GetLayoutInflation(size : Vector2, stroke : number, shadowExpansion : Vector2, shadowOffset : Vector2) : (Vector2, Vector2)
+	local OffsetAbs = Vector2.new(math.abs(shadowOffset.X), math.abs(shadowOffset.Y))
+	local CorrectedSize = size + Vector2.new(stroke * 2, stroke * 2) + shadowExpansion * 2 + OffsetAbs
+	local ContentInset = Vector2.new(stroke, stroke) + shadowExpansion - shadowOffset / 2
+
+	return CorrectedSize, ContentInset
+end
+
+-- Prefer Figma absoluteRenderBounds (matches exportAsync PNG) over blur estimates.
+local function GetRenderBoundsInflation(data : {[string] : any}, contentSize : Vector2) : (Vector2?, Vector2?)
+	local RenderSize = data.RenderSize
+	local RenderInset = data.RenderInset
+
+	if type(RenderSize) ~= "table" then
+		return nil, nil
+	end
+
+	local Width = tonumber(RenderSize.X)
+	local Height = tonumber(RenderSize.Y)
+
+	if not Width or Width <= 0 or not Height or Height <= 0 then
+		return nil, nil
+	end
+
+	-- Ignore bogus bounds that are smaller than the content box.
+	if Width + 0.5 < contentSize.X or Height + 0.5 < contentSize.Y then
+		return nil, nil
+	end
+
+	local InsetX = 0
+	local InsetY = 0
+
+	if type(RenderInset) == "table" then
+		InsetX = tonumber(RenderInset.X) or 0
+		InsetY = tonumber(RenderInset.Y) or 0
+	else
+		InsetX = (Width - contentSize.X) / 2
+		InsetY = (Height - contentSize.Y) / 2
+	end
+
+	return Vector2.new(Width, Height), Vector2.new(InsetX, InsetY)
 end
 
 local function ReadRelativeTransformComponents(data : {[string] : any}) : (number?, number?, number?, number?, number?, number?)
@@ -62,6 +125,26 @@ local function RotateVector(vector : Vector2, rotationDegrees : number) : Vector
 	)
 end
 
+local function ReadVector2Attribute(instance : Instance, attributeName : string, fallback : Vector2) : Vector2
+	local Value = instance:GetAttribute(attributeName)
+
+	if typeof(Value) == "Vector2" then
+		return Value
+	end
+
+	return fallback
+end
+
+local function ReadNumberAttribute(instance : Instance, attributeName : string, fallback : number) : number
+	local Value = instance:GetAttribute(attributeName)
+
+	if type(Value) == "number" then
+		return Value
+	end
+
+	return fallback
+end
+
 local function ApplyAspectRatioConstraint(selectedInstance : Instance, aspectRatio : number)
 	local Existing = selectedInstance:FindFirstChildOfClass("UIAspectRatioConstraint")
 
@@ -98,9 +181,21 @@ local function GetContextualParentSizeForChild(selectedInstance : Instance) : Ve
 	local PaddingTop = tonumber(Parent:GetAttribute("FigmaAutoLayoutPaddingTop")) or 0
 	local PaddingBottom = tonumber(Parent:GetAttribute("FigmaAutoLayoutPaddingBottom")) or 0
 
+	-- Auto-layout padding is authored against content size, not shadow-expanded layout size.
+	local ContentSize = ReadVector2Attribute(Parent, "FigmaSize", ParentSize)
+	local PaddingBox = Vector2.new(
+		math.max(1, ContentSize.X - PaddingLeft - PaddingRight),
+		math.max(1, ContentSize.Y - PaddingTop - PaddingBottom)
+	)
+
+	if ParentSize.X <= 0 or ParentSize.Y <= 0 or ContentSize.X <= 0 or ContentSize.Y <= 0 then
+		return PaddingBox
+	end
+
+	-- Map content-space padding box into layout-space so children still fill correctly.
 	return Vector2.new(
-		math.max(1, ParentSize.X - PaddingLeft - PaddingRight),
-		math.max(1, ParentSize.Y - PaddingTop - PaddingBottom)
+		PaddingBox.X * (ParentSize.X / ContentSize.X),
+		PaddingBox.Y * (ParentSize.Y / ContentSize.Y)
 	)
 end
 
@@ -116,25 +211,8 @@ local function ShouldUseUIShadow(selectedInstance : Instance, data : {[string] :
 	return Pure.HasMeaningfulShadow(data.Shadow)
 end
 
-local function ReadShadowOffset(shadow : {[string] : any}?) : Vector2
-	local RawOffset = shadow and shadow.Offset
-
-	if typeof(RawOffset) == "Vector2" then
-		return RawOffset
-	end
-
-	if type(RawOffset) == "table" then
-		return Vector2.new(
-			tonumber(RawOffset.X or RawOffset.x) or 0,
-			tonumber(RawOffset.Y or RawOffset.y) or 0
-		)
-	end
-
-	return Vector2.new(0, 0)
-end
-
 local function ResolveShadowReferenceSize(selectedInstance : Instance, figmaSize : Vector2) : Vector2
-	local AbsoluteSize = selectedInstance.AbsoluteSize
+	local AbsoluteSize = if selectedInstance:IsA("GuiObject") then selectedInstance.AbsoluteSize else Vector2.zero
 
 	-- UIShadow multiplies scale by AbsoluteSize. Using AbsoluteSize as the
 	-- denominator keeps rendered blur/offset/spread at full Figma pixels.
@@ -146,13 +224,7 @@ local function ResolveShadowReferenceSize(selectedInstance : Instance, figmaSize
 	return Vector2.new(math.max(figmaSize.X, 1), math.max(figmaSize.Y, 1))
 end
 
-local function SyncUIShadow(
-	selectedInstance : Instance,
-	shadow : {[string] : any}?,
-	figmaSize : Vector2,
-	strokePixels : number,
-	useUIShadow : boolean
-)
+local function SyncUIShadow(selectedInstance : Instance, shadow : {[string] : any}?, figmaSize : Vector2, strokePixels : number, useUIShadow : boolean)
 	local Existing = selectedInstance:FindFirstChild(FIGMA_UI_SHADOW_NAME)
 
 	if not Existing or not Existing:IsA("UIShadow") then
@@ -206,14 +278,16 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 		return
 	end
 
+	local ExistingSize = ReadVector2Attribute(selectedInstance, "FigmaSize", Vector2.new(100, 100))
+	local ExistingPosition = ReadVector2Attribute(selectedInstance, "FigmaPosition", Vector2.new(0, 0))
 	local Size = Vector2.new(
-		Utility.ToNumber(data.Size and data.Size.X, selectedInstance:GetAttribute("FigmaSize") and selectedInstance:GetAttribute("FigmaSize").X or 100),
-		Utility.ToNumber(data.Size and data.Size.Y, selectedInstance:GetAttribute("FigmaSize") and selectedInstance:GetAttribute("FigmaSize").Y or 100)
+		Utility.ToNumber(data.Size and data.Size.X, ExistingSize.X),
+		Utility.ToNumber(data.Size and data.Size.Y, ExistingSize.Y)
 	)
 
 	local Position = Vector2.new(
-		Utility.ToNumber(data.Position and data.Position.X, selectedInstance:GetAttribute("FigmaPosition") and selectedInstance:GetAttribute("FigmaPosition").X or 0),
-		Utility.ToNumber(data.Position and data.Position.Y, selectedInstance:GetAttribute("FigmaPosition") and selectedInstance:GetAttribute("FigmaPosition").Y or 0)
+		Utility.ToNumber(data.Position and data.Position.X, ExistingPosition.X),
+		Utility.ToNumber(data.Position and data.Position.Y, ExistingPosition.Y)
 	)
 
 	Utility.CreateUndoMarkerStart()
@@ -253,21 +327,54 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 		Utility.ToNumber(data.AnchorPoint and data.AnchorPoint.Y, selectedInstance.AnchorPoint.Y)
 	)
 
-	local Stroke = Utility.ToNumber(data.Stroke, selectedInstance:GetAttribute("FigmaStrokeThickness") or 0)
+	local Stroke = Utility.ToNumber(data.Stroke, ReadNumberAttribute(selectedInstance, "FigmaStrokeThickness", 0))
 	local UseUIShadow = ShouldUseUIShadow(selectedInstance, data)
 	local ShadowExpansion, ShadowOffset = GetShadowExpansionAndOffset(data.Shadow)
+	local IsImageHost = Pure.IsImageClass(selectedInstance)
+	local Rotation = Utility.ToNumber(data.Rotation, selectedInstance.Rotation)
+	local A, B, C, D, X, Y = ReadRelativeTransformComponents(data)
 
-	-- UIShadow is visual-only, so do not inflate layout for native shadows.
-	if UseUIShadow then
-		ShadowExpansion = Vector2.new(0, 0)
+	-- absoluteRenderBounds is axis-aligned in page space. Only safe when the
+	-- ImageLabel is not also rotated (exportAsync already bakes rotation into the PNG).
+	local IsAxisAlignedImage = IsImageHost and math.abs(Rotation) < 0.5
+
+	-- Frames with UIStroke/UIShadow keep Figma width/height as-is (effects draw outside).
+	-- Image PNGs bake stroke+shadow; size to absoluteRenderBounds (or estimate).
+	local CorrectedSize = Size
+	local ContentInset = Vector2.zero
+	local UseBakedRenderBounds = false
+
+	if IsImageHost then
+		local RenderSize, RenderInset = GetRenderBoundsInflation(data, Size)
+
+		if IsAxisAlignedImage and RenderSize and RenderInset then
+			CorrectedSize = RenderSize
+			ContentInset = RenderInset
+			UseBakedRenderBounds = true
+			Rotation = 0
+		elseif Pure.HasMeaningfulShadow(data.Shadow) or Stroke > 0 then
+			CorrectedSize, ContentInset = GetLayoutInflation(Size, Stroke, ShadowExpansion, ShadowOffset)
+		end
+	elseif not UseUIShadow then
+		-- Legacy non-image path: inflate for property-field shadows / baked stroke.
+		CorrectedSize, ContentInset = GetLayoutInflation(Size, Stroke, ShadowExpansion, ShadowOffset)
 	end
 
-	local LayoutShadowOffset = if UseUIShadow then Vector2.new(0, 0) else ShadowOffset
-	local CorrectedSize = Size + Vector2.new(Stroke * 2, Stroke * 2) + ShadowExpansion * 2 + LayoutShadowOffset
-	local CorrectedPosition = Position - Vector2.new(Stroke, Stroke) - ShadowExpansion + LayoutShadowOffset / 2
+	-- Parent image inflation: shift this child into the parent's content box.
+	local Parent = selectedInstance.Parent
+	local ParentContentInset = Vector2.zero
+
+	if Parent then
+		ParentContentInset = ReadVector2Attribute(Parent, "FigmaContentInset", Vector2.zero)
+	end
+
+	local ContentPosition = Position + ParentContentInset
+	local CorrectedPosition = ContentPosition - ContentInset
 
 	Seam.New(selectedInstance, {
 		[Seam.Attribute("FigmaSize")] = Size,
+		[Seam.Attribute("FigmaLayoutSize")] = CorrectedSize,
+		[Seam.Attribute("FigmaContentInset")] = ContentInset,
 		[Seam.Attribute("FigmaPosition")] = Position,
 		[Seam.Attribute("FigmaShadowOffset")] = ShadowOffset,
 		[Seam.Attribute("FigmaShadowRadius")] = data.Shadow and data.Shadow.Radius or 0,
@@ -275,38 +382,40 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 		[Seam.Attribute("FigmaShadowTransparency")] = data.Shadow and data.Shadow.Transparency or 0.5,
 	})
 
-	local UsesLegacyXYPosition = data.PositionSource ~= "relativeTransform"
-	local GeometrySize = Size
-	local GeometryPosition = Position
+	local GeometrySize = CorrectedSize
+	local GeometryPosition = CorrectedPosition
 
-	if UsesLegacyXYPosition then
-		GeometrySize = CorrectedSize
-		GeometryPosition = CorrectedPosition
+	if data.PositionSource ~= "relativeTransform" and Parent then
+		local ParentStroke = ReadNumberAttribute(Parent, "FigmaStrokeThickness", 0)
 
-		if selectedInstance.Parent:GetAttribute("FigmaStrokeThickness") then
-			local ParentStrokeOffset = selectedInstance.Parent:GetAttribute("FigmaStrokeThickness") - Stroke
+		if Parent:GetAttribute("FigmaStrokeThickness") ~= nil then
+			local ParentStrokeOffset = ParentStroke - Stroke
 			GeometrySize -= Vector2.new(ParentStrokeOffset, ParentStrokeOffset) * 2
 			GeometryPosition += Vector2.new(ParentStrokeOffset, ParentStrokeOffset)
 		end
 
-		if selectedInstance.Parent:GetAttribute("IsFigmaImportGroup") then
-			GeometryPosition -= selectedInstance.Parent:GetAttribute("FigmaPosition")
+		if Parent:GetAttribute("IsFigmaImportGroup") then
+			GeometryPosition -= ReadVector2Attribute(Parent, "FigmaPosition", Vector2.zero)
 		end
 	end
 
-	local Rotation = Utility.ToNumber(data.Rotation, selectedInstance.Rotation)
 	local FinalPositionWithAnchor = nil
-	local A, B, C, D, X, Y = ReadRelativeTransformComponents(data)
+	local AnchorOffsetPixels = Vector2.new(GeometrySize.X * AnchorPoint.X, GeometrySize.Y * AnchorPoint.Y)
 
 	if data.PositionSource == "relativeTransform" and A ~= nil then
-		local AnchorOffsetPixels = Vector2.new(GeometrySize.X * AnchorPoint.X, GeometrySize.Y * AnchorPoint.Y)
+		-- relativeTransform translation is the content top-left; move to expanded top-left.
+		local TopLeft = Vector2.new(X, Y) + ParentContentInset - ContentInset
 
-		FinalPositionWithAnchor = Vector2.new(
-			X + A * AnchorOffsetPixels.X + C * AnchorOffsetPixels.Y,
-			Y + B * AnchorOffsetPixels.X + D * AnchorOffsetPixels.Y
-		)
+		if UseBakedRenderBounds then
+			-- PNG is axis-aligned; ignore matrix rotation (already baked into pixels).
+			FinalPositionWithAnchor = TopLeft + AnchorOffsetPixels
+		else
+			FinalPositionWithAnchor = Vector2.new(
+				TopLeft.X + A * AnchorOffsetPixels.X + C * AnchorOffsetPixels.Y,
+				TopLeft.Y + B * AnchorOffsetPixels.X + D * AnchorOffsetPixels.Y
+			)
+		end
 	else
-		local AnchorOffsetPixels = Vector2.new(GeometrySize.X * AnchorPoint.X, GeometrySize.Y * AnchorPoint.Y)
 		FinalPositionWithAnchor = GeometryPosition + RotateVector(AnchorOffsetPixels, Rotation)
 	end
 
@@ -317,7 +426,7 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 	-- Drop shadows paint outside the rect; clipping the host hides the offset.
 	local ClipsDescendants = data.Settings and data.Settings.ClipDescendants ~= nil and data.Settings.ClipDescendants or selectedInstance.ClipsDescendants
 
-	if UseUIShadow then
+	if UseUIShadow or (Pure.IsImageClass(selectedInstance) and Pure.HasMeaningfulShadow(data.Shadow)) then
 		ClipsDescendants = false
 	end
 

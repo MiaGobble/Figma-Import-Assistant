@@ -51,13 +51,15 @@ local function ToScaleFromPixels(pixels : number, axisSize : number) : number
 	return Clamp((tonumber(pixels) or 0) / SafeAxis, 0, 1)
 end
 
-local function ToScaledStrokeThickness(
-	strokePixels : number,
-	sizeX : number,
-	sizeY : number,
-	gui : ScreenGui,
-	textSize : number?
-) : number
+-- Offset (Figma px), not Scale. Scale from AbsoluteSize at import is wrong when
+-- layout is still the default 100×100 or the ScreenGui is smaller than FigmaSize;
+-- thin bars then keep a tiny Scale and look nearly square. Offset keeps the design
+-- radius in pixels. Stroke-aware boost is applied by Pure.ToEffectiveCornerPixels.
+local function ToCornerUDim(pixels : number) : UDim
+	return UDim.new(0, math.max(0, tonumber(pixels) or 0))
+end
+
+local function ToScaledStrokeThickness(strokePixels : number, sizeX : number, sizeY : number, gui : ScreenGui, textSize : number?) : number
 	local ViewportSize = gui:GetAttribute("FigmaSize") or SIZE_DERIVATIVE_REF
 	local ViewportMinAxis = math.min(ViewportSize.X, ViewportSize.Y)
 
@@ -66,14 +68,14 @@ end
 
 local function ResolveFontFamilyName(family : unknown) : string
 	local FamilyName = tostring(family or "")
-	local NormalizedFamilyName = string.lower(FamilyName):gsub("[^%w]", "")
+	local NormalizedFamilyName = FamilyName:lower():gsub("[^%w]", "")
 
 	if FONT_FAMILY_MAP[NormalizedFamilyName] then
 		return FONT_FAMILY_MAP[NormalizedFamilyName]
 	end
 
 	-- Figma often exports "Source Sans" / "Source Sans 3"; Roblox uses SourceSansPro.
-	if string.sub(NormalizedFamilyName, 1, 10) == "sourcesans" then
+	if NormalizedFamilyName:sub(1, 10) == "sourcesans" then
 		return "SourceSansPro"
 	end
 
@@ -114,28 +116,30 @@ local function ApplyImportedTextProperties(object : Instance, child : {[string] 
 		return
 	end
 
-	object.Text = child.Text or object.Text
-	local BaseTextSize = tonumber(child.TextSize) or object.TextSize
-	object.TextSize = BaseTextSize
-	object.TextColor3 = child.TextColor or object.TextColor3
-	object.TextXAlignment = Enum.TextXAlignment[Pure.MapFigmaTextXAlignment(child.TextAlignHorizontal)]
-	object.TextYAlignment = Enum.TextYAlignment[Pure.MapFigmaTextYAlignment(child.TextAlignVertical)]
+	-- Shared text props across TextLabel / TextButton / TextBox; cast to one concrete type for Luau.
+	local TextObject = object :: TextLabel
+	TextObject.Text = child.Text or TextObject.Text
+	local BaseTextSize = tonumber(child.TextSize) or TextObject.TextSize
+	TextObject.TextSize = BaseTextSize
+	TextObject.TextColor3 = child.TextColor or TextObject.TextColor3
+	TextObject.TextXAlignment = Enum.TextXAlignment[Pure.MapFigmaTextXAlignment(child.TextAlignHorizontal)]
+	TextObject.TextYAlignment = Enum.TextYAlignment[Pure.MapFigmaTextYAlignment(child.TextAlignVertical)]
 
 	local ResolvedFont = ResolveFontFromFigma(child.TextFontFamily, child.TextFontStyle)
 
 	if ResolvedFont then
-		object.FontFace = ResolvedFont
+		TextObject.FontFace = ResolvedFont
 	end
 
-	local ExistingPadding = object:FindFirstChild("FigmaTextPadding")
+	local ExistingPadding = TextObject:FindFirstChild("FigmaTextPadding")
 
 	if ScaleText then
-		object.TextScaled = true
+		TextObject.TextScaled = true
 
 		if not ExistingPadding then
 			ExistingPadding = Instance.new("UIPadding")
 			ExistingPadding.Name = "FigmaTextPadding"
-			ExistingPadding.Parent = object
+			ExistingPadding.Parent = TextObject
 		end
 
 		local ElementHeight = tonumber(child.Size and child.Size.Y) or 0
@@ -150,12 +154,15 @@ local function ApplyImportedTextProperties(object : Instance, child : {[string] 
 		end
 
 		local Padding = UDim.new(VerticalPaddingScale, 0)
-		ExistingPadding.PaddingTop = Padding
-		ExistingPadding.PaddingBottom = Padding
-		ExistingPadding.PaddingLeft = UDim.new(0, 0)
-		ExistingPadding.PaddingRight = UDim.new(0, 0)
+
+		if ExistingPadding:IsA("UIPadding") then
+			ExistingPadding.PaddingTop = Padding
+			ExistingPadding.PaddingBottom = Padding
+			ExistingPadding.PaddingLeft = UDim.new(0, 0)
+			ExistingPadding.PaddingRight = UDim.new(0, 0)
+		end
 	else
-		object.TextScaled = false
+		TextObject.TextScaled = false
 
 		if ExistingPadding and ExistingPadding:IsA("UIPadding") then
 			ExistingPadding:Destroy()
@@ -223,17 +230,23 @@ local function SyncUIGradient(object : Instance, gradient : {[string] : any}?, u
 		Existing.Parent = object
 	end
 
+	if not Existing:IsA("UIGradient") or not gradient then
+		return
+	end
+
 	local ColorKeypoints = {}
 	local TransparencyKeypoints = {}
+	local Colors = gradient.Colors or {}
+	local Transparencies = gradient.Transparencies or {}
 
-	for _, stop in gradient.Colors do
+	for _, stop in Colors do
 		table.insert(ColorKeypoints, ColorSequenceKeypoint.new(
 			math.clamp(tonumber(stop.Time) or 0, 0, 1),
 			Color3.new(tonumber(stop.R) or 0, tonumber(stop.G) or 0, tonumber(stop.B) or 0)
 		))
 	end
 
-	for _, stop in gradient.Transparencies do
+	for _, stop in Transparencies do
 		table.insert(TransparencyKeypoints, NumberSequenceKeypoint.new(
 			math.clamp(tonumber(stop.Time) or 0, 0, 1),
 			math.clamp(tonumber(stop.Transparency) or 0, 0, 1)
@@ -258,10 +271,11 @@ local function ApplyImportEnhancements(object : Instance, child : {[string] : an
 		object.BackgroundTransparency = 1
 	end
 
-	if (object:IsA("Frame") or object:IsA("CanvasGroup")) and RespectProperties then
-		object.BackgroundTransparency = 1 - (child.Opacity or 1)
-		object.BorderSizePixel = 0
-		object.BackgroundColor3 = child.Color or Color3.fromRGB(255, 255, 255)
+	if RespectProperties and (object:IsA("Frame") or object:IsA("CanvasGroup")) then
+		local StyledBackground = object :: Frame
+		StyledBackground.BackgroundTransparency = 1 - (child.Opacity or 1)
+		StyledBackground.BorderSizePixel = 0
+		StyledBackground.BackgroundColor3 = child.Color or Color3.fromRGB(255, 255, 255)
 	end
 
 	SyncUIGradient(object, child.Gradient, UseUIGradients)
@@ -283,9 +297,12 @@ local function ApplyImportEnhancements(object : Instance, child : {[string] : an
 			local IsTextClass = object:IsA("TextLabel") or object:IsA("TextButton") or object:IsA("TextBox")
 			local StrokeTextSize = if IsTextClass then tonumber(child.TextSize) else nil
 
-			ExistingStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+			ExistingStroke.ApplyStrokeMode = if IsTextClass
+				then Enum.ApplyStrokeMode.Contextual
+				else Enum.ApplyStrokeMode.Border
 			ExistingStroke.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
 			ExistingStroke.BorderStrokePosition = Enum.BorderStrokePosition.Outer
+			ExistingStroke.LineJoinMode = Enum.LineJoinMode.Round
 			ExistingStroke.Thickness = ToScaledStrokeThickness(
 				tonumber(child.Stroke) or 1,
 				tonumber(child.Size and child.Size.X) or 0,
@@ -379,7 +396,7 @@ local function ApplyImportEnhancements(object : Instance, child : {[string] : an
 	end
 end
 
-local function CreateRecursive(parent : Instance, data : {[string] : any})
+local function CreateRecursive(parent : Instance, data : {[string] : any}, isTopLevel : boolean?)
 	local Gui = if parent:IsA("ScreenGui") then parent else parent:FindFirstAncestorWhichIsA("ScreenGui")
 
 	if not Gui then
@@ -391,6 +408,8 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 	local RoundedFramesAsCanvasGroups = Gui:GetAttribute("FigmaSetting_RoundedFramesAsCanvasGroups") == true
 	local RespectCornerRadius = Gui:GetAttribute("FigmaSetting_RespectAutoImportCornerRadius") ~= false
 	local UseUIShadows = Gui:GetAttribute("FigmaSetting_UseUIShadows") ~= false
+	local TopLevelConstraints = Gui:GetAttribute("FigmaSetting_TopLevelConstraints") ~= false
+	local ApplyLayoutConstraints = (not TopLevelConstraints) or (isTopLevel == true)
 
 	local Root = data and data.Root
 
@@ -400,10 +419,27 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 
 	for _, child in Root do
 		child.Settings = child.Settings or {}
-		child.Settings.IsAspectRatioConstrained = Gui:GetAttribute("FigmaSetting_IsAspectRatioConstrained") ~= false
 		child.Settings.UseUIShadows = UseUIShadows
 
-		if Gui:GetAttribute("FigmaSetting_DefaultMiddleAnchor") == true then
+		local IsVectorShape = child.IsVectorShape == true or Pure.IsVectorShapeType(child.RawType)
+
+		if ApplyLayoutConstraints then
+			child.Settings.IsAspectRatioConstrained = Gui:GetAttribute("FigmaSetting_IsAspectRatioConstrained") ~= false
+
+			if Gui:GetAttribute("FigmaSetting_DefaultMiddleAnchor") == true then
+				child.AnchorPoint = {
+					X = 0.5,
+					Y = 0.5,
+				}
+			end
+		else
+			child.Settings.IsAspectRatioConstrained = false
+		end
+
+		-- Vector rasters always use middle anchor so rotation / expanded stroke
+		-- bounds stay centered, even when Default Middle Anchor or Top-Level
+		-- Constraints would leave children at 0,0.
+		if IsVectorShape then
 			child.AnchorPoint = {
 				X = 0.5,
 				Y = 0.5,
@@ -467,6 +503,10 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 			ShouldClip = false
 		end
 
+		if Actions.NoClip then
+			ShouldClip = false
+		end
+
 		child.Settings.ClipDescendants = ShouldClip
 		Object.ClipsDescendants = ShouldClip
 
@@ -480,14 +520,27 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 			Object.BackgroundTransparency = 1
 		end
 
-		if Pure.HasCornerRadius(CornerRadii) and RespectCornerRadius then
-			local Corner = Instance.new("UICorner")
-			Corner.Parent = Object
+		Object.Parent = parent
+		Object:SetAttribute("IsFigmaImportGroup", child.IsGroup)
+		child.Name = Name
 
-			local MinAxis = math.min(tonumber(child.Size and child.Size.X) or 0, tonumber(child.Size and child.Size.Y) or 0)
-			-- Same px→scale as strokes: Figma corner radius / min axis (no canvas derivative boost).
+		Applicator.ApplyChangesFromData(Object, child)
+		ApplyImportedTextProperties(Object, child, Gui)
+		ApplyImportEnhancements(Object, child, Gui)
+
+		if Pure.HasCornerRadius(CornerRadii) and RespectCornerRadius then
+			local Corner = Object:FindFirstChildOfClass("UICorner")
+
+			if not Corner then
+				Corner = Instance.new("UICorner")
+				Corner.Parent = Object
+			end
+
+			local StrokePixels = if child.HasStroke then tonumber(child.Stroke) or 0 else 0
+			local StrokeAlign = child.StrokeAlign
+
 			local function ScaleCorner(pixels : number) : UDim
-				return UDim.new(ToScaleFromPixels(pixels, MinAxis), 0)
+				return ToCornerUDim(Pure.ToEffectiveCornerPixels(pixels, StrokePixels, StrokeAlign))
 			end
 
 			if CornerRadii.Uniform then
@@ -501,22 +554,18 @@ local function CreateRecursive(parent : Instance, data : {[string] : any})
 			end
 		end
 
-		Object.Parent = parent
-		Object:SetAttribute("IsFigmaImportGroup", child.IsGroup)
-		child.Name = Name
-
-		Applicator.ApplyChangesFromData(Object, child)
-		ApplyImportedTextProperties(Object, child, Gui)
-		ApplyImportEnhancements(Object, child, Gui)
+		if (Object:IsA("ImageLabel") or Object:IsA("ImageButton")) and Actions.Fit then
+			Object.ScaleType = Enum.ScaleType.Fit
+		end
 
 		if not Actions.BreakAfter and child.Children and child.Children.Root then
-			CreateRecursive(Object, child.Children)
+			CreateRecursive(Object, child.Children, false)
 		end
 	end
 end
 
 function Creator.CreateFromData(selectedInstance : Instance, data : {[string] : any})
-	CreateRecursive(selectedInstance, data)
+	CreateRecursive(selectedInstance, data, true)
 end
 
 return Creator

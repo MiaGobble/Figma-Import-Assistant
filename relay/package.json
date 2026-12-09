@@ -1,0 +1,14 @@
+{
+  "name": "figma-import-assistant-relay",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Localhost WebSocket relay between the Figma plugin and Roblox Studio plugin",
+  "scripts": {
+    "start": "node src/server.js",
+    "relay": "node src/server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.3"
+  }
+}

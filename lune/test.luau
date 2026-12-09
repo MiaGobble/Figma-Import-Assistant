@@ -27,9 +27,46 @@ Expect(BaseName == "Hero", "GetActionsFromName returns base name")
 Expect(Actions.BreakAfter == true, "GetActionsFromName maps GROUP")
 Expect(Actions.Continue == true, "GetActionsFromName maps IGNORE")
 
+local TextureActions = Pure.GetActionsFromName("Paint@TEXTURE")
+Expect(TextureActions.Continue == true, "GetActionsFromName maps TEXTURE like IGNORE")
+
+local IndependentActions = Pure.GetActionsFromName("Badge@INDEPENDENT")
+Expect(IndependentActions.Independent == true, "GetActionsFromName maps INDEPENDENT")
+
+local FitActions = Pure.GetActionsFromName("Icon@TYPE_IMAGE@FIT")
+Expect(FitActions.Fit == true, "GetActionsFromName maps FIT")
+Expect(FitActions.ClassImageLabel == true, "GetActionsFromName keeps TYPE_IMAGE with FIT")
+
+local NoClipActions = Pure.GetActionsFromName("Panel@NO_CLIP")
+Expect(NoClipActions.NoClip == true, "GetActionsFromName maps NO_CLIP")
+
 local ImageActions, ImageName = Pure.GetActionsFromName("Icon@TYPE_IMAGE")
 Expect(ImageName == "Icon", "GetActionsFromName keeps plain names")
 Expect(ImageActions.ClassImageLabel == true, "GetActionsFromName maps TYPE_IMAGE")
+
+Expect(Pure.HasAutoLayoutMode("HORIZONTAL") == true, "HasAutoLayoutMode accepts HORIZONTAL")
+Expect(Pure.HasAutoLayoutMode("VERTICAL") == true, "HasAutoLayoutMode accepts VERTICAL")
+Expect(Pure.HasAutoLayoutMode("GRID") == true, "HasAutoLayoutMode accepts GRID")
+Expect(Pure.HasAutoLayoutMode("NONE") == false, "HasAutoLayoutMode rejects free form NONE")
+Expect(Pure.HasAutoLayoutMode(nil) == false, "HasAutoLayoutMode rejects nil")
+Expect(Pure.HasAutoLayoutMode("") == false, "HasAutoLayoutMode rejects empty string")
+
+Expect(Pure.ResolveImportClassName("Panel", "FRAME", false, {importFramesAsFrames = true}) == "Frame", "ResolveImportClassName Infer Frames on")
+Expect(Pure.ResolveImportClassName("Panel", "FRAME", false, {importFramesAsFrames = false}) == "ImageLabel", "ResolveImportClassName Infer Frames off")
+Expect(Pure.ResolveImportClassName("Title", "TEXT", true, {importTextAsText = true}) == "TextLabel", "ResolveImportClassName Infer Text on")
+Expect(Pure.ResolveImportClassName("Icon@TYPE_BUTTON", "FRAME", false, {}) == "ImageButton", "ResolveImportClassName TYPE_BUTTON tag")
+Expect(Pure.IsVectorShapeType("VECTOR") == true, "IsVectorShapeType VECTOR")
+Expect(Pure.IsVectorShapeType("BOOLEAN_OPERATION") == true, "IsVectorShapeType BOOLEAN_OPERATION")
+Expect(Pure.IsVectorShapeType("FRAME") == false, "IsVectorShapeType rejects FRAME")
+Expect(Pure.ResolveImportClassName("Star", "STAR", false, {}) == "ImageLabel", "ResolveImportClassName STAR is ImageLabel")
+
+local NormalizedRT = Pure.NormalizeVectorTransform(10, 20, 0)
+Expect(NormalizedRT[1][3] == 10 and NormalizedRT[2][3] == 20, "NormalizeVectorTransform translation")
+Expect(math.abs(NormalizedRT[1][1] - 1) < 1e-9 and math.abs(NormalizedRT[2][1]) < 1e-9, "NormalizeVectorTransform identity rotation")
+Expect(Pure.NeedsRasterImage("ImageLabel") == true, "NeedsRasterImage ImageLabel")
+Expect(Pure.NeedsRasterImage("Frame") == false, "NeedsRasterImage Frame")
+Expect(Pure.FormatRbxAssetId("12345") == "rbxassetid://12345", "FormatRbxAssetId digits")
+Expect(Pure.FormatRbxAssetId("rbxassetid://99") == "rbxassetid://99", "FormatRbxAssetId passthrough")
 
 Expect(Pure.HasVisibleStroke({
 	strokeWeight = 1,
@@ -208,7 +245,12 @@ Expect(MixedCorners.Max == 16, "CompileCornerRadii max")
 Expect(MixedCorners.TopRight == 0 and MixedCorners.BottomRight == 16, "CompileCornerRadii per-corner values")
 Expect(Pure.HasCornerRadius(Pure.CompileCornerRadii(nil, 0)) == false, "HasCornerRadius false for zero")
 
-Expect(SmokeContract.MainWidgetTitle == "Figma Import Assistant", "SmokeContract main widget title")
+Expect(Pure.ToEffectiveCornerPixels(8, 0, "CENTER") == 8, "ToEffectiveCornerPixels no stroke")
+Expect(Pure.ToEffectiveCornerPixels(8, 6, "CENTER") == 11, "ToEffectiveCornerPixels center adds half stroke")
+Expect(Pure.ToEffectiveCornerPixels(8, 6, "OUTSIDE") == 14, "ToEffectiveCornerPixels outside adds full stroke")
+Expect(Pure.ToEffectiveCornerPixels(8, 6, "INSIDE") == 8, "ToEffectiveCornerPixels inside keeps path radius")
+
+Expect(SmokeContract.MainWidgetTitle == "Figma Importer Assistant", "SmokeContract main widget title")
 Expect(#SmokeContract.RequiredLabels >= 20, "SmokeContract lists required open UI labels")
 
 local RequiredSet = {}
@@ -237,16 +279,33 @@ Expect(#SmokeContract.FindMissingLabels({Settings = true}) > 0, "SmokeContract r
 Expect(table.find(SmokeContract.FindMissingLabels({Settings = true}), "Infer Gradients") ~= nil, "SmokeContract expects Infer Gradients")
 
 -- Source must still build every required label, or the plugin will fail SmokeOpen on boot.
-local InterfaceSource = fs.readFile("src/FigmaImportAssistant/Main/Interface/init.luau")
-local BuildersSource = fs.readFile("src/FigmaImportAssistant/Main/Interface/Modules/Builders.luau")
-local CombinedUiSource = InterfaceSource .. "\n" .. BuildersSource
+-- Labels live across Interface pages/components after the SB2-style split.
+local function CollectLuauSources(directory : string, bucket : {string})
+	for _, name in fs.readDir(directory) do
+		local Path = `{directory}/{name}`
+
+		if fs.isDir(Path) then
+			CollectLuauSources(Path, bucket)
+			continue
+		end
+
+		if name:sub(-5) == ".luau" then
+			table.insert(bucket, fs.readFile(Path))
+		end
+	end
+end
+
+local InterfaceSources = {}
+CollectLuauSources("src/FigmaImportAssistant/Main/Interface", InterfaceSources)
+local CombinedUiSource = table.concat(InterfaceSources, "\n")
+local InterfaceInitSource = fs.readFile("src/FigmaImportAssistant/Main/Interface/init.luau")
 
 for _, label in SmokeContract.RequiredLabels do
 	local Needle = `"{label}"`
-	Expect(string.find(CombinedUiSource, Needle, 1, true) ~= nil, `Interface builds required open label {label}`)
+	Expect(CombinedUiSource:find(Needle, 1, true) ~= nil, `Interface builds required open label {label}`)
 end
 
-Expect(string.find(InterfaceSource, "SmokeOpen", 1, true) ~= nil, "Interface.Init runs SmokeOpen on boot")
+Expect(InterfaceInitSource:find("SmokeOpen", 1, true) ~= nil, "Interface.Init runs SmokeOpen on boot")
 
 if Failed > 0 then
 	print(`\n{Failed} test(s) failed`)
