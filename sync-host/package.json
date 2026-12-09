@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "private": true,
   "description": "Local Sync Host for Figma Importer Assistant (WebSocket relay + Open Cloud upload proxy)",
-  "author": "Mia Gobble",
+  "author": "Mia Gobble <96698128+MiaGobble@users.noreply.github.com>",
+  "homepage": "https://figma-importer.igottic.com",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -13,8 +14,8 @@
     "pack": "npm run make-ico && npm run prep-win && node scripts/run-builder.js --dir",
     "dist": "npm run make-ico && npm run prep-win && node scripts/run-builder.js --publish never",
     "dist:win": "npm run make-ico && npm run prep-win && node scripts/run-builder.js --win nsis --publish never",
-    "dist:mac": "npm run make-ico && node scripts/run-builder.js --mac dmg --publish never",
-    "dist:linux": "npm run make-ico && node scripts/run-builder.js --linux AppImage deb --publish never"
+    "dist:mac": "npm run make-ico && node scripts/run-builder.js --mac dmg --universal --publish never",
+    "dist:linux": "npm run make-ico && node scripts/run-builder.js --linux AppImage --x64 --arm64 --publish never"
   },
   "build": {
     "appId": "com.igottic.figma-import-assistant.sync-host",
