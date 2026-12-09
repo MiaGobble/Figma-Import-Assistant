@@ -1,15 +1,10 @@
-Roblox Studio does not import Figma natively. This plugin makes that path usable: Sync Host pairs Figma with Studio, uploads images through Open Cloud, and builds UI that holds across resolutions.
+# Get Started
 
-**Docs: [figma-importer.igottic.com](https://figma-importer.igottic.com)**
+Figma Importer Assistant is a fully-featured importing tool to sync your Figma work into Studio.
 
-## Sync Host
+**Get started here: [figma-importer.igottic.com](https://figma-importer.igottic.com)**
 
-1. Download Sync Host from [Releases](https://github.com/MiaGobble/Figma-Import-Assistant/releases)
-2. Install and open **Figma Importer Assistant Sync Host**
-3. Click **Enable Sync**
-4. In Figma: **Start Sync**. In Studio: **Connect to Sync**
-
-Guide: [How to Import](https://figma-importer.igottic.com/how-to-import).
+![Example import process](./example.gif)
 
 # SCDS Rating
 
