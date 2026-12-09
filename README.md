@@ -14,3 +14,5 @@ Guide: [How to Import](https://figma-importer.igottic.com/how-to-import).
 # SCDS Rating
 
 <img src="./docs/public/fie.png" alt="SCDS rating badge" width="88" height="84">
+
+*While still originally started as a human-made project, generative AI has been used to speed up programming development and to fill knowledge gaps for non-Roblox development.*
