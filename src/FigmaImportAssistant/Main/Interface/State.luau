@@ -42,8 +42,8 @@ end
 State.SettingValues.ClipDescendants = Scope:Value(true)
 
 local function IsSyncWaitingStatus(status : string) : boolean
-	return string.find(status, "Connecting", 1, true) ~= nil
-		or string.find(status, "Waiting for Figma", 1, true) ~= nil
+	return status:find("Connecting", 1, true) ~= nil
+		or status:find("Waiting for Figma", 1, true) ~= nil
 end
 
 local function IsLoadingActive() : boolean

@@ -327,7 +327,7 @@ Client.OnMessage(function(message)
 	if MessageType == Protocol.Types.Error then
 		local ErrorMessage = tostring(Payload.message or "unknown")
 
-		if string.find(ErrorMessage, "No figma client", 1, true) then
+		if ErrorMessage:find("No figma client", 1, true) then
 			if Client.IsConnected() and not Client.IsPaired() then
 				SetStatus("Waiting for Figma…")
 				BeginFigmaWaitTimeout()

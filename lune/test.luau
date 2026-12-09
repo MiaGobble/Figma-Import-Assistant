@@ -289,7 +289,7 @@ local function CollectLuauSources(directory : string, bucket : {string})
 			continue
 		end
 
-		if string.sub(name, -5) == ".luau" then
+		if name:sub(-5) == ".luau" then
 			table.insert(bucket, fs.readFile(Path))
 		end
 	end
@@ -302,10 +302,10 @@ local InterfaceInitSource = fs.readFile("src/FigmaImportAssistant/Main/Interface
 
 for _, label in SmokeContract.RequiredLabels do
 	local Needle = `"{label}"`
-	Expect(string.find(CombinedUiSource, Needle, 1, true) ~= nil, `Interface builds required open label {label}`)
+	Expect(CombinedUiSource:find(Needle, 1, true) ~= nil, `Interface builds required open label {label}`)
 end
 
-Expect(string.find(InterfaceInitSource, "SmokeOpen", 1, true) ~= nil, "Interface.Init runs SmokeOpen on boot")
+Expect(InterfaceInitSource:find("SmokeOpen", 1, true) ~= nil, "Interface.Init runs SmokeOpen on boot")
 
 if Failed > 0 then
 	print(`\n{Failed} test(s) failed`)

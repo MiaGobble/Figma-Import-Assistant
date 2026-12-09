@@ -25,7 +25,7 @@ local function GetOpacityAndColor(child : {[string] : any}, gradient : {[string]
 		return FillOpacity * Alpha, Color
 	end
 
-	if PrimaryFill and string.sub(tostring(PrimaryFill.type or ""), 1, 9) == "GRADIENT_" then
+	if PrimaryFill and tostring(PrimaryFill.type or ""):sub(1, 9) == "GRADIENT_" then
 		-- Fully transparent gradient fill (not compiled): treat as no paint.
 		return 0, Color
 	end
@@ -385,9 +385,9 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 end
 
 local function NormalizeImportJson(jsonData : string) : string
-	local Trimmed = string.match(jsonData, "^%s*(.-)%s*$") or jsonData
-	local Fenced = string.match(Trimmed, "^```[Jj][Ss][Oo][Nn]%s*\r?\n?(.-)\r?\n?```$")
-		or string.match(Trimmed, "^```%s*\r?\n?(.-)\r?\n?```$")
+	local Trimmed = jsonData:match("^%s*(.-)%s*$") or jsonData
+	local Fenced = Trimmed:match("^```[Jj][Ss][Oo][Nn]%s*\r?\n?(.-)\r?\n?```$")
+		or Trimmed:match("^```%s*\r?\n?(.-)\r?\n?```$")
 
 	return Fenced or Trimmed
 end

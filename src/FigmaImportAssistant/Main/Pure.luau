@@ -36,7 +36,7 @@ function Pure.GetDictionaryLength(dictionary : {[any] : any}) : number
 end
 
 function Pure.GetActionsFromName(name : string) : ({[string] : boolean}, string)
-	local RawTags = string.split(name, "@")
+	local RawTags = name:split("@")
 	local BaseName = RawTags[1]
 	local Actions = {}
 
@@ -51,7 +51,7 @@ end
 
 -- Figma geometry nodes that import as raster ImageLabels (not Frames).
 function Pure.IsVectorShapeType(rawType : unknown) : boolean
-	local Raw = string.upper(tostring(rawType or ""))
+	local Raw = tostring(rawType or ""):upper()
 
 	return Raw == "RECTANGLE"
 		or Raw == "ELLIPSE"
@@ -140,11 +140,11 @@ function Pure.FormatRbxAssetId(assetId : unknown) : string
 		return ""
 	end
 
-	if string.sub(AsString, 1, 13) == "rbxassetid://" then
+	if AsString:sub(1, 13) == "rbxassetid://" then
 		return AsString
 	end
 
-	local Digits = string.match(AsString, "(%d+)")
+	local Digits = AsString:match("(%d+)")
 
 	if not Digits then
 		return ""
@@ -312,7 +312,7 @@ end
 function Pure.ToEffectiveCornerPixels(cornerPixels : number, strokePixels : number?, strokeAlign : string?) : number
 	local Corner = math.max(0, tonumber(cornerPixels) or 0)
 	local Stroke = math.max(0, tonumber(strokePixels) or 0)
-	local Align = string.upper(tostring(strokeAlign or "CENTER"))
+	local Align = tostring(strokeAlign or "CENTER"):upper()
 
 	if Stroke <= 0 then
 		return Corner
@@ -395,7 +395,7 @@ end
 -- Figma textAlignHorizontal → Roblox TextXAlignment name.
 -- JUSTIFIED has no Roblox equivalent; fall back to Left.
 function Pure.MapFigmaTextXAlignment(value : unknown) : string
-	local Normalized = string.upper(tostring(value or "LEFT"))
+	local Normalized = tostring(value or "LEFT"):upper()
 
 	if Normalized == "CENTER" then
 		return "Center"
@@ -410,7 +410,7 @@ end
 
 -- Figma textAlignVertical → Roblox TextYAlignment name.
 function Pure.MapFigmaTextYAlignment(value : unknown) : string
-	local Normalized = string.upper(tostring(value or "TOP"))
+	local Normalized = tostring(value or "TOP"):upper()
 
 	if Normalized == "CENTER" then
 		return "Center"
@@ -425,25 +425,25 @@ end
 
 -- Figma fontName.style (e.g. "Bold Italic") → Roblox FontWeight / FontStyle names.
 function Pure.MapFigmaFontFace(style : unknown) : (string, string)
-	local Normalized = string.lower(tostring(style or "Regular")):gsub("%s+", "")
-	local IsItalic = string.find(Normalized, "italic", 1, true) ~= nil
+	local Normalized = tostring(style or "Regular"):lower():gsub("%s+", "")
+	local IsItalic = Normalized:find("italic", 1, true) ~= nil
 	local Weight = "Regular"
 
-	if string.find(Normalized, "thin", 1, true) then
+	if Normalized:find("thin", 1, true) then
 		Weight = "Thin"
-	elseif string.find(Normalized, "extralight", 1, true) or string.find(Normalized, "ultralight", 1, true) then
+	elseif Normalized:find("extralight", 1, true) or Normalized:find("ultralight", 1, true) then
 		Weight = "ExtraLight"
-	elseif string.find(Normalized, "light", 1, true) then
+	elseif Normalized:find("light", 1, true) then
 		Weight = "Light"
-	elseif string.find(Normalized, "medium", 1, true) then
+	elseif Normalized:find("medium", 1, true) then
 		Weight = "Medium"
-	elseif string.find(Normalized, "semibold", 1, true) or string.find(Normalized, "demibold", 1, true) then
+	elseif Normalized:find("semibold", 1, true) or Normalized:find("demibold", 1, true) then
 		Weight = "SemiBold"
-	elseif string.find(Normalized, "extrabold", 1, true) or string.find(Normalized, "ultrabold", 1, true) then
+	elseif Normalized:find("extrabold", 1, true) or Normalized:find("ultrabold", 1, true) then
 		Weight = "ExtraBold"
-	elseif string.find(Normalized, "black", 1, true) or string.find(Normalized, "heavy", 1, true) then
+	elseif Normalized:find("black", 1, true) or Normalized:find("heavy", 1, true) then
 		Weight = "Heavy"
-	elseif string.find(Normalized, "bold", 1, true) then
+	elseif Normalized:find("bold", 1, true) then
 		Weight = "Bold"
 	end
 
@@ -556,7 +556,7 @@ function Pure.GetPrimaryFill(fills : unknown) : {[string] : any}?
 		-- Keep opacity 0 fills: they mean fully transparent paint, not "no fill".
 		local FillType = tostring(fill.type or "")
 
-		if FillType == "SOLID" or string.sub(FillType, 1, 9) == "GRADIENT_" then
+		if FillType == "SOLID" or FillType:sub(1, 9) == "GRADIENT_" then
 			Chosen = fill
 		end
 	end
@@ -571,7 +571,7 @@ function Pure.CompileGradientFromFill(fill : {[string] : any}?) : {[string] : an
 
 	local FillType = tostring(fill.type or "")
 
-	if string.sub(FillType, 1, 9) ~= "GRADIENT_" then
+	if FillType:sub(1, 9) ~= "GRADIENT_" then
 		return nil
 	end
 

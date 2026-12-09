@@ -78,7 +78,7 @@ local function ClearListRows()
 	end
 
 	for _, child in List:GetChildren() do
-		if string.sub(child.Name, 1, #IMAGE_MAP_PREFIX) == IMAGE_MAP_PREFIX then
+		if child.Name:sub(1, #IMAGE_MAP_PREFIX) == IMAGE_MAP_PREFIX then
 			child:Destroy()
 		end
 	end

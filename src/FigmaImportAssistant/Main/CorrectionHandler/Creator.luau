@@ -68,14 +68,14 @@ end
 
 local function ResolveFontFamilyName(family : unknown) : string
 	local FamilyName = tostring(family or "")
-	local NormalizedFamilyName = string.lower(FamilyName):gsub("[^%w]", "")
+	local NormalizedFamilyName = FamilyName:lower():gsub("[^%w]", "")
 
 	if FONT_FAMILY_MAP[NormalizedFamilyName] then
 		return FONT_FAMILY_MAP[NormalizedFamilyName]
 	end
 
 	-- Figma often exports "Source Sans" / "Source Sans 3"; Roblox uses SourceSansPro.
-	if string.sub(NormalizedFamilyName, 1, 10) == "sourcesans" then
+	if NormalizedFamilyName:sub(1, 10) == "sourcesans" then
 		return "SourceSansPro"
 	end
 
