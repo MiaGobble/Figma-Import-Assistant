@@ -66,3 +66,6 @@ docs/.vitepress/dist/
 
 # Sync Host build output
 sync-host/dist/
+
+# Rojo
+*.rbxm
