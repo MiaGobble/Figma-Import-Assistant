@@ -13,7 +13,6 @@ local Data = require(script.Modules.Data)
 local SmokeOpen = require(script.Parent.SmokeOpen)
 local ImageMapper = require(script.Parent.ImageMapper)
 local SyncSession = require(script.Parent.Sync.Session)
-local SyncClient = require(script.Parent.Sync.Client)
 local ImportQueue = require(script.Parent.Sync.ImportQueue)
 local LoadingOverlay = require(script.Components.LoadingOverlay)
 local Home = require(script.Pages.Home)
@@ -148,15 +147,9 @@ function Interface.Init()
 		ImageMapper.SetActive(Mode == "imageMapping")
 	end)
 
+	State.SyncStatusText.Value = SyncSession.GetStatus()
 	SyncSession.OnStatusChanged(function(status)
 		State.SyncStatusText.Value = status
-		State.SyncConnectButtonText.Value = if SyncClient.IsConnected()
-			then "Disconnect from Sync"
-			else "Connect to Sync"
-
-		if State.IsLoadingActive() then
-			State.EnsureSpinnerLoop()
-		end
 	end)
 
 	ImportQueue.OnChanged(function()

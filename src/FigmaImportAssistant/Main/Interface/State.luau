@@ -24,8 +24,7 @@ State.ViewMode = Scope:Value("home")
 State.PageProgress = Scope:Value(0)
 State.PageMotion = Scope:Spring(State.PageProgress, 30, 0.8)
 State.CurrentSelectedInstance = Scope:Value(nil)
-State.SyncStatusText = Scope:Value("Disconnected")
-State.SyncConnectButtonText = Scope:Value("Connect to Sync")
+State.SyncStatusText = Scope:Value("")
 State.QueueVisible = Scope:Value(false)
 State.QueueSummary = Scope:Value("")
 State.QueueProgress = Scope:Value(1)
@@ -41,15 +40,6 @@ end
 
 State.SettingValues.ClipDescendants = Scope:Value(true)
 
-local function IsSyncWaitingStatus(status : string) : boolean
-	return status:find("Connecting", 1, true) ~= nil
-		or status:find("Waiting for Figma", 1, true) ~= nil
-end
-
-local function IsLoadingActive() : boolean
-	return State.IsLoadingBusy.Value == true or IsSyncWaitingStatus(State.SyncStatusText.Value)
-end
-
 State.IsHomeVisible = Scope:Computed(function(use)
 	return use(State.ViewMode) == "home"
 end)
@@ -60,24 +50,6 @@ end)
 
 State.IsImageMappingVisible = Scope:Computed(function(use)
 	return use(State.ViewMode) == "imageMapping"
-end)
-
-State.IsLoadingOverlayVisible = Scope:Computed(function(use)
-	return use(State.IsLoadingBusy) == true or IsSyncWaitingStatus(use(State.SyncStatusText))
-end)
-
-State.LoadingOverlayText = Scope:Computed(function(use)
-	if use(State.IsLoadingBusy) == true then
-		local Message = use(State.LoadingMessage)
-
-		if type(Message) == "string" and Message ~= "" then
-			return Message
-		end
-
-		return "Loading…"
-	end
-
-	return use(State.SyncStatusText)
 end)
 
 local function CanAutoImportInto(selected : Instance?) : boolean
@@ -132,7 +104,7 @@ function State.EnsureSpinnerLoop()
 		while IsSpinnerSpinning do
 			local Delta = task.wait()
 
-			if SpinnerHost and IsLoadingActive() then
+			if SpinnerHost and State.IsLoadingBusy.Value then
 				SpinnerHost.Rotation += (Delta / SPINNER_SECONDS_PER_TURN) * 360
 
 				if SpinnerHost.Rotation >= 360 or SpinnerHost.Rotation <= -360 then
@@ -149,10 +121,6 @@ end
 
 function State.GetSpinnerImage() : string
 	return LOADING_SPINNER_IMAGE
-end
-
-function State.IsLoadingActive() : boolean
-	return IsLoadingActive()
 end
 
 function State.BeginLoading(message : string)

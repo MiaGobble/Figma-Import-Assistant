@@ -35,6 +35,10 @@ function Client.IsConnected() : boolean
 	return IsConnected and ActiveClient ~= nil
 end
 
+function Client.IsActive() : boolean
+	return ActiveClient ~= nil
+end
+
 function Client.IsPaired() : boolean
 	return IsPaired
 end
@@ -94,10 +98,6 @@ function Client.Connect(url : string?)
 		Client.Send(Protocol.Types.Hello, {
 			role = "studio",
 		})
-		FireHandlers({
-			type = Protocol.Types.Hello,
-			payload = {ok = true, role = "studio", localOpen = true},
-		})
 	end))
 
 	table.insert(Connections, ActiveClient.MessageReceived:Connect(function(raw)
@@ -125,24 +125,12 @@ function Client.Connect(url : string?)
 			return
 		end
 
-		FireHandlers({
-			type = "error",
-			payload = {
-				message = `Sync WebSocket closed. Is Sync Host enabled? ({TargetUrl})`,
-			},
-		})
+		FireHandlers({type = Protocol.Types.Closed})
 	end))
 
-	table.insert(Connections, ActiveClient.Error:Connect(function(statusCode, errorMessage)
-		local Status = tonumber(statusCode)
-		local Detail = if type(errorMessage) == "string" and errorMessage ~= "" then errorMessage else tostring(statusCode)
-
-		FireHandlers({
-			type = "error",
-			payload = {
-				message = `WebSocket error{if Status then ` ({Status})` else ""}: {Detail}. Is Sync Host enabled?`,
-			},
-		})
+	table.insert(Connections, ActiveClient.Error:Connect(function()
+		Client.Disconnect()
+		FireHandlers({type = Protocol.Types.Closed})
 	end))
 end
 

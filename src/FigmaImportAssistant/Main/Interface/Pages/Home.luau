@@ -8,7 +8,6 @@ local State = require(script.Parent.Parent.State)
 local Builders = require(script.Parent.Parent.Modules.Builders)
 local SettingCatalog = require(script.Parent.Parent.Modules.SettingCatalog)
 local SyncSession = require(script.Parent.Parent.Parent.Sync.Session)
-local SyncClient = require(script.Parent.Parent.Parent.Sync.Client)
 
 function Home.Mount(parent : Instance)
 	local Scope = State.Scope
@@ -131,23 +130,6 @@ function Home.Mount(parent : Instance)
 	})
 	QueueActions.Parent = QueuePanel
 	QueueActions.LayoutOrder = 4
-
-	Builders.FullWidthButton(Scope, State.SyncConnectButtonText, State.IsAlwaysEnabled, function()
-		if SyncClient.IsConnected() then
-			SyncSession.Disconnect()
-			return
-		end
-
-		local Ok, Err = pcall(function()
-			SyncSession.Connect()
-		end)
-
-		if not Ok then
-			State.SyncStatusText.Value = `Connect failed: {Err}`
-			State.SyncConnectButtonText.Value = "Connect to Sync"
-			warn(Err)
-		end
-	end).Parent = HomeList
 
 	Builders.FullWidthButton(Scope, "Open Editor", State.IsAlwaysEnabled, function()
 		State.SetView("editor")

@@ -12,6 +12,7 @@ local Jian = require(Packages.Jian)
 local Interface = require(script.Interface)
 local CorrectionHandler = require(script.CorrectionHandler)
 local ImageMapper = require(script.ImageMapper)
+local SyncSession = require(script.Sync.Session)
 
 local function Init()
 	local Scope = Seam.Scope(Seam)
@@ -31,10 +32,13 @@ local function Init()
 	Interface.Init()
 	ImageMapper.Init()
 	CorrectionHandler.Init()
+	SyncSession.Start()
 
 	Button.Click:Connect(function()
 		Interface.ToggleVisibility()
 	end)
+
+	plugin.Unloading:Connect(SyncSession.Stop)
 end
 
 Init()

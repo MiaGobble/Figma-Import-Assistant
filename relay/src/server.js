@@ -117,12 +117,14 @@ function attachSocket(socket) {
 
 			const existing = clients.get(role);
 
-			if (existing && existing !== socket) {
-				try {
-					existing.close(4000, "replaced by new client");
-				} catch (_) {
-					// ignore
-				}
+			// First client of a role keeps it; later ones retry until it leaves.
+			if (existing && existing !== socket && isLive(existing)) {
+				send(socket, {
+					type: "roleTaken",
+					payload: { role },
+				});
+				socket.close(4001, `${role} already connected`);
+				return;
 			}
 
 			clients.set(role, socket);

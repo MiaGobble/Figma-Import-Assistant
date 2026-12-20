@@ -151,13 +151,6 @@
     cursor: pointer;
   }
   a.link-quiet:hover { filter: brightness(1.12); }
-  .row.row-spread { justify-content: space-between; }
-  .row-actions {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
   ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 11px; }
   .explain-list {
     margin: 10px 0 0;
@@ -222,28 +215,12 @@
 </style>
 
 <main class="stack">
-  <section id="view-home" class="panel">
-    <h1 class="title">Figma Importer Assistant</h1>
-    <p class="muted">Sync pushes layout + images into Studio over Sync Host. Opportunistic view keeps the clipboard JSON workflow.</p>
-    <p id="homeStatus" class="status">Sync Host: disconnected</p>
-    <div class="row row-spread">
-      <div class="row-actions">
-        <button id="startSyncButton" class="btn primary">Start Sync</button>
-        <button id="openOpportunisticButton" class="btn">Open Opportunistic View</button>
-      </div>
-      <a id="classicExportsLink" class="link-quiet" href="#">Where did Classic exports go?</a>
-    </div>
-    <p class="muted" style="margin-top: 10px;">
-      <a id="editCredentialsFromHomeLink" class="link-quiet" href="#">Edit Open Cloud key</a>
-    </p>
-  </section>
-
   <section id="view-classic" class="panel hidden">
     <h1 class="title">Where did Classic exports go?</h1>
     <p class="muted">Classic is an outdated export path. Opportunistic replaced it and does the same clipboard JSON job with clearer tagging and Studio auto import.</p>
     <p class="muted">If you used Classic before, recreate it with Opportunistic:</p>
     <ol class="explain-list">
-      <li>On the home page, click <strong>Open Opportunistic View</strong>.</li>
+      <li>In Sync mode, click <strong>Open Opportunistic View</strong>.</li>
       <li>Select the frame or subtree you used to export with Classic.</li>
       <li>Apply any tags you need (class overrides, <code>@IGNORE</code>, <code>@TEXTURE</code>, and so on).</li>
       <li>Click <strong>Export Selection</strong>, then <strong>Copy JSON</strong>.</li>
@@ -259,7 +236,7 @@
 
   <section id="view-credentials" class="panel hidden">
     <h1 class="title">Open Cloud key</h1>
-    <p class="muted">Used for Sync image uploads. Stored in this Figma client only. You can change it any time from home or Sync.</p>
+    <p class="muted">Used for Sync image uploads. Stored in this Figma client only. You can change it any time from Sync mode.</p>
     <p class="muted"><a href="https://create.roblox.com/dashboard/credentials" target="_blank">How do I make a key?</a></p>
     <ul>
       <li>Create an API key on Creator Dashboard → Credentials</li>
@@ -280,17 +257,17 @@
   <section id="view-sync" class="stack hidden">
     <div class="panel">
       <h1 class="title">Sync mode</h1>
-      <p id="syncStatus" class="status">Connecting…</p>
+      <p id="syncStatus" class="status">Connecting to Sync Host…</p>
       <div class="row">
         <button id="syncExportButton" class="btn primary" disabled>Export / Send to Studio</button>
         <button id="cancelUploadButton" class="btn danger" disabled>Cancel upload</button>
         <button id="openOpportunisticFromSyncButton" class="btn">Open Opportunistic View</button>
         <button id="editCredentialsFromSyncButton" class="btn">Edit Open Cloud key</button>
-        <button id="disconnectSyncButton" class="btn">Disconnect</button>
       </div>
       <p id="syncSelectionWarning" class="status status-warning">Select one or more layers to export.</p>
       <div class="progress"><span id="uploadBar"></span></div>
       <p id="uploadStatus" class="status"></p>
+      <a id="classicExportsLink" class="link-quiet" href="#">Where did Classic exports go?</a>
     </div>
     <div class="panel">
       <h2 class="title">Tags</h2>
@@ -335,8 +312,9 @@
 
 <script>
   const RELAY_URL = "ws://localhost:3847";
+  const RECONNECT_MS = 3000;
+  const SYNC_OFF_STATUS = "Sync is off. Enable Sync in Sync Host.";
   const views = {
-    home: document.getElementById("view-home"),
     classic: document.getElementById("view-classic"),
     credentials: document.getElementById("view-credentials"),
     sync: document.getElementById("view-sync"),
@@ -345,7 +323,6 @@
 
   const output = document.getElementById("output");
   const status = document.getElementById("status");
-  const homeStatus = document.getElementById("homeStatus");
   const syncStatus = document.getElementById("syncStatus");
   const uploadStatus = document.getElementById("uploadStatus");
   const uploadBar = document.getElementById("uploadBar");
@@ -355,7 +332,6 @@
   const cancelUploadButton = document.getElementById("cancelUploadButton");
   const syncExportButton = document.getElementById("syncExportButton");
   const openOpportunisticFromSyncButton = document.getElementById("openOpportunisticFromSyncButton");
-  const disconnectSyncButton = document.getElementById("disconnectSyncButton");
   const exportButton = document.getElementById("exportButton");
   const copyButton = document.getElementById("copyButton");
   const clearButton = document.getElementById("clearButton");
@@ -372,9 +348,8 @@
     importFramesAsFrames: true,
     importTextAsText: true,
   };
-  let previousView = "home";
-  let credentialsReturnView = "home";
-  let credentialsResumeSync = false;
+  let credentialsResumeExport = false;
+  let isRoleTaken = false;
   let pendingRequestId = null;
   let selectionCount = 0;
   let appliedTags = [];
@@ -454,7 +429,6 @@
 
   function setSyncStatus(text, level) {
     applyStatus(syncStatus, text, level);
-    applyStatus(homeStatus, text, level);
   }
 
   function setUploadStatus(text, level) {
@@ -549,7 +523,6 @@
     setButtonShimmer(syncExportButton, isSyncExporting);
     cancelUploadButton.disabled = !isSyncExporting;
     openOpportunisticFromSyncButton.disabled = isSyncExporting;
-    disconnectSyncButton.disabled = isSyncExporting;
 
     exportButton.disabled = !hasSelection || isOpportunisticExporting;
     setButtonShimmer(exportButton, isOpportunisticExporting);
@@ -587,7 +560,7 @@
 
   function wsSend(type, payload, requestId) {
     if (!socket || socket.readyState !== WebSocket.OPEN) {
-      throw new Error("Sync Host is not connected. Open Sync Host and click Enable Sync.");
+      throw new Error(SYNC_OFF_STATUS);
     }
     socket.send(JSON.stringify({ type, payload: payload || {}, requestId }));
   }
@@ -619,21 +592,11 @@
     stopPairWatch();
     pairWatchTimer = setInterval(() => {
       if (!socket || socket.readyState !== WebSocket.OPEN) {
-        stopPairWatch();
-        paired = false;
-        setSyncStatus("Sync Host: disconnected", "warning");
-        updateActionAvailability();
         return;
       }
 
       pairWatchMisses += 1;
-
-      try {
-        wsSend("ping", { source: "figma-pair-watch" });
-      } catch (_error) {
-        disconnectSocket();
-        return;
-      }
+      wsSend("ping", { source: "figma-pair-watch" });
 
       fetch("http://localhost:3847/health")
         .then((response) => {
@@ -647,41 +610,47 @@
           applyPairState(body && body.paired);
         })
         .catch(() => {
-          if (pairWatchMisses >= PAIR_WATCH_MISS_LIMIT) {
-            disconnectSocket();
-            setSyncStatus("Sync Host unreachable. Open Sync Host and Enable Sync.", "error");
+          if (pairWatchMisses >= PAIR_WATCH_MISS_LIMIT && socket) {
+            socket.close();
           }
         });
     }, PAIR_CHECK_MS);
   }
 
-  function disconnectSocket() {
+  function handleSocketClosed() {
     stopPairWatch();
-    if (socket) {
-      try { socket.close(); } catch (_) {}
-    }
     socket = null;
     paired = false;
-    setSyncStatus("Sync Host: disconnected", "warning");
+    awaitOverlay.classList.add("hidden");
+    setSyncStatus(
+      isRoleTaken ? "Another Figma plugin window is using Sync." : SYNC_OFF_STATUS,
+      "warning"
+    );
+    isRoleTaken = false;
     updateActionAvailability();
+    setTimeout(connectSocket, RECONNECT_MS);
   }
 
   function connectSocket() {
-    disconnectSocket();
-    setSyncStatus("Connecting to Sync Host…");
-    socket = new WebSocket(RELAY_URL);
+    const nextSocket = new WebSocket(RELAY_URL);
+    socket = nextSocket;
 
-    socket.addEventListener("open", () => {
+    nextSocket.addEventListener("open", () => {
       wsSend("hello", { role: "figma" });
       setSyncStatus("Connected to Sync Host. Waiting for Studio…");
       startPairWatch();
     });
 
-    socket.addEventListener("message", (event) => {
+    nextSocket.addEventListener("message", (event) => {
       let message;
       try {
         message = JSON.parse(event.data);
       } catch (_) {
+        return;
+      }
+
+      if (message.type === "roleTaken") {
+        isRoleTaken = true;
         return;
       }
 
@@ -724,107 +693,29 @@
       }
     });
 
-    socket.addEventListener("close", () => {
-      stopPairWatch();
-      socket = null;
-      paired = false;
-      awaitOverlay.classList.add("hidden");
-      setSyncStatus("Sync Host: disconnected", "warning");
-      updateActionAvailability();
-    });
-
-    socket.addEventListener("error", () => {
-      setSyncStatus("Sync Host connection failed. Open Sync Host and Enable Sync.", "error");
-      updateActionAvailability();
-    });
+    // A failed connect fires "error" then "close", so close alone drives the retry.
+    nextSocket.addEventListener("close", handleSocketClosed);
   }
 
-  function openCredentialsEditor(returnView, resumeSync) {
-    credentialsReturnView = returnView || "home";
-    credentialsResumeSync = resumeSync === true;
+  function openCredentialsEditor(resumeExport) {
+    credentialsResumeExport = resumeExport;
     apiKeyInput.value = apiKey;
     userIdInput.value = userId;
     setCredentialsStatus("");
     showView("credentials");
   }
 
-  async function beginSyncFlow() {
-    if (!apiKey || !userId) {
-      openCredentialsEditor("home", true);
-      return;
-    }
-
-    showView("sync");
-    connectSocket();
-  }
-
-  document.getElementById("startSyncButton").addEventListener("click", () => {
-    beginSyncFlow();
-  });
-
-  document.getElementById("editCredentialsFromHomeLink").addEventListener("click", (event) => {
-    event.preventDefault();
-    openCredentialsEditor("home", false);
-  });
-
-  document.getElementById("editCredentialsFromSyncButton").addEventListener("click", () => {
-    openCredentialsEditor("sync", false);
-  });
-
-  document.getElementById("classicExportsLink").addEventListener("click", (event) => {
-    event.preventDefault();
-    showView("classic");
-  });
-
-  document.getElementById("backFromClassicButton").addEventListener("click", () => {
-    showView("home");
-  });
-
-  document.getElementById("openOpportunisticFromClassicButton").addEventListener("click", () => {
-    previousView = "home";
-    showView("opportunistic");
-  });
-
-  document.getElementById("openOpportunisticButton").addEventListener("click", () => {
-    previousView = "home";
-    showView("opportunistic");
-  });
-
-  document.getElementById("openOpportunisticFromSyncButton").addEventListener("click", () => {
-    previousView = "sync";
-    showView("opportunistic");
-  });
-
-  document.getElementById("backFromOpportunisticButton").addEventListener("click", () => {
-    showView(previousView === "sync" ? "sync" : "home");
-  });
-
-  document.getElementById("backFromCredentialsButton").addEventListener("click", () => {
-    showView(credentialsReturnView === "sync" ? "sync" : "home");
-  });
-
-  document.getElementById("saveCredentialsButton").addEventListener("click", () => {
-    apiKey = apiKeyInput.value.trim();
-    userId = userIdInput.value.trim();
-    if (!apiKey || !userId) {
-      setCredentialsStatus("Both API key and user id are required.", "error");
-      return;
-    }
-    post({ type: "saveCredentials", apiKey, userId });
-  });
-
-  document.getElementById("disconnectSyncButton").addEventListener("click", () => {
-    disconnectSocket();
-    showView("home");
-  });
-
-  syncExportButton.addEventListener("click", () => {
+  function startSyncExport() {
     if (!selectionCount) {
       setUploadStatus("Select one or more layers to export.", "warning");
       return;
     }
     if (!paired) {
       setUploadStatus("Wait until Studio is synced.", "warning");
+      return;
+    }
+    if (!apiKey || !userId) {
+      openCredentialsEditor(true);
       return;
     }
     isSyncExporting = true;
@@ -837,7 +728,48 @@
       userId,
       settings: studioSettings,
     });
+  }
+
+  document.getElementById("editCredentialsFromSyncButton").addEventListener("click", () => {
+    openCredentialsEditor(false);
   });
+
+  document.getElementById("classicExportsLink").addEventListener("click", (event) => {
+    event.preventDefault();
+    showView("classic");
+  });
+
+  document.getElementById("backFromClassicButton").addEventListener("click", () => {
+    showView("sync");
+  });
+
+  document.getElementById("openOpportunisticFromClassicButton").addEventListener("click", () => {
+    showView("opportunistic");
+  });
+
+  document.getElementById("openOpportunisticFromSyncButton").addEventListener("click", () => {
+    showView("opportunistic");
+  });
+
+  document.getElementById("backFromOpportunisticButton").addEventListener("click", () => {
+    showView("sync");
+  });
+
+  document.getElementById("backFromCredentialsButton").addEventListener("click", () => {
+    showView("sync");
+  });
+
+  document.getElementById("saveCredentialsButton").addEventListener("click", () => {
+    apiKey = apiKeyInput.value.trim();
+    userId = userIdInput.value.trim();
+    if (!apiKey || !userId) {
+      setCredentialsStatus("Both API key and user id are required.", "error");
+      return;
+    }
+    post({ type: "saveCredentials", apiKey, userId });
+  });
+
+  syncExportButton.addEventListener("click", startSyncExport);
 
   cancelUploadButton.addEventListener("click", () => {
     post({ type: "cancelUpload" });
@@ -915,12 +847,11 @@
 
     if (message.type === "credentialsSaved") {
       setCredentialsStatus(message.message);
-      if (credentialsResumeSync) {
-        credentialsResumeSync = false;
-        beginSyncFlow();
-        return;
+      showView("sync");
+      if (credentialsResumeExport) {
+        credentialsResumeExport = false;
+        startSyncExport();
       }
-      showView(credentialsReturnView === "sync" ? "sync" : "home");
       return;
     }
 
@@ -984,6 +915,7 @@
   };
 
   updateActionAvailability();
-  showView("home");
+  showView("sync");
+  connectSocket();
   post({ type: "ready" });
 </script>

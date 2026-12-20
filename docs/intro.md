@@ -34,8 +34,7 @@ Sync Host runs on your machine. It pairs Figma with Studio and uploads images th
 
 1. Download the installer from [GitHub Releases](https://github.com/MiaGobble/Figma-Import-Assistant/releases)
 2. Install (`Setup.exe` on Windows, `.dmg` on macOS, `.AppImage` / `.deb` on Linux)
-3. Open **Figma Importer Assistant Sync Host**
-4. Click **Enable Sync**
+3. Open **Figma Importer Assistant Sync Host**. Sync turns on by itself
 
 **Enable on startup** and **Allow in background** default on. With background allowed, closing the window keeps Sync in the tray.
 

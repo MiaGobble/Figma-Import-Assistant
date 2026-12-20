@@ -341,7 +341,7 @@ function updateTrayMenu(status) {
 			},
 		},
 		{
-			label: status && status.running ? "Disconnect" : "Enable Sync",
+			label: status && status.running ? "Disable Sync" : "Enable Sync",
 			click: () => {
 				const action = status && status.running ? disconnectSync() : enableSync();
 				action.catch((error) => console.error(error));
