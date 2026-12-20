@@ -262,8 +262,9 @@ local function SyncUIShadow(selectedInstance : Instance, shadow : {[string] : an
 	local OuterStroke = math.max(strokePixels, 0)
 	local OffsetX = Offset.X + math.sign(Offset.X) * OuterStroke
 	local OffsetY = Offset.Y + math.sign(Offset.Y) * OuterStroke
+	local IsText = selectedInstance:IsA("TextLabel") or selectedInstance:IsA("TextButton") or selectedInstance:IsA("TextBox")
 
-	Existing.Mode = Enum.ApplyShadowMode.Shape
+	Existing.Mode = if IsText then Enum.ApplyShadowMode.Text else Enum.ApplyShadowMode.Shape
 	Existing.BlurRadius = UDim.new(Radius / MinAxis, 0)
 	Existing.Offset = UDim2.fromScale(OffsetX / SizeX, OffsetY / SizeY)
 	Existing.Spread = UDim2.fromScale(Spread / SizeX, Spread / SizeY)
