@@ -229,7 +229,6 @@ function applyStartupSettings() {
 	try {
 		app.setLoginItemSettings({
 			openAtLogin: enableOnStartup,
-			openAsHidden: enableOnStartup && allowInBackground,
 			path: process.execPath,
 			args: enableOnStartup && allowInBackground ? ["--hidden"] : [],
 		});

@@ -38,9 +38,12 @@
         "filter": [
           "package.json",
           "package-lock.json",
-          "src/**/*",
-          "node_modules/**/*"
+          "src/**/*"
         ]
+      },
+      {
+        "from": "../relay/node_modules",
+        "to": "relay/node_modules"
       }
     ],
     "asar": true,
@@ -96,13 +99,16 @@
     }
   },
   "devDependencies": {
-    "electron": "^33.4.11",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
   },
   "dependencies": {
     "electron-store": "^8.2.0"
   },
-  "allowScripts": {
-    "electron@33.4.11": true
+  "overrides": {
+    "tar": "^8.1.10",
+    "app-builder-lib": {
+      "semver": "^7.8.6"
+    }
   }
 }
