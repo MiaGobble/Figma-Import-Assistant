@@ -211,19 +211,6 @@ local function ShouldUseUIShadow(selectedInstance : Instance, data : {[string] :
 	return Pure.HasMeaningfulShadow(data.Shadow)
 end
 
-local function ResolveShadowReferenceSize(selectedInstance : Instance, figmaSize : Vector2) : Vector2
-	local AbsoluteSize = if selectedInstance:IsA("GuiObject") then selectedInstance.AbsoluteSize else Vector2.zero
-
-	-- UIShadow multiplies scale by AbsoluteSize. Using AbsoluteSize as the
-	-- denominator keeps rendered blur/offset/spread at full Figma pixels.
-	-- Falling back to Figma Size only when layout has not resolved yet.
-	if AbsoluteSize.X > 1 and AbsoluteSize.Y > 1 then
-		return AbsoluteSize
-	end
-
-	return Vector2.new(math.max(figmaSize.X, 1), math.max(figmaSize.Y, 1))
-end
-
 local function SyncUIShadow(selectedInstance : Instance, shadow : {[string] : any}?, figmaSize : Vector2, strokePixels : number, useUIShadow : boolean)
 	local Existing = selectedInstance:FindFirstChild(FIGMA_UI_SHADOW_NAME)
 
@@ -249,9 +236,10 @@ local function SyncUIShadow(selectedInstance : Instance, shadow : {[string] : an
 	local Offset = ReadShadowOffset(SafeShadow)
 	local Radius = tonumber(SafeShadow.Radius) or 0
 	local Spread = tonumber(SafeShadow.Spread) or 0
-	local ReferenceSize = ResolveShadowReferenceSize(selectedInstance, figmaSize)
-	local SizeX = math.max(ReferenceSize.X, 1)
-	local SizeY = math.max(ReferenceSize.Y, 1)
+	-- Scale against the host's Figma size, like Size/Position, so the shadow
+	-- shrinks and grows with the element instead of staying at fixed pixels.
+	local SizeX = math.max(figmaSize.X, 1)
+	local SizeY = math.max(figmaSize.Y, 1)
 	local MinAxis = math.min(SizeX, SizeY)
 
 	-- Figma drop shadows are cast from the stroked outer edge. Roblox UIShadow
@@ -450,7 +438,7 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 	end
 
 	Utility.ApplyImage(selectedInstance, data.Image)
-	SyncUIShadow(selectedInstance, data.Shadow, Size, Stroke, UseUIShadow)
+	SyncUIShadow(selectedInstance, data.Shadow, GeometrySize, Stroke, UseUIShadow)
 
 	Seam.New(selectedInstance, {
 		[Seam.Attribute("FigmaStrokeThickness")] = Stroke,
