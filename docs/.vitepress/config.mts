@@ -72,6 +72,7 @@ export default defineConfig({
 					{ text: "Import Settings", link: "/import-settings" },
 					{ text: "Tags", link: "/tags" },
 					{ text: "Image Mapping", link: "/image-mapping" },
+					{ text: "Using with AI", link: "/using-with-ai" },
 					{ text: "Common Issues", link: "/common-issues" },
 				],
 			},

@@ -3,19 +3,20 @@
 figma.showUI(__html__);
 figma.ui.resize(860, 820);
 
-const TAGS = [
-    "GROUP",
-    "IGNORE",
-    "TEXTURE",
-    "INDEPENDENT",
-    "FIT",
-    "NO_CLIP",
-    "TEXT",
-    "TYPE_IMAGE",
-    "TYPE_BUTTON",
-    "TYPE_FRAME",
-    "TYPE_SCROLLING_FRAME",
+const TAG_DEFS = [
+    { id: "GROUP", description: "Export as a Frame container and skip exporting children." },
+    { id: "IGNORE", description: "Skip this layer in the export tree and hide it in parent image exports." },
+    { id: "TEXTURE", description: "Skip this layer in the export tree, but keep it visible in parent image exports." },
+    { id: "INDEPENDENT", description: "Still exports as its own instance, but is hidden when a parent is auto-exported as an image." },
+    { id: "FIT", description: "On ImageLabel / ImageButton imports, use ScaleType Fit instead of Stretch." },
+    { id: "NO_CLIP", description: "Force ClipsDescendants off on import (overrides Clip Frames)." },
+    { id: "TEXT", description: "Force export as a TextLabel." },
+    { id: "TYPE_IMAGE", description: "Force export as an ImageLabel." },
+    { id: "TYPE_BUTTON", description: "Force export as an ImageButton." },
+    { id: "TYPE_FRAME", description: "Force export as a Frame." },
+    { id: "TYPE_SCROLLING_FRAME", description: "Force export as a ScrollingFrame." },
 ];
+const TAG_IDS = TAG_DEFS.map((tag) => tag.id);
 
 function splitNameAndTags(rawName) {
     const parts = rawName.split("@");
@@ -707,16 +708,14 @@ function isFrameLikeNode(node) {
     );
 }
 
-function resolveSelectionParentFrame() {
-    const selection = figma.currentPage.selection;
-
-    if (selection.length === 0) {
+function resolveParentFrame(nodes) {
+    if (nodes.length === 0) {
         throw new Error("Select at least one node inside a parent frame before syncing.");
     }
 
     let parentFrame = null;
 
-    for (const node of selection) {
+    for (const node of nodes) {
         const parent = node.parent;
 
         if (!parent || parent.type === "PAGE" || parent.type === "DOCUMENT") {
@@ -748,10 +747,10 @@ async function exportSelectionWithImages(options) {
     const shouldCancel = (options && options.shouldCancel) || (() => false);
 
     if (!apiKey || !userId) {
-        throw new Error("Open Cloud API key and user id are required for sync export.");
+        throw new Error("No Open Cloud key saved. Add one with Edit Open Cloud key in the Figma plugin before syncing.");
     }
 
-    const parentFrame = resolveSelectionParentFrame();
+    const parentFrame = resolveParentFrame(figma.currentPage.selection);
     const payload = await exportSelection();
     const targets = [];
     collectRasterTargets(payload.nodes, settings, targets);
@@ -861,7 +860,7 @@ function getSelectionTagState() {
 
     for (const node of selection) {
         const { tags } = splitNameAndTags(typeof node.name === "string" ? node.name : "");
-        const known = new Set(tags.filter((tag) => TAGS.includes(tag)));
+        const known = new Set(tags.filter((tag) => TAG_IDS.includes(tag)));
 
         if (intersection === null) {
             intersection = known;
@@ -877,7 +876,7 @@ function getSelectionTagState() {
 
     return {
         selectionCount: selection.length,
-        appliedTags: TAGS.filter((tag) => intersection && intersection.has(tag)),
+        appliedTags: TAG_IDS.filter((tag) => intersection && intersection.has(tag)),
     };
 }
 
@@ -892,40 +891,138 @@ function postSelectionTags() {
     );
 }
 
-function tagSelection(tag, action) {
-    if (!TAGS.includes(tag)) {
-        throw new Error(`Unsupported tag: ${tag}`);
+function retagNodes(nodes, add, remove) {
+    for (const tag of [...add, ...remove]) {
+        if (!TAG_IDS.includes(tag)) {
+            throw new Error(`Unsupported tag: ${tag}. Known tags: ${TAG_IDS.join(", ")}.`);
+        }
     }
 
-    const selection = figma.currentPage.selection;
-    if (selection.length === 0) {
-        throw new Error("Select at least one node first.");
-    }
+    const renamed = [];
 
-    let changed = 0;
-
-    for (const node of selection) {
+    for (const node of nodes) {
         if (typeof node.name !== "string") {
             continue;
         }
 
         const { baseName, tags } = splitNameAndTags(node.name);
         const set = new Set(tags);
+        add.forEach((tag) => set.add(tag));
+        remove.forEach((tag) => set.delete(tag));
 
-        if (action === "add") {
-            set.add(tag);
-        } else {
-            set.delete(tag);
-        }
-
-        const nextName = composeName(baseName, [...set]);
-        if (nextName !== node.name) {
-            node.name = nextName;
-            changed += 1;
-        }
+        node.name = composeName(baseName, [...set]);
+        renamed.push({ id: node.id, name: node.name });
     }
 
-    return changed;
+    return renamed;
+}
+
+function tagSelection(tag, action) {
+    const selection = figma.currentPage.selection;
+    if (selection.length === 0) {
+        throw new Error("Select at least one node first.");
+    }
+
+    return retagNodes(selection, action === "add" ? [tag] : [], action === "add" ? [] : [tag]).length;
+}
+
+async function findSceneNodes(nodeIds) {
+    const nodes = [];
+
+    for (const id of nodeIds) {
+        const node = await findSceneNodeById(id);
+
+        if (!node || node.type === "PAGE" || node.type === "DOCUMENT") {
+            throw new Error(`No layer with id ${id}.`);
+        }
+
+        nodes.push(node);
+    }
+
+    return nodes;
+}
+
+function pageOf(node) {
+    let current = node;
+
+    while (current && current.type !== "PAGE") {
+        current = current.parent;
+    }
+
+    return current;
+}
+
+async function selectNodes(nodes) {
+    const page = pageOf(nodes[0]);
+
+    if (nodes.some((node) => pageOf(node) !== page)) {
+        throw new Error("All layers must be on the same page.");
+    }
+
+    if (figma.currentPage !== page) {
+        await figma.setCurrentPageAsync(page);
+    }
+
+    figma.currentPage.selection = nodes;
+    figma.viewport.scrollAndZoomIntoView(nodes);
+}
+
+function previewNode(node, settings) {
+    const { tags } = splitNameAndTags(node.name);
+    const entry = {
+        id: node.id,
+        name: node.name,
+        type: node.type,
+        tags,
+        size: { width: Math.round(safeNumber(node.width, 0)), height: Math.round(safeNumber(node.height, 0)) },
+    };
+
+    if (node.visible === false) {
+        entry.hidden = true;
+    }
+
+    if (shouldOmitFromExportTree(node.name)) {
+        entry.importsAs = null;
+        entry.note = hasTag(node.name, "TEXTURE") ? "Baked into the parent's image." : "Skipped.";
+        return entry;
+    }
+
+    entry.importsAs = resolveImportClassName(node.name, node.type, node.type === "TEXT", settings);
+
+    if (hasTag(node.name, "GROUP")) {
+        entry.note = "Children are not exported (@GROUP).";
+        return entry;
+    }
+
+    if ("children" in node && node.children.length > 0) {
+        entry.children = node.children.map((child) => previewNode(child, settings));
+    }
+
+    return entry;
+}
+
+async function previewImport(nodeId, settings) {
+    const roots = nodeId ? await findSceneNodes([nodeId]) : figma.currentPage.selection;
+
+    if (roots.length === 0) {
+        throw new Error("Nothing to preview. Pass a nodeId or select layers in Figma.");
+    }
+
+    const preview = { nodes: roots.map((node) => previewNode(node, settings)) };
+
+    try {
+        const parentFrame = resolveParentFrame(roots);
+        preview.parentFrame = {
+            id: parentFrame.id,
+            name: parentFrame.name,
+            width: safeNumber(parentFrame.width, 0),
+            height: safeNumber(parentFrame.height, 0),
+        };
+    } catch (error) {
+        preview.importBlocker = `${formatPluginError(error)} To import a screen frame, import its children.`;
+    }
+
+    return preview;
 }
 
 let uploadCancelled = false;
@@ -943,6 +1040,67 @@ function abortActiveUpload() {
     }
 }
 
+async function runSyncExport(message) {
+    if (syncExportRunning) {
+        throw new Error("Sync export already in progress.");
+    }
+
+    syncExportRunning = true;
+    uploadCancelled = false;
+    uploadAbortController =
+        typeof AbortController !== "undefined" ? new AbortController() : null;
+
+    try {
+        const syncPayload = await exportSelectionWithImages({
+            settings: message.settings || {},
+            apiKey: message.apiKey,
+            userId: message.userId,
+            shouldCancel: () => uploadCancelled,
+        });
+
+        if (uploadCancelled) {
+            throw new Error("Upload cancelled.");
+        }
+
+        figma.ui.postMessage({
+            type: "syncExportResult",
+            payload: toPlainJson(syncPayload),
+            agentRequestId: message.agentRequestId,
+        });
+    } finally {
+        syncExportRunning = false;
+        uploadAbortController = null;
+    }
+}
+
+// Commands from AI agents (Sync Host MCP server). Returning undefined means
+// the answer comes later: Studio's import decision completes importToStudio.
+async function runAgentCommand(message) {
+    const args = message.args || {};
+
+    if (message.command === "listTags") {
+        return TAG_DEFS;
+    }
+
+    if (message.command === "previewImport") {
+        return previewImport(args.nodeId, message.settings || {});
+    }
+
+    if (message.command === "setTags") {
+        const renamed = retagNodes(await findSceneNodes(args.nodeIds || []), args.add || [], args.remove || []);
+        postSelectionTags();
+        return renamed;
+    }
+
+    if (message.command === "importToStudio") {
+        await selectNodes(await findSceneNodes(args.nodeIds || []));
+        await runSyncExport(message);
+        return undefined;
+    }
+
+    throw new Error(`Unknown command: ${message.command}`);
+}
+
 async function handleUiMessage(message) {
     try {
         if (message.type === "ready") {
@@ -954,6 +1112,7 @@ async function handleUiMessage(message) {
                 apiKey: apiKey || "",
                 userId: userId || "",
             });
+            figma.ui.postMessage({ type: "tagDefs", tags: TAG_DEFS });
             postSelectionTags();
             return;
         }
@@ -981,38 +1140,19 @@ async function handleUiMessage(message) {
         }
 
         if (message.type === "syncExport") {
-            if (syncExportRunning) {
+            await runSyncExport(message);
+            return;
+        }
+
+        if (message.type === "agentCommand") {
+            const result = await runAgentCommand(message);
+
+            if (result !== undefined) {
                 figma.ui.postMessage({
-                    type: "error",
-                    message: "Sync export already in progress.",
+                    type: "agentResult",
+                    agentRequestId: message.agentRequestId,
+                    result: toPlainJson(result),
                 });
-                return;
-            }
-
-            syncExportRunning = true;
-            uploadCancelled = false;
-            uploadAbortController =
-                typeof AbortController !== "undefined" ? new AbortController() : null;
-
-            try {
-                const syncPayload = await exportSelectionWithImages({
-                    settings: message.settings || {},
-                    apiKey: message.apiKey,
-                    userId: message.userId,
-                    shouldCancel: () => uploadCancelled,
-                });
-
-                if (uploadCancelled) {
-                    throw new Error("Upload cancelled.");
-                }
-
-                figma.ui.postMessage({
-                    type: "syncExportResult",
-                    payload: toPlainJson(syncPayload),
-                });
-            } finally {
-                syncExportRunning = false;
-                uploadAbortController = null;
             }
             return;
         }
@@ -1031,6 +1171,7 @@ async function handleUiMessage(message) {
             figma.ui.postMessage({
                 type: "uploadCancelled",
                 message: "Upload cancelled.",
+                agentRequestId: message.agentRequestId,
             });
             return;
         }
@@ -1038,6 +1179,7 @@ async function handleUiMessage(message) {
         figma.ui.postMessage({
             type: "error",
             message: formatPluginError(error),
+            agentRequestId: message.agentRequestId,
         });
     }
 }

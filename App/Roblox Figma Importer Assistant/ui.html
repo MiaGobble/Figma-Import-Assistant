@@ -314,6 +314,11 @@
   const RELAY_URL = "ws://localhost:3847";
   const RECONNECT_MS = 3000;
   const SYNC_OFF_STATUS = "Sync is off. Enable Sync in Sync Host.";
+  const IMPORT_OUTCOMES = {
+    importAccepted: "accepted",
+    importDeclined: "declined",
+    importExpired: "expired",
+  };
   const views = {
     classic: document.getElementById("view-classic"),
     credentials: document.getElementById("view-credentials"),
@@ -351,6 +356,7 @@
   let credentialsResumeExport = false;
   let isRoleTaken = false;
   let pendingRequestId = null;
+  let pendingAgentRequestId = null;
   let selectionCount = 0;
   let appliedTags = [];
   let isSyncExporting = false;
@@ -360,52 +366,7 @@
   const PAIR_CHECK_MS = 3000;
   const PAIR_WATCH_MISS_LIMIT = 2;
 
-  const TAG_DEFS = [
-    {
-      id: "GROUP",
-      description: "Export as a Frame container and skip exporting children.",
-    },
-    {
-      id: "IGNORE",
-      description: "Skip this layer in the export tree and hide it in parent image exports.",
-    },
-    {
-      id: "TEXTURE",
-      description: "Skip this layer in the export tree, but keep it visible in parent image exports.",
-    },
-    {
-      id: "INDEPENDENT",
-      description: "Still exports as its own instance, but is hidden when a parent is auto-exported as an image.",
-    },
-    {
-      id: "FIT",
-      description: "On ImageLabel / ImageButton imports, use ScaleType Fit instead of Stretch.",
-    },
-    {
-      id: "NO_CLIP",
-      description: "Force ClipsDescendants off on import (overrides Clip Frames).",
-    },
-    {
-      id: "TEXT",
-      description: "Force export as a TextLabel.",
-    },
-    {
-      id: "TYPE_IMAGE",
-      description: "Force export as an ImageLabel.",
-    },
-    {
-      id: "TYPE_BUTTON",
-      description: "Force export as an ImageButton.",
-    },
-    {
-      id: "TYPE_FRAME",
-      description: "Force export as a Frame.",
-    },
-    {
-      id: "TYPE_SCROLLING_FRAME",
-      description: "Force export as a ScrollingFrame.",
-    },
-  ];
+  let tagDefs = [];
 
   function showView(name) {
     Object.entries(views).forEach(([key, el]) => {
@@ -482,8 +443,8 @@
     container.innerHTML = "";
     const tagsEnabled = selectionCount > 0 && !isSyncExporting && !isOpportunisticExporting;
     const appliedSet = new Set(selectionCount > 0 ? appliedTags : []);
-    const appliedDefs = TAG_DEFS.filter((tag) => appliedSet.has(tag.id));
-    const availableDefs = TAG_DEFS.filter((tag) => !appliedSet.has(tag.id));
+    const appliedDefs = tagDefs.filter((tag) => appliedSet.has(tag.id));
+    const availableDefs = tagDefs.filter((tag) => !appliedSet.has(tag.id));
 
     if (appliedDefs.length > 0) {
       const label = document.createElement("p");
@@ -565,6 +526,39 @@
     socket.send(JSON.stringify({ type, payload: payload || {}, requestId }));
   }
 
+  function sendAgentResult(agentRequestId, ok, value) {
+    try {
+      wsSend("agentResult", ok ? { ok, result: value } : { ok, error: value }, agentRequestId);
+    } catch (_) {
+      // Sync Host is gone; it already failed the request.
+    }
+  }
+
+  function forwardAgentCommand(message) {
+    const payload = message.payload || {};
+
+    if (payload.command === "importToStudio") {
+      if (isSyncExporting) {
+        sendAgentResult(message.requestId, false, "A Sync export is already running in Figma.");
+        return;
+      }
+      isSyncExporting = true;
+      uploadBar.style.width = "0%";
+      setUploadStatus("AI import: exporting and uploading images…");
+      updateActionAvailability();
+    }
+
+    post({
+      type: "agentCommand",
+      agentRequestId: message.requestId,
+      command: payload.command,
+      args: payload.args || {},
+      settings: studioSettings,
+      apiKey,
+      userId,
+    });
+  }
+
   function applyPairState(nextPaired) {
     const wasPaired = paired;
     paired = Boolean(nextPaired);
@@ -627,6 +621,7 @@
       "warning"
     );
     isRoleTaken = false;
+    pendingAgentRequestId = null;
     updateActionAvailability();
     setTimeout(connectSocket, RECONNECT_MS);
   }
@@ -654,6 +649,11 @@
         return;
       }
 
+      if (message.type === "agentCommand") {
+        forwardAgentCommand(message);
+        return;
+      }
+
       if (message.type === "paired" || message.type === "pong") {
         pairWatchMisses = 0;
         if (message.payload && Object.prototype.hasOwnProperty.call(message.payload, "paired")) {
@@ -672,9 +672,17 @@
         return;
       }
 
-      if (message.type === "importAccepted" || message.type === "importDeclined" || message.type === "importExpired") {
+      if (IMPORT_OUTCOMES[message.type]) {
         awaitOverlay.classList.add("hidden");
         pendingRequestId = null;
+        if (pendingAgentRequestId) {
+          sendAgentResult(
+            pendingAgentRequestId,
+            true,
+            Object.assign({ outcome: IMPORT_OUTCOMES[message.type] }, message.payload || {})
+          );
+          pendingAgentRequestId = null;
+        }
         if (message.type === "importAccepted") {
           setUploadStatus("Studio accepted import.");
         } else if (message.type === "importExpired") {
@@ -837,6 +845,17 @@
       return;
     }
 
+    if (message.type === "tagDefs") {
+      tagDefs = message.tags || [];
+      renderAllTagLists();
+      return;
+    }
+
+    if (message.type === "agentResult") {
+      sendAgentResult(message.agentRequestId, true, message.result);
+      return;
+    }
+
     if (message.type === "credentials") {
       apiKey = message.apiKey || "";
       userId = message.userId || "";
@@ -875,18 +894,26 @@
       isSyncExporting = false;
       uploadBar.style.width = "100%";
       pendingRequestId = `req_${Date.now()}`;
+      pendingAgentRequestId = message.agentRequestId || null;
       try {
         wsSend("importRequest", message.payload, pendingRequestId);
         setUploadStatus("Sent to Studio. Waiting for confirmation…");
         awaitOverlay.classList.remove("hidden");
       } catch (error) {
         setUploadStatus(error.message, "error");
+        if (pendingAgentRequestId) {
+          sendAgentResult(pendingAgentRequestId, false, error.message);
+          pendingAgentRequestId = null;
+        }
       }
       updateActionAvailability();
       return;
     }
 
     if (message.type === "uploadCancelled") {
+      if (message.agentRequestId) {
+        sendAgentResult(message.agentRequestId, false, message.message || "Upload cancelled.");
+      }
       isSyncExporting = false;
       setUploadStatus(message.message || "Upload cancelled.", "warning");
       awaitOverlay.classList.add("hidden");
@@ -901,6 +928,9 @@
     }
 
     if (message.type === "error") {
+      if (message.agentRequestId) {
+        sendAgentResult(message.agentRequestId, false, message.message);
+      }
       const isCancel = /upload cancelled/i.test(String(message.message || ""));
       isSyncExporting = false;
       isOpportunisticExporting = false;

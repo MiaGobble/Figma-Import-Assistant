@@ -21,9 +21,11 @@ local AppImportInterpreter = require(script.Parent.Parent.CorrectionHandler.AppI
 local Creator = require(script.Parent.Parent.CorrectionHandler.Creator)
 local Utility = require(script.Parent.Parent.Utility)
 local Pure = require(script.Parent.Parent.Pure)
+local SettingCatalog = require(script.Parent.Parent.Interface.Modules.SettingCatalog)
 
 -- Variables
 local StatusHandlers : {(status : string) -> ()} = {}
+local SettingsHandlers : {(settings : {[string] : boolean}) -> ()} = {}
 local StatusText = "Connecting…"
 local ExpireThread : thread? = nil
 local ReconnectThread : thread? = nil
@@ -56,6 +58,61 @@ local function KeepConnected()
 
 		task.wait(Protocol.ReconnectSeconds)
 	end
+end
+
+local function DescribeSettings() : {{[string] : any}}
+	local Settings = {}
+
+	for _, option in SettingCatalog.GetSyncOptions() do
+		table.insert(Settings, {
+			key = option.Key,
+			title = option.Title,
+			description = option.Description,
+			value = SettingsStore.Get(option.Key),
+		})
+	end
+
+	return Settings
+end
+
+local function ApplyAgentSettings(settings : {[string] : any}) : {{[string] : any}}
+	local Defaults = SettingsStore.GetDefaults()
+
+	for key, value in settings do
+		if Defaults[key] == nil or type(value) ~= "boolean" then
+			error(`Unknown setting "{key}". Call get_import_settings for valid keys.`, 0)
+		end
+	end
+
+	SettingsStore.SetMany(settings)
+
+	for _, handler in SettingsHandlers do
+		task.spawn(handler, settings)
+	end
+
+	return DescribeSettings()
+end
+
+local function RunAgentCommand(command : string, args : {[string] : any}) : any
+	if command == "getSettings" then
+		return DescribeSettings()
+	end
+
+	if command == "setSettings" then
+		return ApplyAgentSettings(args.settings or {})
+	end
+
+	error(`Unknown command "{command}".`, 0)
+end
+
+local function HandleAgentCommand(requestId : string, payload : {[string] : any})
+	local Ok, Result = pcall(RunAgentCommand, tostring(payload.command), payload.args or {})
+
+	Client.Send(
+		Protocol.Types.AgentResult,
+		if Ok then {ok = true, result = Result} else {ok = false, error = tostring(Result)},
+		requestId
+	)
 end
 
 local function HandleClosed()
@@ -115,6 +172,11 @@ end
 
 function Session.OnStatusChanged(handler : (status : string) -> ())
 	table.insert(StatusHandlers, handler)
+end
+
+-- Fires when an AI agent changes import settings through Sync Host.
+function Session.OnSettingsChanged(handler : (settings : {[string] : boolean}) -> ())
+	table.insert(SettingsHandlers, handler)
 end
 
 function Session.GetStatus() : string
@@ -298,6 +360,11 @@ Client.OnMessage(function(message)
 
 	if MessageType == Protocol.Types.Paired then
 		HandlePairing(Payload.paired == true)
+		return
+	end
+
+	if MessageType == Protocol.Types.AgentCommand then
+		HandleAgentCommand(RequestId, Payload)
 		return
 	end
 

@@ -1,8 +1,11 @@
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
+import { createBridge } from "./bridge.js";
+import { createMcpHandler } from "./mcp.js";
 
 const DEFAULT_PORT = 3847;
 const PORT = Number(process.env.FIGMA_SYNC_PORT || process.argv[2] || DEFAULT_PORT);
+const LOCAL_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`, `[::1]:${PORT}`]);
 
 /** @type {Map<"figma" | "studio", import("ws").WebSocket>} */
 const clients = new Map();
@@ -42,6 +45,14 @@ function getPairState() {
 	};
 }
 
+function getLiveClient(role) {
+	const socket = clients.get(role);
+	return isLive(socket) ? socket : null;
+}
+
+const bridge = createBridge(getLiveClient, send);
+const handleMcpRequest = createMcpHandler(bridge, getPairState);
+
 function broadcastPairState() {
 	const state = getPairState();
 	const payload = {
@@ -75,6 +86,7 @@ function detachSocket(socket) {
 	for (const [role, client] of clients.entries()) {
 		if (client === socket) {
 			clients.delete(role);
+			bridge.rejectRole(role);
 			broadcastPairState();
 			console.log(`[relay] ${role} disconnected`);
 			return;
@@ -160,6 +172,11 @@ function attachSocket(socket) {
 				type: "error",
 				payload: { message: "Send hello with role before other messages." },
 			});
+			return;
+		}
+
+		if (message.type === "agentResult") {
+			bridge.handleResult(message);
 			return;
 		}
 
@@ -292,7 +309,26 @@ async function uploadPngToOpenCloud(apiKey, userId, displayName, pngBuffer) {
 	return pollAssetOperation(apiKey, operationPath);
 }
 
+// MCP clients are local processes. Browsers always send Origin, so refusing it
+// keeps web pages out; checking Host blocks DNS rebinding.
+function isLocalAgentRequest(req) {
+	return LOCAL_HOSTS.has(req.headers.host) && !req.headers.origin;
+}
+
 async function handleHttpRequest(req, res) {
+	const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+
+	if (url.pathname === "/mcp") {
+		if (!isLocalAgentRequest(req)) {
+			res.writeHead(403, { "Content-Type": "application/json" });
+			res.end(JSON.stringify({ error: "MCP only accepts local, non-browser requests." }));
+			return;
+		}
+
+		await handleMcpRequest(req, res);
+		return;
+	}
+
 	setCors(res);
 
 	if (req.method === "OPTIONS") {
@@ -300,8 +336,6 @@ async function handleHttpRequest(req, res) {
 		res.end();
 		return;
 	}
-
-	const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
 	if (req.method === "GET" && url.pathname === "/health") {
 		const state = getPairState();
@@ -395,5 +429,6 @@ Promise.all(
 
 	console.log(`[relay] connect with ws://localhost:${PORT}`);
 	console.log(`[relay] Open Cloud proxy: POST http://localhost:${PORT}/upload-image`);
+	console.log(`[relay] MCP server: http://localhost:${PORT}/mcp`);
 	console.log("[relay] waiting for figma + studio hello messages");
 });

@@ -67,3 +67,5 @@ Now that everything is hooked up, you can prep and export your UI:
    - **Decline** or timeout does nothing
 
 Sync mode will automatically apply image IDs when importing.
+
+Want an AI agent to tag and import for you? See [Using with AI](./using-with-ai.md).

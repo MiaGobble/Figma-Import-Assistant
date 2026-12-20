@@ -152,6 +152,12 @@ function Interface.Init()
 		State.SyncStatusText.Value = status
 	end)
 
+	SyncSession.OnSettingsChanged(function(settings)
+		for key, value in settings do
+			State.SettingValues[key].Value = value
+		end
+	end)
+
 	ImportQueue.OnChanged(function()
 		RefreshQueueUi()
 	end)
