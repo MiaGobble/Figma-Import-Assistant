@@ -9,7 +9,7 @@ const TAG_DEFS = [
     { id: "TEXTURE", description: "Skip this layer in the export tree, but keep it visible in parent image exports." },
     { id: "INDEPENDENT", description: "Still exports as its own instance, but is hidden when a parent is auto-exported as an image." },
     { id: "FIT", description: "On ImageLabel / ImageButton imports, use ScaleType Fit instead of Stretch." },
-    { id: "NO_CLIP", description: "Force ClipsDescendants off on import (overrides Clip Frames)." },
+    { id: "NO_CLIP", description: "Force ClipsDescendants off when imported. Overrides Clip Frames." },
     { id: "TEXT", description: "Force export as a TextLabel." },
     { id: "TYPE_IMAGE", description: "Force export as an ImageLabel." },
     { id: "TYPE_BUTTON", description: "Force export as an ImageButton." },
