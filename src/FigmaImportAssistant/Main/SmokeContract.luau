@@ -8,6 +8,7 @@ SmokeContract.RequiredLabels = {
 	"Open Editor",
 	"Sync Settings",
 	"Auto-approve sync requests",
+	"Need help? Copy the guide link:",
 	"Back to Home",
 	"Figma Properties",
 	"Settings",

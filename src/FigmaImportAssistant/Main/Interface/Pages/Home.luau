@@ -1,5 +1,8 @@
 local Home = {}
 
+-- Constants
+const GUIDE_URL = "https://devforum.roblox.com/t/2961561"
+
 -- Imports
 local Packages = script.Parent.Parent.Parent.Parent.Packages
 local Seam = require(Packages.Seam)
@@ -8,6 +11,11 @@ local State = require(script.Parent.Parent.State)
 local Builders = require(script.Parent.Parent.Modules.Builders)
 local SettingCatalog = require(script.Parent.Parent.Modules.SettingCatalog)
 local SyncSession = require(script.Parent.Parent.Parent.Sync.Session)
+
+local function SelectAllText(textBox : TextBox)
+	textBox.SelectionStart = 1
+	textBox.CursorPosition = #textBox.Text + 1
+end
 
 function Home.Mount(parent : Instance)
 	local Scope = State.Scope
@@ -155,6 +163,25 @@ function Home.Mount(parent : Instance)
 		Parent = HomeList,
 		DefaultOpen = true,
 	})
+
+	local GuideLink = Scope:New(Jian.TextBox, {
+		Parent = HomeList,
+		Title = "Need help? Copy the guide link:",
+		Active = State.IsAlwaysEnabled,
+		Text = GUIDE_URL,
+		TextEditable = false,
+		ClearTextOnFocus = false,
+		Size = UDim2.new(1, 0, 0, 30),
+	})
+
+	-- Select on release: Studio moves the cursor to the click position after Focused fires.
+	GuideLink.InputEnded:Connect(function(input : InputObject)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+			return
+		end
+
+		task.defer(SelectAllText, GuideLink)
+	end)
 end
 
 return Home
