@@ -79,23 +79,28 @@ local function ReadShadowEffects(child : {[string] : any}, effectType : string) 
 		end
 	end
 
+	-- Figma draws later effects on top. UIShadow ZIndex has to stay negative.
+	for index, shadow in Shadows do
+		shadow.ZIndex = index - #Shadows - 1
+	end
+
 	return Shadows
 end
 
-local function CompileShadowData(child : {[string] : any}) : {[string] : any}
-	local Chosen = ReadShadowEffect({})
-	local ChosenScore = -1
+local function GetStrongestShadow(shadows : {{[string] : any}}) : {[string] : any}
+	local Strongest = ReadShadowEffect({})
+	local StrongestScore = -math.huge
 
-	for _, shadow in ReadShadowEffects(child, "DROP_SHADOW") do
+	for _, shadow in shadows do
 		local Score = shadow.Offset.Magnitude + shadow.Radius + shadow.Spread
 
-		if Score > ChosenScore then
-			Chosen = shadow
-			ChosenScore = Score
+		if Score > StrongestScore then
+			Strongest = shadow
+			StrongestScore = Score
 		end
 	end
 
-	return Chosen
+	return Strongest
 end
 
 -- Without a fill, Figma casts inner shadows on the children, which UIShadow cannot do.
@@ -222,6 +227,7 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 		local CounterAxisAlignItems = AutoLayoutData.counterAxisAlignItems
 
 		local IsText = child.type == "TEXT"
+		local DropShadows = ReadShadowEffects(child, "DROP_SHADOW")
 		local IsGroup = child.type == "GROUP"
 		local HasAutoLayout = Pure.HasAutoLayoutMode(LayoutMode)
 		local HasStroke = Pure.HasVisibleStroke(child)
@@ -349,7 +355,8 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			Color = Color or Color3.fromRGB(255, 255, 255),
 			CornerRadius = child.cornerRadius or 0,
 			CornerRadii = Pure.CompileCornerRadii(child.cornerRadii, child.cornerRadius or 0),
-			Shadow = CompileShadowData(child),
+			Shadow = GetStrongestShadow(DropShadows),
+			DropShadows = DropShadows,
 			InnerShadows = CompileInnerShadows(child, IsText),
 			Gradient = Gradient,
 
