@@ -2,6 +2,7 @@ local Home = {}
 
 -- Constants
 const READY_COLOR = Color3.fromRGB(10, 207, 131)
+const WAITING_COLOR = Color3.fromRGB(255, 205, 60)
 const BLANK_SHAPE_COLOR = Color3.fromRGB(52, 52, 52)
 
 -- Imports
@@ -27,7 +28,7 @@ local function CreateBlankShape(scope : any, size : UDim2, layoutOrder : number?
 end
 
 -- Same height as the queued import card, so the page doesn't jump when one arrives.
-local function CreateReadyCard(scope : any) : Frame
+local function CreateBlankCard(scope : any) : Frame
 	local BlankActions = Builders.Row(scope, {
 		Height = 30,
 		Children = {
@@ -39,10 +40,14 @@ local function CreateReadyCard(scope : any) : Frame
 
 	return Builders.Card(scope, {
 		Color = Color3.fromRGB(42, 42, 42),
-		Visible = State.IsReadyForImport,
+		Visible = State.IsAwaitingImport,
 		Children = {
 			scope:New(Jian.Text, {
-				Text = "Ready for an import from the Figma plugin",
+				Text = scope:Computed(function(use)
+					return if use(State.IsPaired)
+						then "Ready for an import from the Figma plugin"
+						else "Waiting for the Figma plugin to be opened"
+				end),
 				Size = UDim2.new(1, 0, 0, 18),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				LayoutOrder = 1,
@@ -50,7 +55,9 @@ local function CreateReadyCard(scope : any) : Frame
 					scope:New("UIPadding", {PaddingLeft = UDim.new(0, 16)}),
 					scope:New("Frame", {
 						AnchorPoint = Vector2.new(0, 0.5),
-						BackgroundColor3 = READY_COLOR,
+						BackgroundColor3 = scope:Computed(function(use)
+							return if use(State.IsPaired) then READY_COLOR else WAITING_COLOR
+						end),
 						BorderSizePixel = 0,
 						Position = UDim2.new(0, -16, 0.5, 0),
 						Size = UDim2.fromOffset(8, 8),
@@ -101,7 +108,7 @@ function Home.Mount(parent : Instance)
 		TextColor3 = Color3.fromRGB(180, 180, 180),
 	})
 
-	CreateReadyCard(Scope).Parent = HomeList
+	CreateBlankCard(Scope).Parent = HomeList
 
 	local QueuePanel = Builders.Card(Scope, {
 		Parent = HomeList,

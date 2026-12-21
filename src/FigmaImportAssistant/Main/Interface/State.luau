@@ -26,6 +26,7 @@ State.PageMotion = Scope:Spring(State.PageProgress, 30, 0.8)
 State.CurrentSelectedInstance = Scope:Value(nil)
 State.SyncStatusText = Scope:Value("")
 State.IsSyncOff = Scope:Value(false)
+State.IsConnected = Scope:Value(false)
 State.IsPaired = Scope:Value(false)
 State.QueueVisible = Scope:Value(false)
 State.QueueSummary = Scope:Value("")
@@ -54,8 +55,8 @@ State.IsImageMappingVisible = Scope:Computed(function(use)
 	return use(State.ViewMode) == "imageMapping"
 end)
 
-State.IsReadyForImport = Scope:Computed(function(use)
-	return use(State.IsPaired) and not use(State.QueueVisible)
+State.IsAwaitingImport = Scope:Computed(function(use)
+	return use(State.IsConnected) and not use(State.QueueVisible)
 end)
 
 local function CanAutoImportInto(selected : Instance?) : boolean

@@ -53,6 +53,7 @@ end
 local function RefreshSyncStatus()
 	State.SyncStatusText.Value = SyncSession.GetStatus()
 	State.IsSyncOff.Value = SyncSession.IsOff()
+	State.IsConnected.Value = SyncSession.IsConnected()
 	State.IsPaired.Value = SyncSession.IsPaired()
 end
 

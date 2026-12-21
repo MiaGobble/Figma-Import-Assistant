@@ -192,6 +192,10 @@ function Session.IsOff() : boolean
 	return StatusText == SYNC_OFF_STATUS
 end
 
+function Session.IsConnected() : boolean
+	return Client.IsConnected()
+end
+
 function Session.IsPaired() : boolean
 	return Client.IsPaired()
 end
