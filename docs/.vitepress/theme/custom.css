@@ -575,6 +575,23 @@ body {
 	color: var(--fig-text-secondary) !important;
 }
 
+/* Same width as the feature cards. */
+.VPHome .vp-doc.container {
+	max-width: 1200px;
+	padding: 0 24px;
+}
+
+/* No pointer events: hovering a YouTube embed brings its title and buttons back. */
+.home-video {
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	margin-top: 24px;
+	border: 1px solid var(--fig-border);
+	border-radius: var(--fig-radius-lg);
+	pointer-events: none;
+}
+
 /* ---------- Footer / search ---------- */
 
 .VPFooter {

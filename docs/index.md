@@ -30,3 +30,12 @@ features:
     title: Open Source
     details: Free. Plugins on Creator Hub and Figma Community. Sync Host on GitHub Releases.
 ---
+
+<iframe
+  class="home-video"
+  src="https://www.youtube-nocookie.com/embed/BJMXATqK4oY?autoplay=1&mute=1&controls=0&loop=1&playlist=BJMXATqK4oY&playsinline=1&disablekb=1&rel=0"
+  title="Figma Importer Assistant video"
+  allow="autoplay; encrypted-media"
+  referrerpolicy="strict-origin-when-cross-origin"
+  tabindex="-1"
+></iframe>
