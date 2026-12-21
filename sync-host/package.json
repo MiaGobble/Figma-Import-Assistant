@@ -1,7 +1,7 @@
 {
   "name": "figma-import-assistant-sync-host",
   "productName": "Figma Importer Assistant Sync Host",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Local Sync Host for Figma Importer Assistant (WebSocket relay + Open Cloud upload proxy)",
   "author": "Mia Gobble <MiaGobble@users.noreply.github.com>",
