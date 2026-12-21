@@ -26,11 +26,15 @@ function Utility.GetParentProperties(parent : Instance?) : (Vector2, Vector2)
 		return Size, Position
 	end
 
-	-- Prefer layout size when the parent was expanded for baked shadows / stroke.
+	-- Children of a ScrollingFrame scale with its canvas. Otherwise prefer layout size,
+	-- for parents that were expanded for baked shadows / stroke.
+	local CanvasSizeAttribute = parent:GetAttribute("FigmaCanvasSize")
 	local LayoutSizeAttribute = parent:GetAttribute("FigmaLayoutSize")
 	local SizeAttribute = parent:GetAttribute("FigmaSize")
 
-	if typeof(LayoutSizeAttribute) == "Vector2" then
+	if typeof(CanvasSizeAttribute) == "Vector2" then
+		Size = CanvasSizeAttribute
+	elseif typeof(LayoutSizeAttribute) == "Vector2" then
 		Size = LayoutSizeAttribute
 	elseif typeof(SizeAttribute) == "Vector2" then
 		Size = SizeAttribute

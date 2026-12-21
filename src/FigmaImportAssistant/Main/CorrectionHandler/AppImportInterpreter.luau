@@ -143,47 +143,23 @@ local function ReadRelativeTransform(child : {[string] : any}) : {{number}}?
 	}
 end
 
-local function ReadPosition(child : {[string] : any}) : (number?, number?, string)
-	local RelativeTransform = ReadRelativeTransform(child)
-
-	if type(RelativeTransform) == "table" then
-		local Row1 = RelativeTransform[1]
-		local Row2 = RelativeTransform[2]
-
-		if type(Row1) == "table" and type(Row2) == "table" then
-			local X = tonumber(Row1[3])
-			local Y = tonumber(Row2[3])
-
-			if X ~= nil and Y ~= nil then
-				return X, Y, "relativeTransform"
-			end
-		end
+local function ReadPosition(child : {[string] : any}, relativeTransform : {{number}}?) : (number?, number?, string)
+	if relativeTransform then
+		return relativeTransform[1][3], relativeTransform[2][3], "relativeTransform"
 	end
 
 	return child.x, child.y, "legacyXY"
 end
 
-local function ReadRotation(child : {[string] : any}) : number
-	local RelativeTransform = ReadRelativeTransform(child)
-
-	if type(RelativeTransform) == "table" then
-		local Row1 = RelativeTransform[1]
-		local Row2 = RelativeTransform[2]
-
-		if type(Row1) == "table" and type(Row2) == "table" then
-			local A = tonumber(Row1[1])
-			local C = tonumber(Row2[1])
-
-			if A ~= nil and C ~= nil then
-				return -math.deg(math.atan2(C, A))
-			end
-		end
+local function ReadRotation(child : {[string] : any}, relativeTransform : {{number}}?) : number
+	if relativeTransform then
+		return -math.deg(math.atan2(relativeTransform[2][1], relativeTransform[1][1]))
 	end
 
 	return -(child.rotation or 0)
 end
 
-local function ReadRecursive(parentTable : {any}) : {[string] : any}
+local function ReadRecursive(parentTable : {any}, groupTransform : {{number}}?) : {[string] : any}
 	local ChildTable = {
 		Root = {},
 	}
@@ -193,9 +169,15 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			continue
 		end
 
-		local PositionX, PositionY, PositionSource = ReadPosition(child)
-		local Rotation = ReadRotation(child)
-		local RelativeTransform = ReadRelativeTransform(child)
+		local FrameTransform = ReadRelativeTransform(child)
+		local RelativeTransform = FrameTransform
+
+		if groupTransform and FrameTransform then
+			RelativeTransform = Pure.ToGroupSpace(groupTransform, FrameTransform)
+		end
+
+		local PositionX, PositionY, PositionSource = ReadPosition(child, RelativeTransform)
+		local Rotation = ReadRotation(child, RelativeTransform)
 		local Gradient = Pure.CompileGradientFromFill(Pure.GetPrimaryFill(child.fills))
 		local Opacity, Color = GetOpacityAndColor(child, Gradient)
 		local StrokeColor = GetStrokeColor(child)
@@ -321,6 +303,8 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			StrokeAlign = StrokeAlign,
 			Oblique = 0,
 			IsGroup = IsGroup,
+			IsClipped = child.clipsContent ~= false,
+			OverflowDirection = child.overflowDirection,
 			IsText = IsText,
 			IsVectorShape = IsVectorShape,
 			HasAutoLayout = HasAutoLayout,
@@ -365,7 +349,7 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 		}
 
 		if child.children then
-			Interpretation.Children = ReadRecursive(child.children)
+			Interpretation.Children = ReadRecursive(child.children, if IsGroup then FrameTransform else nil)
 		else
 			Interpretation.Children = {
 				Root = {},

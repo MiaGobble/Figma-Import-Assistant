@@ -353,6 +353,7 @@ async function readNode(node) {
         opacity: safeNumber(node.opacity, 1),
         rotation: safeNumber(node.rotation, 0),
         clipsContent: typeof node.clipsContent === "boolean" ? node.clipsContent : false,
+        overflowDirection: typeof node.overflowDirection === "string" ? node.overflowDirection : "NONE",
         fills: "fills" in node ? node.fills : [],
         strokes: "strokes" in node ? node.strokes : [],
         effects: "effects" in node ? node.effects : [],

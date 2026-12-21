@@ -194,7 +194,7 @@ local function GetContextualParentSizeForChild(selectedInstance : Instance) : Ve
 	local PaddingBottom = tonumber(Parent:GetAttribute("FigmaAutoLayoutPaddingBottom")) or 0
 
 	-- Auto-layout padding is authored against content size, not shadow-expanded layout size.
-	local ContentSize = ReadVector2Attribute(Parent, "FigmaSize", ParentSize)
+	local ContentSize = ReadVector2Attribute(Parent, "FigmaCanvasSize", ReadVector2Attribute(Parent, "FigmaSize", ParentSize))
 	local PaddingBox = Vector2.new(
 		math.max(1, ContentSize.X - PaddingLeft - PaddingRight),
 		math.max(1, ContentSize.Y - PaddingTop - PaddingBottom)

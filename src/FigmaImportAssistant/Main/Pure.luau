@@ -43,6 +43,8 @@ const CAP_HEIGHT_RATIO = 0.56
 const INK_PER_WEIGHT = 0.00054
 const BASE_INK = 0.014
 const THIN_SHADOW_LOSS = 0.27
+const EDGE_TOLERANCE = 1
+const SCROLL_TOLERANCE = 0.01
 
 function Pure.ToNumber(value : unknown, fallback : number) : number
 	local Number = tonumber(value)
@@ -102,6 +104,100 @@ function Pure.NormalizeVectorTransform(x : number, y : number, rotationDegrees :
 	return {
 		{Cos, -Sin, X},
 		{Sin, Cos, Y},
+	}
+end
+
+-- Figma places a group's children relative to the frame around the group. Returns the
+-- child's transform relative to the group itself.
+function Pure.ToGroupSpace(groupTransform : {{number}}, childTransform : {{number}}) : {{number}}
+	local A, C, X = table.unpack(groupTransform[1])
+	local B, D, Y = table.unpack(groupTransform[2])
+	local Determinant = A * D - B * C
+
+	if Determinant == 0 then
+		return childTransform
+	end
+
+	local Row1 = {}
+	local Row2 = {}
+
+	for column = 1, 3 do
+		local Top = childTransform[1][column] - if column == 3 then X else 0
+		local Bottom = childTransform[2][column] - if column == 3 then Y else 0
+
+		Row1[column] = (D * Top - C * Bottom) / Determinant
+		Row2[column] = (A * Bottom - B * Top) / Determinant
+	end
+
+	return {Row1, Row2}
+end
+
+-- Returns a node's edges inside its parent, counting rotation.
+function Pure.GetNodeBounds(node : {[string] : any}) : {[string] : number}
+	local Width = tonumber(node.Size.X) or 0
+	local Height = tonumber(node.Size.Y) or 0
+	local X = tonumber(node.Position.X) or 0
+	local Y = tonumber(node.Position.Y) or 0
+	local Transform = node.RelativeTransform or {{1, 0, X}, {0, 1, Y}}
+	local Row1 = Transform[1]
+	local Row2 = Transform[2]
+
+	return {
+		Left = Row1[3] + math.min(Row1[1] * Width, 0) + math.min(Row1[2] * Height, 0),
+		Right = Row1[3] + math.max(Row1[1] * Width, 0) + math.max(Row1[2] * Height, 0),
+		Top = Row2[3] + math.min(Row2[1] * Width, 0) + math.min(Row2[2] * Height, 0),
+		Bottom = Row2[3] + math.max(Row2[1] * Width, 0) + math.max(Row2[2] * Height, 0),
+	}
+end
+
+function Pure.IsOverflowing(host : {[string] : any}, node : {[string] : any}) : boolean
+	local Bounds = Pure.GetNodeBounds(node)
+
+	return Bounds.Left < -EDGE_TOLERANCE
+		or Bounds.Top < -EDGE_TOLERANCE
+		or Bounds.Right > host.Size.X + EDGE_TOLERANCE
+		or Bounds.Bottom > host.Size.Y + EDGE_TOLERANCE
+end
+
+-- Rounds the corners of a node that sit flush in the host's rounded corners, the way
+-- Figma clips them.
+function Pure.InheritCornerRadii(host : {[string] : any}, node : {[string] : any}) : {[string] : any}
+	local Bounds = Pure.GetNodeBounds(node)
+	local IsLeft = Bounds.Left <= EDGE_TOLERANCE
+	local IsTop = Bounds.Top <= EDGE_TOLERANCE
+	local IsRight = Bounds.Right >= host.Size.X - EDGE_TOLERANCE
+	local IsBottom = Bounds.Bottom >= host.Size.Y - EDGE_TOLERANCE
+	local Radii = node.CornerRadii
+	local HostRadii = host.CornerRadii
+
+	return Pure.CompileCornerRadii({
+		TopLeft = math.max(Radii.TopLeft, if IsTop and IsLeft then HostRadii.TopLeft else 0),
+		TopRight = math.max(Radii.TopRight, if IsTop and IsRight then HostRadii.TopRight else 0),
+		BottomRight = math.max(Radii.BottomRight, if IsBottom and IsRight then HostRadii.BottomRight else 0),
+		BottomLeft = math.max(Radii.BottomLeft, if IsBottom and IsLeft then HostRadii.BottomLeft else 0),
+	})
+end
+
+-- Returns the canvas that fits every child, along the axes Figma's overflow scrolls
+-- (vertical when it does not say). An axis that only overflows by a sliver (strokes,
+-- rounding) keeps the frame's size, so it does not scroll.
+function Pure.GetScrollCanvas(node : {[string] : any}) : {[string] : number}
+	local Width = node.Size.X
+	local Height = node.Size.Y
+	local IsWide = node.OverflowDirection == "HORIZONTAL" or node.OverflowDirection == "BOTH"
+	local IsTall = node.OverflowDirection ~= "HORIZONTAL"
+	local Right = 0
+	local Bottom = 0
+
+	for _, child in node.Children.Root do
+		local Bounds = Pure.GetNodeBounds(child)
+		Right = math.max(Right, Bounds.Right + node.LayoutPaddingRight)
+		Bottom = math.max(Bottom, Bounds.Bottom + node.LayoutPaddingBottom)
+	end
+
+	return {
+		X = if IsWide and Right > Width * (1 + SCROLL_TOLERANCE) then Right else Width,
+		Y = if IsTall and Bottom > Height * (1 + SCROLL_TOLERANCE) then Bottom else Height,
 	}
 end
 

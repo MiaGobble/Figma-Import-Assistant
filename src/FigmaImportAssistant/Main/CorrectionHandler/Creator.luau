@@ -2,6 +2,7 @@ local Creator = {}
 
 -- Constants
 const SIZE_DERIVATIVE_REF = Vector2.new(1920, 1080)
+const CORNER_NAMES = {"TopLeft", "TopRight", "BottomRight", "BottomLeft"}
 
 -- Imports
 local Applicator = require(script.Parent.Applicator)
@@ -256,8 +257,9 @@ local function ApplyImportEnhancements(object : Instance, child : {[string] : an
 		ExistingLayout.SortOrder = Enum.SortOrder.LayoutOrder
 		ExistingLayout.FillDirection = if IsHorizontal then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
 		ExistingLayout.Wraps = child.LayoutWrap == "WRAP"
-		local ContainerWidth = tonumber(child.Size and child.Size.X) or 0
-		local ContainerHeight = tonumber(child.Size and child.Size.Y) or 0
+		local ContainerSize = child.CanvasSize or child.Size
+		local ContainerWidth = tonumber(ContainerSize and ContainerSize.X) or 0
+		local ContainerHeight = tonumber(ContainerSize and ContainerSize.Y) or 0
 		local LayoutAxisSize = if IsHorizontal then ContainerWidth else ContainerHeight
 		ExistingLayout.Padding = UDim.new(ToScaleFromPixels(tonumber(child.LayoutSpacing) or 0, LayoutAxisSize), 0)
 
@@ -322,6 +324,77 @@ local function ApplyImportEnhancements(object : Instance, child : {[string] : an
 		object:SetAttribute("FigmaAutoLayoutPaddingLeft", PaddingLeft)
 		object:SetAttribute("FigmaAutoLayoutPaddingRight", PaddingRight)
 	end
+end
+
+local function ApplyCornerRadii(object : Instance, cornerRadii : {[string] : any}, strokePixels : number, strokeAlign : string?)
+	local Corner = object:FindFirstChildOfClass("UICorner")
+
+	if not Corner then
+		Corner = Instance.new("UICorner")
+		Corner.Parent = object
+	end
+
+	if cornerRadii.Uniform then
+		Corner.CornerRadius = ToCornerUDim(Pure.ToEffectiveCornerPixels(cornerRadii.Max, strokePixels, strokeAlign))
+
+		return
+	end
+
+	-- Set individual corners only; writing CornerRadius overwrites all four.
+	for _, cornerName in CORNER_NAMES do
+		Corner[`{cornerName}Radius`] = ToCornerUDim(Pure.ToEffectiveCornerPixels(cornerRadii[cornerName], strokePixels, strokeAlign))
+	end
+end
+
+-- Image PNGs include their stroke and shadow, so clipping one would let children paint
+-- over its border. Children that spill out get a CanvasGroup the size of the content box,
+-- and children flush in a rounded corner are rounded to match.
+local function ClipImageChildren(host : {[string] : any})
+	for _, child in host.Children.Root do
+		if Pure.IsOverflowing(host, child) then
+			child.ClipHost = if host.HasAutoLayout then nil else host
+		elseif not child.IsText then
+			child.CornerRadii = Pure.InheritCornerRadii(host, child)
+		end
+	end
+end
+
+local function CreateClipGroup(parent : Instance, host : {[string] : any}, layoutOrder : number, isRounded : boolean) : CanvasGroup
+	local ClipGroup = Instance.new("CanvasGroup")
+	ClipGroup.BackgroundTransparency = 1
+	ClipGroup.Parent = parent
+
+	Applicator.ApplyChangesFromData(ClipGroup, {
+		Name = "FigmaClipGroup",
+		Size = host.Size,
+		PositionSource = "relativeTransform",
+		RelativeTransform = {{1, 0, 0}, {0, 1, 0}},
+		LayoutOrder = layoutOrder,
+		Settings = {
+			IsAspectRatioConstrained = false,
+			ClipDescendants = true,
+		},
+	})
+
+	if isRounded and Pure.HasCornerRadius(host.CornerRadii) then
+		ApplyCornerRadii(ClipGroup, host.CornerRadii, 0)
+	end
+
+	return ClipGroup
+end
+
+-- Roblox scales CanvasSize with the ScrollingFrame's parent, and defaults it to double.
+local function ApplyCanvasSize(scrollingFrame : ScrollingFrame, child : {[string] : any})
+	local Canvas = Pure.GetScrollCanvas(child)
+	local IsWide = Canvas.X > child.Size.X
+	local IsTall = Canvas.Y > child.Size.Y
+
+	child.CanvasSize = Canvas
+	scrollingFrame:SetAttribute("FigmaCanvasSize", Vector2.new(Canvas.X, Canvas.Y))
+	scrollingFrame.CanvasSize = UDim2.fromScale(
+		if IsWide then scrollingFrame.Size.X.Scale * Canvas.X / child.Size.X else 0,
+		if IsTall then scrollingFrame.Size.Y.Scale * Canvas.Y / child.Size.Y else 0
+	)
 end
 
 local function CreateRecursive(parent : Instance, data : {[string] : any}, isTopLevel : boolean?)
@@ -410,7 +483,6 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, isTop
 		end
 
 		local CornerRadii = child.CornerRadii or Pure.CompileCornerRadii(nil, child.CornerRadius)
-		local CornerRadiusPixels = tonumber(CornerRadii.Max) or tonumber(child.CornerRadius) or 0
 		local IsPlainFrame = Object.ClassName == "Frame"
 		local HasUIShadow = UseUIShadows and not Pure.IsImageClass(Object) and Pure.HasMeaningfulShadow(child.Shadow)
 
@@ -419,19 +491,17 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, isTop
 			Object = Instance.new("CanvasGroup")
 		end
 
-		local ShouldClip = if child.clipsContent ~= nil then child.clipsContent else false
+		local IsClipped = ClipImportedFrames and not Actions.NoClip and (child.IsClipped or Object:IsA("ScrollingFrame"))
+		local IsImageHost = Pure.IsImageClass(Object)
+		local ShouldClip = IsClipped and not IsImageHost
 
-		if ClipImportedFrames and (Object:IsA("Frame") or Object:IsA("ScrollingFrame") or Object:IsA("CanvasGroup")) then
-			ShouldClip = true
+		if IsClipped and IsImageHost then
+			ClipImageChildren(child)
 		end
 
 		-- UIShadow draws outside the host rect; ClipsDescendants would hide offsets.
 		-- (CanvasGroup still masks children; UIShadow on the group itself still renders.)
 		if HasUIShadow then
-			ShouldClip = false
-		end
-
-		if Actions.NoClip then
 			ShouldClip = false
 		end
 
@@ -448,39 +518,22 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, isTop
 			Object.BackgroundTransparency = 1
 		end
 
-		Object.Parent = parent
+		Object.Parent = if child.ClipHost then CreateClipGroup(parent, child.ClipHost, child.LayoutOrder, RespectCornerRadius) else parent
 		Object:SetAttribute("IsFigmaImportGroup", child.IsGroup)
 		child.Name = Name
 
 		-- Text first: a wide text shadow is shaped from the final text.
 		ApplyImportedTextProperties(Object, child, Gui)
 		Applicator.ApplyChangesFromData(Object, child)
+
+		if Object:IsA("ScrollingFrame") then
+			ApplyCanvasSize(Object, child)
+		end
+
 		ApplyImportEnhancements(Object, child, Gui)
 
 		if Pure.HasCornerRadius(CornerRadii) and RespectCornerRadius then
-			local Corner = Object:FindFirstChildOfClass("UICorner")
-
-			if not Corner then
-				Corner = Instance.new("UICorner")
-				Corner.Parent = Object
-			end
-
-			local StrokePixels = if child.HasStroke then tonumber(child.Stroke) or 0 else 0
-			local StrokeAlign = child.StrokeAlign
-
-			local function ScaleCorner(pixels : number) : UDim
-				return ToCornerUDim(Pure.ToEffectiveCornerPixels(pixels, StrokePixels, StrokeAlign))
-			end
-
-			if CornerRadii.Uniform then
-				Corner.CornerRadius = ScaleCorner(CornerRadiusPixels)
-			else
-				-- Set individual corners only; writing CornerRadius overwrites all four.
-				Corner.TopLeftRadius = ScaleCorner(tonumber(CornerRadii.TopLeft) or 0)
-				Corner.TopRightRadius = ScaleCorner(tonumber(CornerRadii.TopRight) or 0)
-				Corner.BottomRightRadius = ScaleCorner(tonumber(CornerRadii.BottomRight) or 0)
-				Corner.BottomLeftRadius = ScaleCorner(tonumber(CornerRadii.BottomLeft) or 0)
-			end
+			ApplyCornerRadii(Object, CornerRadii, if child.HasStroke then tonumber(child.Stroke) or 0 else 0, child.StrokeAlign)
 		end
 
 		if (Object:IsA("ImageLabel") or Object:IsA("ImageButton")) and Actions.Fit then

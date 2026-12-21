@@ -379,6 +379,75 @@ end
 
 Expect(InterfaceInitSource:find("SmokeOpen", 1, true) ~= nil, "Interface.Init runs SmokeOpen on boot")
 
+local function ExpectRow(row : {number}, expected : {number}, message : string)
+	local IsMatch = true
+
+	for index, value in expected do
+		IsMatch = IsMatch and math.abs(row[index] - value) < 0.001
+	end
+
+	Expect(IsMatch, message)
+end
+
+local MovedChild = Pure.ToGroupSpace({{1, 0, 103}, {0, 1, 11}}, {{1, 0, 126}, {0, 1, 13}})
+ExpectRow(MovedChild[1], {1, 0, 23}, "ToGroupSpace removes the group's X offset")
+ExpectRow(MovedChild[2], {0, 1, 2}, "ToGroupSpace removes the group's Y offset")
+
+-- Group turned 90 degrees at (50, 0), child 10 along the group's own X axis.
+local TurnedChild = Pure.ToGroupSpace({{0, -1, 50}, {1, 0, 0}}, {{0, -1, 50}, {1, 0, 10}})
+ExpectRow(TurnedChild[1], {1, 0, 10}, "ToGroupSpace undoes the group's rotation")
+ExpectRow(TurnedChild[2], {0, 1, 0}, "ToGroupSpace keeps a turned child on the group's axis")
+
+local SquashedChild = {{1, 0, 5}, {0, 1, 5}}
+Expect(Pure.ToGroupSpace({{0, 0, 0}, {0, 0, 0}}, SquashedChild) == SquashedChild, "ToGroupSpace leaves the child alone when the group has no area")
+
+local function MakeNode(x : number, y : number, width : number, height : number) : {[string] : any}
+	return {
+		Position = {X = x, Y = y},
+		Size = {X = width, Y = height},
+		CornerRadii = Pure.CompileCornerRadii(nil, 0),
+		LayoutPaddingRight = 0,
+		LayoutPaddingBottom = 0,
+		Children = {Root = {}},
+	}
+end
+
+local TurnedNode = MakeNode(50, 0, 20, 10)
+TurnedNode.RelativeTransform = {{0, -1, 50}, {1, 0, 0}}
+local TurnedBounds = Pure.GetNodeBounds(TurnedNode)
+Expect(TurnedBounds.Left == 40 and TurnedBounds.Right == 50, "GetNodeBounds turns the width into height")
+Expect(TurnedBounds.Top == 0 and TurnedBounds.Bottom == 20, "GetNodeBounds turns the height into width")
+
+local Card = MakeNode(0, 0, 185, 185)
+Card.CornerRadii = Pure.CompileCornerRadii(nil, 20)
+Expect(Pure.IsOverflowing(Card, MakeNode(-10, 0, 50, 50)), "IsOverflowing flags a child past the left edge")
+Expect(Pure.IsOverflowing(Card, MakeNode(0, 0, 185, 200)), "IsOverflowing flags a child past the bottom edge")
+Expect(not Pure.IsOverflowing(Card, MakeNode(-0.5, 0, 186, 185)), "IsOverflowing ignores sub-pixel overflow")
+
+local Footer = Pure.InheritCornerRadii(Card, MakeNode(0, 147, 185, 38))
+Expect(Footer.BottomLeft == 20 and Footer.BottomRight == 20, "InheritCornerRadii rounds flush corners")
+Expect(Footer.TopLeft == 0 and Footer.TopRight == 0, "InheritCornerRadii keeps other corners square")
+Expect(Pure.InheritCornerRadii(Card, MakeNode(8, 8, 100, 100)).Max == 0, "InheritCornerRadii skips inset children")
+
+local ScrollNode = MakeNode(0, 0, 1258, 797)
+table.insert(ScrollNode.Children.Root, MakeNode(620, 172, 614, 629))
+Expect(Pure.GetScrollCanvas(ScrollNode).Y == 797, "GetScrollCanvas ignores a sliver of overflow")
+table.insert(ScrollNode.Children.Root, MakeNode(0, 900, 100, 300))
+Expect(Pure.GetScrollCanvas(ScrollNode).Y == 1200, "GetScrollCanvas grows to fit its children")
+Expect(Pure.GetScrollCanvas(ScrollNode).X == 1258, "GetScrollCanvas leaves the other axis alone")
+ScrollNode.LayoutPaddingBottom = 16
+Expect(Pure.GetScrollCanvas(ScrollNode).Y == 1216, "GetScrollCanvas counts bottom padding")
+
+-- The shop's rotated Shape1 reaches past the page's right edge, but the page only scrolls down.
+local ShapedPage = MakeNode(0, 0, 1258, 797)
+table.insert(ShapedPage.Children.Root, MakeNode(1200, 0, 100, 100))
+Expect(Pure.GetScrollCanvas(ShapedPage).X == 1258, "GetScrollCanvas scrolls vertically when Figma does not say")
+ShapedPage.OverflowDirection = "BOTH"
+Expect(Pure.GetScrollCanvas(ShapedPage).X == 1300, "GetScrollCanvas scrolls sideways when Figma does")
+ShapedPage.OverflowDirection = "HORIZONTAL"
+table.insert(ShapedPage.Children.Root, MakeNode(0, 900, 100, 100))
+Expect(Pure.GetScrollCanvas(ShapedPage).Y == 797, "GetScrollCanvas keeps a sideways list from scrolling down")
+
 if Failed > 0 then
 	print(`\n{Failed} test(s) failed`)
 	process.exit(1)

@@ -21,7 +21,7 @@ When Sync accepts an import, Studio creates a new `ScreenGui` under `StarterGui`
 | Infer Color | On | Applies solid fill color as `BackgroundColor3` |
 | Infer Layout | On | Builds `UIListLayout` + padding from Figma auto layout |
 | Infer Corners | On | Creates `UICorner` (uniform or per-corner) |
-| Clip Frames | On | Sets `ClipsDescendants` from Figma clip / rounded hosts |
+| Clip Frames | On | Clips the frames that have **Clip content** on in Figma. Scrolling frames always clip |
 | Rounded As CanvasGroup | On | Upgrades rounded frames to `CanvasGroup` (still runs when shadowed) |
 | UI Shadows | On | Maps Figma drop shadows and inner shadows to native `UIShadow` |
 | Infer Gradients | On | Maps gradient fills to `UIGradient` |
@@ -30,6 +30,19 @@ When Sync accepts an import, Studio creates a new `ScreenGui` under `StarterGui`
 Without tags and with Infer Frames / Infer Text off, nodes default to `ImageLabel`. Turn inference on or use [tags](./tags.md) for Frames and TextLabels.
 
 The editor’s separate **Settings** section (Aspect Ratio / Clip Descendants / UI Shadows) is per selected instance when you click **Apply Changes**. It is not the same as this list. See [Using the Editor](./using-the-editor.md).
+
+## Clipping inside images
+
+An image includes its own stroke and shadow, so it cannot clip its children without letting them cover its border. When an image layer has **Clip content** on in Figma:
+
+- A child that spills out goes inside a `CanvasGroup` named `FigmaClipGroup`, which has the size and corners of the Figma layer
+- A child that sits flush in a rounded corner gets that corner's radius
+
+Add `@NO_CLIP` to the image layer to skip both.
+
+## Scrolling frames
+
+`CanvasSize` fits the children of a `@TYPE_SCROLLING_FRAME` layer, in the directions set under **Overflow** in Figma's prototype panel. With no overflow set, it scrolls vertically. If the children already fit, the canvas is zero and nothing scrolls, so set your own `CanvasSize` if you add more at runtime.
 
 ## Vector shapes
 
