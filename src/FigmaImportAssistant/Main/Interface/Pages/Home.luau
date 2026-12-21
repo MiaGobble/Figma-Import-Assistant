@@ -165,13 +165,34 @@ function Home.Mount(parent : Instance)
 	})
 
 	local GuideLink = Scope:New(Jian.TextBox, {
-		Parent = HomeList,
-		Title = "Need help? Copy the guide link:",
 		Active = State.IsAlwaysEnabled,
 		Text = GUIDE_URL,
 		TextEditable = false,
 		ClearTextOnFocus = false,
 		Size = UDim2.new(1, 0, 0, 30),
+		LayoutOrder = 2,
+	})
+
+	Scope:New("Frame", {
+		Parent = HomeList,
+		BackgroundTransparency = 1,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.fromScale(1, 0),
+		[Seam.Children] = {
+			Scope:New("UIPadding", {PaddingTop = UDim.new(0, 8)}),
+			Scope:New("UIListLayout", {
+				Padding = UDim.new(0, 8),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			Scope:New(Jian.Text, {
+				Text = "Need help? Copy the guide link:",
+				Size = UDim2.new(1, 0, 0, 18),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextColor3 = Color3.fromRGB(180, 180, 180),
+				LayoutOrder = 1,
+			}),
+			GuideLink,
+		},
 	})
 
 	-- Select on release: Studio moves the cursor to the click position after Focused fires.
