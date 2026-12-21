@@ -1,6 +1,6 @@
 # Using with AI
 
-Sync Host has an MCP server built in, so an AI agent (Claude Code, Cursor, VS Code, or anything else that speaks MCP) can tag your Figma layers and import them into Studio for you. You still approve every import in Studio, same as when you click the button yourself.
+Sync Host has an MCP server built in, so an AI agent (Claude Code, Cursor, VS Code, or anything else that speaks MCP) can tag your Figma layers and import them into Studio for you. You still approve every import in Studio, same as when you click the button yourself, unless you turned on auto-approve.
 
 It's useful for the tedious part: going through a big screen, marking which layers should be buttons, text, or skipped, and checking what each one will turn into before anything gets uploaded.
 
@@ -8,12 +8,12 @@ It's useful for the tedious part: going through a big screen, marking which laye
 
 Everything from [How to Import](./how-to-import.md) still applies:
 
-- Sync Host is running with Sync enabled
+- Sync Host is running with Sync enabled, and **Allow AI agents (MCP)** is checked
 - The Figma plugin is open in your file
 - Studio is open with the plugin installed
 - An Open Cloud key is saved in the Figma plugin (for image uploads)
 
-The MCP server lives at `http://localhost:3847/mcp`. It only answers requests from your own machine, and it goes away when you disable Sync.
+AI access is off until you check that box, and you can uncheck it any time without disconnecting Figma or Studio. The MCP server lives at `http://localhost:3847/mcp` and only answers requests from your own machine.
 
 ## Connect your agent
 
@@ -55,7 +55,7 @@ Other clients work the same way: add an HTTP (Streamable HTTP) server pointing a
 | `set_tags` | Adds or removes tags on layers |
 | `import_to_studio` | Exports layers through Sync and waits for you to accept or decline in Studio |
 | `get_import_settings` | Reads the [Import Settings](./import-settings.md) from Studio |
-| `set_import_settings` | Changes those settings, the same as flipping the toggles yourself |
+| `set_import_settings` | Changes those settings, the same as flipping the toggles yourself. Auto-approve is the exception: only you can change that one |
 
 `preview_import` is the one to lean on. It answers "what will this turn into?" without uploading anything, so the agent can fix tags before you spend an import on it.
 
@@ -89,5 +89,6 @@ The agent sees the same errors you would, in plain text. The common ones:
 - **"Roblox Studio is not connected to Sync Host."** Open Studio, or close the other Studio window that's holding Sync.
 - **"No Open Cloud key saved."** Add one with **Edit Open Cloud key** in the Figma plugin.
 - **"A Sync export is already running in Figma."** Wait for the current export to finish.
+- **"MCP is off."** Check **Allow AI agents (MCP)** in Sync Host. Some agents only show this as a failed connection or a 403.
 
 Nothing at `localhost:3847/mcp` at all? Check that Sync Host is open and Sync is enabled. See [Common Issues](./common-issues.md) for the rest.

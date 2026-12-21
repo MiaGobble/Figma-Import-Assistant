@@ -4,6 +4,7 @@ local Session = {}
 const SYNC_OFF_STATUS = "Off. Enable Sync in Sync Host."
 const ROLE_TAKEN_STATUS = "In use by another Studio window"
 const WAITING_FOR_FIGMA_STATUS = "Waiting for Figma…"
+const USER_ONLY_SETTING = "AutoApproveSyncRequests"
 
 -- Services
 const StarterGui = game:GetService("StarterGui")
@@ -77,6 +78,10 @@ end
 
 local function ApplyAgentSettings(settings : {[string] : any}) : {{[string] : any}}
 	local Defaults = SettingsStore.GetDefaults()
+
+	if settings[USER_ONLY_SETTING] ~= nil then
+		error("Only the user can change auto-approve, in the Studio plugin.", 0)
+	end
 
 	for key, value in settings do
 		if Defaults[key] == nil or type(value) ~= "boolean" then

@@ -7,6 +7,13 @@ const DEFAULT_PORT = 3847;
 const PORT = Number(process.env.FIGMA_SYNC_PORT || process.argv[2] || DEFAULT_PORT);
 const LOCAL_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`, `[::1]:${PORT}`]);
 
+// Browsers always send Origin and pages cannot hide it. Studio sends none.
+// Figma runs plugin windows in an iframe whose origin is "null".
+const FIGMA_ORIGINS = new Set(["null", "https://www.figma.com"]);
+
+// Off unless Sync Host turns it on, at launch or through setMcpEnabled.
+let isMcpEnabled = process.env.FIGMA_SYNC_MCP === "1";
+
 /** @type {Map<"figma" | "studio", import("ws").WebSocket>} */
 const clients = new Map();
 
@@ -43,6 +50,10 @@ function getPairState() {
 			studio: studioLive,
 		},
 	};
+}
+
+function isAllowedOrigin(role, origin) {
+	return !origin || (role === "figma" && FIGMA_ORIGINS.has(origin));
 }
 
 function getLiveClient(role) {
@@ -94,7 +105,9 @@ function detachSocket(socket) {
 	}
 }
 
-function attachSocket(socket) {
+function attachSocket(socket, req) {
+	const origin = req.headers.origin;
+
 	socket.on("message", (raw) => {
 		let message;
 
@@ -124,6 +137,12 @@ function attachSocket(socket) {
 					type: "error",
 					payload: { message: 'hello.payload.role must be "figma" or "studio".' },
 				});
+				return;
+			}
+
+			if (!isAllowedOrigin(role, origin)) {
+				console.warn(`[relay] refused ${role} connection from origin ${origin}`);
+				socket.close(4003, "Origin not allowed");
 				return;
 			}
 
@@ -176,7 +195,13 @@ function attachSocket(socket) {
 		}
 
 		if (message.type === "agentResult") {
-			bridge.handleResult(message);
+			bridge.handleResult(fromRole, message);
+			return;
+		}
+
+		// Only the relay's own MCP server may send commands to a plugin.
+		if (message.type === "agentCommand") {
+			console.warn(`[relay] dropped agentCommand from ${fromRole}`);
 			return;
 		}
 
@@ -315,13 +340,22 @@ function isLocalAgentRequest(req) {
 	return LOCAL_HOSTS.has(req.headers.host) && !req.headers.origin;
 }
 
+function sendForbidden(res, error) {
+	res.writeHead(403, { "Content-Type": "application/json" });
+	res.end(JSON.stringify({ error }));
+}
+
 async function handleHttpRequest(req, res) {
 	const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
 	if (url.pathname === "/mcp") {
 		if (!isLocalAgentRequest(req)) {
-			res.writeHead(403, { "Content-Type": "application/json" });
-			res.end(JSON.stringify({ error: "MCP only accepts local, non-browser requests." }));
+			sendForbidden(res, "MCP only accepts local, non-browser requests.");
+			return;
+		}
+
+		if (!isMcpEnabled) {
+			sendForbidden(res, "MCP is off. Turn on Allow AI agents (MCP) in Sync Host.");
 			return;
 		}
 
@@ -340,7 +374,7 @@ async function handleHttpRequest(req, res) {
 	if (req.method === "GET" && url.pathname === "/health") {
 		const state = getPairState();
 		res.writeHead(200, { "Content-Type": "application/json" });
-		res.end(JSON.stringify({ ok: true, paired: state.paired, roles: state.roles }));
+		res.end(JSON.stringify({ ok: true, paired: state.paired, roles: state.roles, mcp: isMcpEnabled }));
 		return;
 	}
 
@@ -409,6 +443,17 @@ function listen(host) {
 	});
 }
 
+// Sync Host flips MCP while running, so the plugins stay connected.
+process.on("message", (message) => {
+	if (message && message.type === "setMcpEnabled") {
+		isMcpEnabled = message.enabled === true;
+		console.log(`[relay] MCP ${isMcpEnabled ? "on" : "off"}`);
+	}
+});
+
+// Without Sync Host there is no off switch, so do not outlive it.
+process.on("disconnect", () => process.exit(0));
+
 // Bind IPv4 and IPv6 loopback. Figma/Studio use ws://localhost which may resolve to either.
 const hosts = ["127.0.0.1", "::1"];
 
@@ -429,6 +474,6 @@ Promise.all(
 
 	console.log(`[relay] connect with ws://localhost:${PORT}`);
 	console.log(`[relay] Open Cloud proxy: POST http://localhost:${PORT}/upload-image`);
-	console.log(`[relay] MCP server: http://localhost:${PORT}/mcp`);
+	console.log(`[relay] MCP server: http://localhost:${PORT}/mcp (${isMcpEnabled ? "on" : "off"})`);
 	console.log("[relay] waiting for figma + studio hello messages");
 });

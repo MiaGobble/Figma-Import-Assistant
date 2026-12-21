@@ -158,6 +158,7 @@
       <div class="roles">
         <div>Figma: <span id="roleFigma" class="off">offline</span></div>
         <div>Studio: <span id="roleStudio" class="off">offline</span></div>
+        <div>AI agents (MCP): <span id="mcpState" class="off">off</span></div>
         <div>Port: <span id="portLabel">3847</span></div>
       </div>
     </div>
@@ -180,6 +181,13 @@
           <small>Closing minimizes to the tray. Startup can enable Sync without showing this window.</small>
         </span>
       </label>
+      <label class="check">
+        <input id="enableMcp" type="checkbox" />
+        <span>
+          Allow AI agents (MCP)
+          <small>Lets AI tools on this computer tag Figma layers and send imports to Studio.</small>
+        </span>
+      </label>
     </div>
 
     <div class="spacer"></div>
@@ -194,6 +202,8 @@
     const errorText = document.getElementById("errorText");
     const enableOnStartup = document.getElementById("enableOnStartup");
     const allowInBackground = document.getElementById("allowInBackground");
+    const enableMcp = document.getElementById("enableMcp");
+    const mcpState = document.getElementById("mcpState");
 
     let busy = false;
     let current = null;
@@ -212,6 +222,9 @@
       portLabel.textContent = String(status.port || 3847);
       enableOnStartup.checked = status.enableOnStartup !== false;
       allowInBackground.checked = status.allowInBackground !== false;
+      enableMcp.checked = status.enableMcp === true;
+      mcpState.textContent = status.mcpRunning ? "on" : "off";
+      mcpState.className = status.mcpRunning ? "on" : "off";
 
       if (status.running) {
         primaryButton.textContent = "Disable Sync";
@@ -229,6 +242,7 @@
         const status = await window.syncHost.setPrefs({
           enableOnStartup: enableOnStartup.checked,
           allowInBackground: allowInBackground.checked,
+          enableMcp: enableMcp.checked,
         });
         render(status);
       } catch (error) {
@@ -256,6 +270,7 @@
 
     enableOnStartup.addEventListener("change", savePrefs);
     allowInBackground.addEventListener("change", savePrefs);
+    enableMcp.addEventListener("change", savePrefs);
 
     window.syncHost.onStatus(render);
     window.syncHost.getStatus().then(render).catch((error) => {

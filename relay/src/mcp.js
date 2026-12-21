@@ -124,7 +124,7 @@ function buildServer(bridge, getPairState) {
 		{
 			title: "Set import settings",
 			description:
-				"Change Studio's Sync import settings for the next import. Keys come from get_import_settings. Shows up in the Studio plugin like a manual change.",
+				"Change Studio's Sync import settings for the next import. Keys come from get_import_settings. Shows up in the Studio plugin like a manual change. AutoApproveSyncRequests is read-only here: only the user can change it, in Studio.",
 			inputSchema: {
 				settings: z.record(z.string(), z.boolean()).describe("Setting keys mapped to their new values."),
 			},

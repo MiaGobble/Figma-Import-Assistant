@@ -36,10 +36,10 @@ export function createBridge(getLiveClient, send) {
 		});
 	}
 
-	function handleResult(message) {
+	function handleResult(role, message) {
 		const entry = pending.get(message.requestId);
 
-		if (!entry) {
+		if (!entry || entry.role !== role) {
 			return;
 		}
 

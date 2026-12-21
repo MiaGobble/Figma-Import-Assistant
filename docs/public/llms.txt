@@ -1,6 +1,6 @@
 # Figma Importer Assistant
 
-> Imports UI designed in Figma into Roblox Studio as GUI instances (Frames, TextLabels, ImageLabels, ImageButtons, ScrollingFrames), with corners, strokes, gradients, shadows, and auto layout. Sync Host (a desktop app) connects the Figma plugin and the Studio plugin, uploads image layers through Roblox Open Cloud, and runs an MCP server at http://localhost:3847/mcp so AI agents can preview, tag, and import layers.
+> Imports UI designed in Figma into Roblox Studio as GUI instances (Frames, TextLabels, ImageLabels, ImageButtons, ScrollingFrames), with corners, strokes, gradients, shadows, and auto layout. Sync Host (a desktop app) connects the Figma plugin and the Studio plugin, uploads image layers through Roblox Open Cloud, and runs an MCP server at http://localhost:3847/mcp so AI agents can preview, tag, and import layers. The MCP server is off until the user checks "Allow AI agents (MCP)" in Sync Host.
 
 Layer names carry tags after "@" (for example "Play@TYPE_BUTTON") that decide the Roblox class or skip a layer. Imports need a fixed-size parent frame (usually 1920x1080): import the layers inside it, not the frame itself. The user accepts each import in Studio unless auto-approve is on.
 

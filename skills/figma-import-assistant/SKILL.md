@@ -14,6 +14,7 @@ Call `get_status`. Figma and Studio must both be connected. If either is missing
 - Figma missing: open the Figma Importer Assistant plugin in their Figma file.
 - Studio missing: open Studio with the plugin installed. Only one Studio window can hold Sync.
 - Nothing answers at all: open Sync Host and click **Enable Sync**.
+- 403 or "MCP is off": check **Allow AI agents (MCP)** in Sync Host. It is off by default, and only the user can turn it on.
 
 ## Workflow
 
@@ -54,7 +55,7 @@ Tags beat inference. Without a type tag, vector shapes (VECTOR, BOOLEAN_OPERATIO
 
 ## Import settings
 
-`get_import_settings` lists each setting with its value and description. Change them with `set_import_settings` only when the user asks or when a setting clearly blocks what they want (for example, Infer Text off while they want TextLabels). Changes show up in the Studio plugin and stick for later imports, so mention what you changed.
+`get_import_settings` lists each setting with its value and description. Change them with `set_import_settings` only when the user asks or when a setting clearly blocks what they want (for example, Infer Text off while they want TextLabels). Changes show up in the Studio plugin and stick for later imports, so mention what you changed. You can't change `AutoApproveSyncRequests`. That one belongs to the user.
 
 ## Errors
 
