@@ -96,7 +96,8 @@ export default defineConfig({
 		],
 
 		footer: {
-			message: "Made with ❤️ by Mia Gobble",
+			message:
+				'Made with ❤️ by Mia Gobble · <a href="https://ko-fi.com/igottic" target="_blank" rel="noreferrer">Support me on Ko-fi</a>',
 		},
 
 		editLink: {
