@@ -1,5 +1,9 @@
 local Home = {}
 
+-- Constants
+const READY_COLOR = Color3.fromRGB(10, 207, 131)
+const BLANK_SHAPE_COLOR = Color3.fromRGB(52, 52, 52)
+
 -- Imports
 local Packages = script.Parent.Parent.Parent.Parent.Packages
 local Seam = require(Packages.Seam)
@@ -9,6 +13,59 @@ local Builders = require(script.Parent.Parent.Modules.Builders)
 local SettingCatalog = require(script.Parent.Parent.Modules.SettingCatalog)
 local GuideLink = require(script.Parent.Parent.Components.GuideLink)
 local SyncSession = require(script.Parent.Parent.Parent.Sync.Session)
+
+local function CreateBlankShape(scope : any, size : UDim2, layoutOrder : number?) : Frame
+	return scope:New("Frame", {
+		BackgroundColor3 = BLANK_SHAPE_COLOR,
+		BorderSizePixel = 0,
+		Size = size,
+		LayoutOrder = layoutOrder or 0,
+		[Seam.Children] = {
+			scope:New("UICorner", {CornerRadius = UDim.new(0, 6)}),
+		},
+	})
+end
+
+-- Same height as the queued import card, so the page doesn't jump when one arrives.
+local function CreateReadyCard(scope : any) : Frame
+	local BlankActions = Builders.Row(scope, {
+		Height = 30,
+		Children = {
+			CreateBlankShape(scope, Builders.HalfWidth),
+			CreateBlankShape(scope, Builders.HalfWidth),
+		},
+	})
+	BlankActions.LayoutOrder = 4
+
+	return Builders.Card(scope, {
+		Color = Color3.fromRGB(42, 42, 42),
+		Visible = State.IsReadyForImport,
+		Children = {
+			scope:New(Jian.Text, {
+				Text = "Ready for an import from the Figma plugin",
+				Size = UDim2.new(1, 0, 0, 18),
+				TextXAlignment = Enum.TextXAlignment.Left,
+				LayoutOrder = 1,
+				[Seam.Children] = {
+					scope:New("UIPadding", {PaddingLeft = UDim.new(0, 16)}),
+					scope:New("Frame", {
+						AnchorPoint = Vector2.new(0, 0.5),
+						BackgroundColor3 = READY_COLOR,
+						BorderSizePixel = 0,
+						Position = UDim2.new(0, -16, 0.5, 0),
+						Size = UDim2.fromOffset(8, 8),
+						[Seam.Children] = {
+							scope:New("UICorner", {CornerRadius = UDim.new(1, 0)}),
+						},
+					}),
+				},
+			}),
+			CreateBlankShape(scope, UDim2.new(0.6, 0, 0, 18), 2),
+			CreateBlankShape(scope, UDim2.new(1, 0, 0, 8), 3),
+			BlankActions,
+		},
+	})
+end
 
 function Home.Mount(parent : Instance)
 	local Scope = State.Scope
@@ -44,29 +101,13 @@ function Home.Mount(parent : Instance)
 		TextColor3 = Color3.fromRGB(180, 180, 180),
 	})
 
-	local QueuePanel = Scope:New("Frame", {
+	CreateReadyCard(Scope).Parent = HomeList
+
+	local QueuePanel = Builders.Card(Scope, {
 		Parent = HomeList,
-		BackgroundTransparency = 0,
-		BackgroundColor3 = Color3.fromRGB(64, 64, 64),
-		BorderSizePixel = 0,
-		ClipsDescendants = true,
+		Color = Color3.fromRGB(64, 64, 64),
 		Visible = State.QueueVisible,
-		AutomaticSize = Enum.AutomaticSize.Y,
-		Size = UDim2.fromScale(1, 0),
-		LayoutOrder = 0,
-		[Seam.Children] = {
-			Scope:New("UICorner", {CornerRadius = UDim.new(0, 8)}),
-			Scope:New("UIPadding", {
-				PaddingTop = UDim.new(0, 10),
-				PaddingBottom = UDim.new(0, 10),
-				PaddingLeft = UDim.new(0, 10),
-				PaddingRight = UDim.new(0, 10),
-			}),
-			Scope:New("UIListLayout", {
-				FillDirection = Enum.FillDirection.Vertical,
-				Padding = UDim.new(0, 8),
-				SortOrder = Enum.SortOrder.LayoutOrder,
-			}),
+		Children = {
 			Scope:New(Jian.Text, {
 				Text = "Queued sync import",
 				Size = UDim2.new(1, 0, 0, 18),

@@ -39,6 +39,14 @@ export type SectionProperties = {
 	DefaultOpen : boolean?,
 }
 
+export type CardProperties = {
+	Children : {any},
+	Color : Color3,
+	Parent : Instance?,
+	Visible : any,
+	LayoutOrder : number?,
+}
+
 export type RowProperties = {
 	Children : {any},
 	Height : number?,
@@ -78,6 +86,33 @@ function Builders.Row(scope : any, properties : RowProperties) : any
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, properties.Height or 30),
 		[Seam.Children] = ChildList,
+	})
+end
+
+function Builders.Card(scope : any, properties : CardProperties) : any
+	return scope:New("Frame", {
+		Parent = properties.Parent,
+		BackgroundColor3 = properties.Color,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Visible = if properties.Visible == nil then true else properties.Visible,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.fromScale(1, 0),
+		LayoutOrder = properties.LayoutOrder or 0,
+		[Seam.Children] = {
+			scope:New("UICorner", {CornerRadius = UDim.new(0, 8)}),
+			scope:New("UIPadding", {
+				PaddingTop = UDim.new(0, 10),
+				PaddingBottom = UDim.new(0, 10),
+				PaddingLeft = UDim.new(0, 10),
+				PaddingRight = UDim.new(0, 10),
+			}),
+			scope:New("UIListLayout", {
+				Padding = UDim.new(0, 8),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			unpack(properties.Children),
+		},
 	})
 end
 

@@ -48,7 +48,7 @@ Your API keys are saved locally to your machine for your privacy and security. H
 
 ## 3. Pair Studio
 
-There's nothing to click. With Sync Host on, open Studio (edit mode) and the Figma plugin, and they pair automatically. When Sync Host shows Figma and Studio online, you are ready.
+There's nothing to click. With Sync Host on, open Studio (edit mode) and the Figma plugin, and they pair automatically. When the Studio home page shows a blank card that says **Ready for an import from the Figma plugin**, you are ready.
 
 Only one Studio window can use Sync at a time. The first one to connect keeps it, and the others show **In use by another Studio window** until it closes.
 

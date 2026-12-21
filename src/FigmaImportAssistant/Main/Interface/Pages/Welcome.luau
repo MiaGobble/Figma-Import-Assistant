@@ -46,24 +46,10 @@ function Welcome.Mount(parent : Instance)
 				LayoutOrder = 3,
 			}),
 			GuideLink(Scope, 4),
-			Scope:New("Frame", {
-				BackgroundColor3 = Color3.fromRGB(45, 45, 45),
-				BorderSizePixel = 0,
-				AutomaticSize = Enum.AutomaticSize.Y,
-				Size = UDim2.fromScale(1, 0),
+			Builders.Card(Scope, {
+				Color = Color3.fromRGB(45, 45, 45),
 				LayoutOrder = 5,
-				[Seam.Children] = {
-					Scope:New("UICorner", {CornerRadius = UDim.new(0, 8)}),
-					Scope:New("UIPadding", {
-						PaddingTop = UDim.new(0, 12),
-						PaddingBottom = UDim.new(0, 12),
-						PaddingLeft = UDim.new(0, 12),
-						PaddingRight = UDim.new(0, 12),
-					}),
-					Scope:New("UIListLayout", {
-						Padding = UDim.new(0, 10),
-						SortOrder = Enum.SortOrder.LayoutOrder,
-					}),
+				Children = {
 					Scope:New(Jian.Text, {
 						Text = "Not using sync mode right now? Open the editor and use opportunistic mode.",
 						TextWrapped = true,
