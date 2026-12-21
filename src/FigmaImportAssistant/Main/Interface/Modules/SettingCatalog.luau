@@ -30,7 +30,7 @@ const SYNC_OPTIONS = {
 	{
 		Key = "ScaleText",
 		Title = "Scale Text",
-		Description = "Sets TextScaled and vertical padding so text fits the box.",
+		Description = "Sets TextScaled and vertical padding so text keeps its Figma size as the UI resizes.",
 	},
 	{
 		Key = "RespectFrameOpacity",

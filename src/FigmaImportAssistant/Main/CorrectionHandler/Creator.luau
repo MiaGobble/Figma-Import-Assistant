@@ -31,7 +31,9 @@ const FONT_FAMILY_MAP = {
 -- Imports
 local Applicator = require(script.Parent.Applicator)
 local AppImportInterpreter = require(script.Parent.AppImportInterpreter)
+local FontLineRatios = require(script.Parent.FontLineRatios)
 local Pure = require(script.Parent.Parent.Pure)
+local Utility = require(script.Parent.Parent.Utility)
 
 local function InterpretActions(name : string) : ({[string] : boolean}, string)
 	return AppImportInterpreter.GetActionsFromName(name)
@@ -104,6 +106,13 @@ local function ResolveFontFromFigma(family : unknown, style : unknown) : Font?
 	return nil
 end
 
+local function GetFontLineRatio(fontFace : Font) : number
+	local FamilyName = fontFace.Family:match("([^/]+)%.json$")
+
+	-- Studio draws families it does not have in Source Sans.
+	return FontLineRatios[FamilyName] or FontLineRatios.SourceSansPro
+end
+
 local function ApplyImportedTextProperties(object : Instance, child : {[string] : any}, gui : ScreenGui)
 	local RespectText = gui:GetAttribute("FigmaSetting_ImportTextAsText") ~= false
 	local ScaleText = gui:GetAttribute("FigmaSetting_ScaleText") ~= false
@@ -131,43 +140,34 @@ local function ApplyImportedTextProperties(object : Instance, child : {[string] 
 		TextObject.FontFace = ResolvedFont
 	end
 
-	local ExistingPadding = TextObject:FindFirstChild("FigmaTextPadding")
+	TextObject.TextScaled = ScaleText
 
-	if ScaleText then
-		TextObject.TextScaled = true
+	if not ScaleText then
+		TextObject.LineHeight = if child.TextLineHeight then child.TextLineHeight / BaseTextSize else 1
 
-		if not ExistingPadding then
-			ExistingPadding = Instance.new("UIPadding")
-			ExistingPadding.Name = "FigmaTextPadding"
-			ExistingPadding.Parent = TextObject
-		end
-
-		local ElementHeight = tonumber(child.Size and child.Size.Y) or 0
-		local TargetTextHeight = tonumber(child.TextSize) or 0
-
-		-- Keep text visually close to the exported size without over-shrinking TextScaled labels.
-		local VerticalPaddingScale = 0
-
-		if ElementHeight > 0 and TargetTextHeight > 0 then
-			local UnusedSpaceRatio = Clamp(1 - (TargetTextHeight / ElementHeight), 0, 1)
-			VerticalPaddingScale = Clamp(UnusedSpaceRatio * 0.1, 0, 0.04)
-		end
-
-		local Padding = UDim.new(VerticalPaddingScale, 0)
-
-		if ExistingPadding:IsA("UIPadding") then
-			ExistingPadding.PaddingTop = Padding
-			ExistingPadding.PaddingBottom = Padding
-			ExistingPadding.PaddingLeft = UDim.new(0, 0)
-			ExistingPadding.PaddingRight = UDim.new(0, 0)
-		end
-	else
-		TextObject.TextScaled = false
-
-		if ExistingPadding and ExistingPadding:IsA("UIPadding") then
-			ExistingPadding:Destroy()
-		end
+		return
 	end
+
+	local NaturalLineHeight = BaseTextSize * GetFontLineRatio(TextObject.FontFace)
+	local LineHeight = child.TextLineHeight or NaturalLineHeight
+	TextObject.LineHeight = LineHeight / NaturalLineHeight
+
+	local BoxWidth = tonumber(child.Size.X) or 0
+	local BoxHeight = tonumber(child.Size.Y) or 0
+	local Bounds = Utility.GetTextBounds(TextObject, NaturalLineHeight, BoxWidth)
+
+	if not Bounds or BoxHeight <= 0 then
+		return
+	end
+
+	local WrappedLines = math.round(Bounds.Y / NaturalLineHeight)
+	local PaddingTop, PaddingBottom = Pure.GetTextPadding(BoxHeight, LineHeight, NaturalLineHeight, WrappedLines, TextObject.TextYAlignment.Name)
+
+	local Padding = Instance.new("UIPadding")
+	Padding.Name = "FigmaTextPadding"
+	Padding.PaddingTop = UDim.new(PaddingTop / BoxHeight, 0)
+	Padding.PaddingBottom = UDim.new(PaddingBottom / BoxHeight, 0)
+	Padding.Parent = TextObject
 end
 
 local FIGMA_UI_GRADIENT_NAME = "FigmaUIGradient"

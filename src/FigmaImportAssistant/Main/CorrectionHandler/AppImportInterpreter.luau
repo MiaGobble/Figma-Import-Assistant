@@ -337,6 +337,7 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			RawType = child.type,
 			Text = TextData.characters or child.characters or "",
 			TextSize = TextData.fontSize or child.fontSize or 14,
+			TextLineHeight = Pure.GetLineHeightPixels(TextData.lineHeight, TextData.fontSize or 14),
 			TextColor = Color,
 			TextFontFamily = TextFontFamily,
 			TextFontStyle = TextFontStyle,

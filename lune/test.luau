@@ -23,20 +23,34 @@ Expect(Pure.IsBlurTooWideForText(50, 60) == true, "IsBlurTooWideForText flags a 
 Expect(Pure.IsBlurTooWideForText(12, 60) == false, "IsBlurTooWideForText keeps small text blurs")
 
 -- Reference ink sizes were measured from Studio renders.
-local PlainInk = Pure.GetTextInk(257, 75, 207, 60, 60, false, 900)
-Expect(math.abs(PlainInk.Width - 203) < 6, "GetTextInk measures unscaled text width")
+local PlainInk = Pure.GetTextInk(1, 60, 1, 900)
 Expect(math.abs(PlainInk.Height - 33) < 2, "GetTextInk trims line padding from the ink height")
 Expect(math.abs(PlainInk.Coverage - 0.5) < 0.1, "GetTextInk estimates heavy weight coverage")
 
-local TwoLineInk = Pure.GetTextInk(240, 76, 164, 60, 30, false, 900)
+local TwoLineInk = Pure.GetTextInk(2, 30, 1, 900)
 Expect(math.abs(TwoLineInk.Height - 47) < 2, "GetTextInk spans multiple lines")
 Expect(TwoLineInk.Coverage < PlainInk.Coverage, "GetTextInk counts line gaps as empty")
 
-local ScaledInk = Pure.GetTextInk(257, 75, 207, 60, 60, true, 900)
-Expect(ScaledInk.Width > 245 and ScaledInk.Width <= 257, "GetTextInk grows scaled text to fit its box")
+local SpacedInk = Pure.GetTextInk(3, 40, 1.3, 900)
+Expect(math.abs(SpacedInk.BlockHeight - 144) < 1, "GetTextInk includes line spacing in the block height")
+Expect(SpacedInk.Coverage < TwoLineInk.Coverage, "GetTextInk thins out with line spacing")
 
-local WrappedInk = Pure.GetTextInk(200, 100, 760, 20, 20, true, 400)
-Expect(WrappedInk.Width > 150 and WrappedInk.Height > 60, "GetTextInk wraps long scaled text")
+Expect(Pure.GetLineHeightPixels({unit = "PIXELS", value = 48}, 30) == 48, "GetLineHeightPixels reads pixels")
+Expect(Pure.GetLineHeightPixels({unit = "PERCENT", value = 150}, 30) == 45, "GetLineHeightPixels reads percent of font size")
+Expect(Pure.GetLineHeightPixels({unit = "AUTO"}, 30) == nil, "GetLineHeightPixels skips auto line height")
+Expect(Pure.GetLineHeightPixels(nil, 30) == nil, "GetLineHeightPixels handles mixed or missing line height")
+
+local function ExpectPadding(top : number, bottom : number, message : string, ...)
+	local Top, Bottom = Pure.GetTextPadding(...)
+	Expect(math.abs(Top - top) < 0.01 and math.abs(Bottom - bottom) < 0.01, message)
+end
+
+ExpectPadding(16, 16, "GetTextPadding centers text in a taller box", 146, 38, 38, 3, "Center")
+ExpectPadding(0, 32, "GetTextPadding leaves room below top text", 146, 38, 38, 3, "Top")
+ExpectPadding(32, 0, "GetTextPadding leaves room above bottom text", 146, 38, 38, 3, "Bottom")
+ExpectPadding(5, 5, "GetTextPadding splits a tall line height", 144, 48, 38, 3, "Top")
+ExpectPadding(-4, -4, "GetTextPadding goes negative for a tight line height", 30, 30, 38, 1, "Top")
+ExpectPadding(0, 0, "GetTextPadding ignores wraps that do not fit the box", 38, 38, 38, 2, "Top")
 
 Expect(Pure.GetThinShadowGain(20, 40) == 1, "GetThinShadowGain leaves thick shapes alone")
 Expect(math.abs(Pure.GetThinShadowGain(80, 40) - 1 / 0.71) < 0.02, "GetThinShadowGain restores measured thin shape loss")

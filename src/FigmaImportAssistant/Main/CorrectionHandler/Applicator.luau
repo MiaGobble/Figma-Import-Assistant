@@ -1,8 +1,5 @@
 local Applicator = {}
 
--- Services
-const TextService = game:GetService("TextService")
-
 -- Imports
 local Main = script.Parent.Parent
 local Packages = Main.Parent.Packages
@@ -226,37 +223,32 @@ end
 
 -- A wide blur melts letters into a soft block, which a Shape shadow can draw at any radius.
 local function ApplyTextGlow(shadow : UIShadow, label : TextLabel, figmaSize : Vector2, blurRadius : number)
-	local BoundsParams = Instance.new("GetTextBoundsParams")
-	BoundsParams.Text = label.Text
-	BoundsParams.Font = label.FontFace
-	BoundsParams.Size = label.TextSize
-	BoundsParams.Width = 0
+	local Padding = label:FindFirstChildOfClass("UIPadding")
+	local PaddingTop = if Padding then Padding.PaddingTop.Scale * figmaSize.Y else 0
+	local PaddingBottom = if Padding then Padding.PaddingBottom.Scale * figmaSize.Y else 0
+	local TextAreaY = figmaSize.Y - PaddingTop - PaddingBottom
+	local TextSize = label.TextSize
+	local Bounds
 
-	local Ok, Bounds = pcall(TextService.GetTextBoundsAsync, TextService, BoundsParams)
+	if label.TextScaled then
+		Bounds, TextSize = Utility.GetScaledTextBounds(label, Vector2.new(figmaSize.X, TextAreaY))
+	else
+		Bounds = Utility.GetTextBounds(label, TextSize, if label.TextWrapped then figmaSize.X else 0)
+	end
 
-	if not Ok or Bounds.X <= 0 or Bounds.Y <= 0 then
+	if not Bounds then
 		return
 	end
 
-	local Padding = label:FindFirstChildOfClass("UIPadding")
-	local PaddingScale = if Padding then Padding.PaddingTop.Scale + Padding.PaddingBottom.Scale else 0
-	local Ink = Pure.GetTextInk(
-		figmaSize.X,
-		figmaSize.Y * (1 - PaddingScale),
-		Bounds.X,
-		Bounds.Y,
-		label.TextSize,
-		label.TextScaled,
-		label.FontFace.Weight.Value
-	)
+	local Ink = Pure.GetTextInk(Bounds.Y / TextSize, TextSize, label.LineHeight, label.FontFace.Weight.Value)
 	local Opacity = math.min(Ink.Coverage * Pure.GetThinShadowGain(blurRadius, Ink.Height), 1)
-	local AlignX = TEXT_X_DIRECTION[label.TextXAlignment] * (figmaSize.X - Ink.Width) / 2
-	local AlignY = TEXT_Y_DIRECTION[label.TextYAlignment] * (figmaSize.Y - Ink.BlockHeight) / 2
+	local AlignX = TEXT_X_DIRECTION[label.TextXAlignment] * (figmaSize.X - Bounds.X) / 2
+	local AlignY = TEXT_Y_DIRECTION[label.TextYAlignment] * (TextAreaY - Ink.BlockHeight) / 2 + (PaddingTop - PaddingBottom) / 2
 
 	shadow.Mode = Enum.ApplyShadowMode.Shape
 	shadow.ShowBehindParent = true
 	shadow.Offset += UDim2.fromScale(AlignX / figmaSize.X, AlignY / figmaSize.Y)
-	shadow.Spread = UDim2.fromScale(Ink.Width / figmaSize.X - 1, Ink.Height / figmaSize.Y - 1)
+	shadow.Spread = UDim2.fromScale(Bounds.X / figmaSize.X - 1, Ink.Height / figmaSize.Y - 1)
 	shadow.Transparency = 1 - (1 - shadow.Transparency) * Opacity
 end
 

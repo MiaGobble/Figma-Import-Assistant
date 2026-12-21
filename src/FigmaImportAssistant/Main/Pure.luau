@@ -14,8 +14,12 @@ const TAG_ACTIONS = {
 	TYPE_FRAME = "ClassFrame",
 	TYPE_SCROLLING_FRAME = "ClassScrollingFrame",
 }
+const TEXT_Y_FRACTION = {
+	Top = 0,
+	Center = 0.5,
+	Bottom = 1,
+}
 const TEXT_BLUR_LIMIT = 0.5
-const MAX_TEXT_WRAPS = 40
 const CAP_HEIGHT_RATIO = 0.56
 const INK_PER_WEIGHT = 0.00054
 const BASE_INK = 0.014
@@ -242,43 +246,57 @@ function Pure.ToScaledStrokeThickness(strokePixels : number, sizeX : number, siz
 	return StrokePixels / Axis
 end
 
+-- Returns the Figma line height in pixels, or nil when Figma sizes lines automatically.
+function Pure.GetLineHeightPixels(lineHeight : {[string] : any}?, fontSize : number) : number?
+	if type(lineHeight) ~= "table" then
+		return nil
+	end
+
+	local Value = tonumber(lineHeight.value)
+
+	if not Value or Value <= 0 then
+		return nil
+	end
+
+	if lineHeight.unit == "PIXELS" then
+		return Value
+	end
+
+	if lineHeight.unit == "PERCENT" then
+		return fontSize * Value / 100
+	end
+
+	return nil
+end
+
+-- Returns the top and bottom padding that keep scaled text at its Figma size.
+-- Figma centers each line in its line height, while Roblox only spaces the gaps
+-- between lines, so half a gap belongs on each end.
+function Pure.GetTextPadding(boxHeight : number, lineHeight : number, naturalLineHeight : number, wrappedLines : number, alignY : string) : (number, number)
+	-- Text never overflows its box, even when it does in Figma.
+	local LineLimit = math.max(math.round(boxHeight / lineHeight), 1)
+	local FreeSpace = boxHeight - math.min(wrappedLines, LineLimit) * lineHeight
+	local HalfGap = (lineHeight - naturalLineHeight) / 2
+	local TopSpace = FreeSpace * TEXT_Y_FRACTION[alignY]
+
+	return HalfGap + TopSpace, HalfGap + FreeSpace - TopSpace
+end
+
 -- Past this blur, Roblox text shadows stop spreading and only fade out.
 function Pure.IsBlurTooWideForText(blurRadius : number, textSize : number) : boolean
 	return blurRadius > textSize * TEXT_BLUR_LIMIT
 end
 
--- Estimates the block the letters fill inside a label, and how much of that block is ink.
--- textWidth and textHeight are the unwrapped text measured at lineHeight.
-function Pure.GetTextInk(boxWidth : number, boxHeight : number, textWidth : number, textHeight : number, lineHeight : number, isScaled : boolean, fontWeight : number) : {[string] : number}
-	local Scale = 1
-	local Wraps = 1
-
-	if isScaled then
-		Scale = 0
-
-		for wraps = 1, MAX_TEXT_WRAPS do
-			local Candidate = math.min(boxWidth * wraps / textWidth, boxHeight / (textHeight * wraps))
-
-			if Candidate <= Scale then
-				break
-			end
-
-			Scale = Candidate
-			Wraps = wraps
-		end
-	end
-
-	local BlockHeight = textHeight * Wraps * Scale
-	local ScaledLine = lineHeight * Scale
-	local InkHeight = BlockHeight - ScaledLine * (1 - CAP_HEIGHT_RATIO)
-	local LineCount = BlockHeight / ScaledLine
+-- Estimates how tall the letters are as one block, and how much of that block is ink.
+function Pure.GetTextInk(lineCount : number, textSize : number, lineSpacing : number, fontWeight : number) : {[string] : number}
+	local BlockHeight = textSize * (1 + (lineCount - 1) * lineSpacing)
+	local InkHeight = BlockHeight - textSize * (1 - CAP_HEIGHT_RATIO)
 	local LetterCoverage = fontWeight * INK_PER_WEIGHT + BASE_INK
 
 	return {
-		Width = math.min(textWidth * Scale / Wraps, boxWidth),
 		Height = InkHeight,
 		BlockHeight = BlockHeight,
-		Coverage = math.min(LetterCoverage * LineCount * CAP_HEIGHT_RATIO * ScaledLine / InkHeight, 1),
+		Coverage = math.min(LetterCoverage * lineCount * CAP_HEIGHT_RATIO * textSize / InkHeight, 1),
 	}
 end
 

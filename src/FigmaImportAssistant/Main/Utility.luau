@@ -3,9 +3,12 @@ local Utility = {}
 -- Services
 const SelectionService = game:GetService("Selection")
 const ChangeHistoryService = game:GetService("ChangeHistoryService")
+const TextService = game:GetService("TextService")
 
 -- Imports
 local Pure = require(script.Parent.Pure)
+
+const MAX_SCALED_TEXT_SIZE = 100
 
 function Utility.ToNumber(value : unknown, fallback : number) : number
 	return Pure.ToNumber(value, fallback)
@@ -59,6 +62,52 @@ function Utility.ApplyImage(imageLabel : Instance, image : string)
 		local ImageObject = imageLabel :: ImageLabel
 		ImageObject.Image = `rbxassetid://{AssetId}`
 	end)
+end
+
+-- Text wraps at width; pass 0 to keep it unwrapped.
+function Utility.GetTextBounds(label : TextLabel, textSize : number, width : number) : Vector2?
+	local BoundsParams = Instance.new("GetTextBoundsParams")
+	BoundsParams.Text = label.Text
+	BoundsParams.Font = label.FontFace
+	BoundsParams.Size = textSize
+	BoundsParams.Width = width
+
+	local Ok, Bounds = pcall(TextService.GetTextBoundsAsync, TextService, BoundsParams)
+
+	if not Ok or Bounds.X <= 0 or Bounds.Y <= 0 then
+		return nil
+	end
+
+	return Bounds
+end
+
+-- Returns the bounds and size TextScaled picks inside box, before the label renders.
+function Utility.GetScaledTextBounds(label : TextLabel, box : Vector2) : (Vector2?, number)
+	local FittedBounds = nil
+	local FittedSize = 0
+	local Smallest = 1
+	local Largest = MAX_SCALED_TEXT_SIZE
+
+	while Smallest <= Largest do
+		local TextSize = (Smallest + Largest) // 2
+		local Bounds = Utility.GetTextBounds(label, TextSize, box.X)
+
+		if not Bounds then
+			break
+		end
+
+		local SpacedHeight = TextSize + (Bounds.Y - TextSize) * label.LineHeight
+
+		if SpacedHeight <= box.Y and Bounds.X <= box.X then
+			FittedBounds = Bounds
+			FittedSize = TextSize
+			Smallest = TextSize + 1
+		else
+			Largest = TextSize - 1
+		end
+	end
+
+	return FittedBounds, FittedSize
 end
 
 function Utility.GetSelectedItem() : Instance?
