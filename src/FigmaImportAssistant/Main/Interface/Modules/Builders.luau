@@ -3,6 +3,7 @@ local Builders = {}
 -- Constants
 Builders.HalfWidth = UDim2.new(0.5, -4, 1, 0)
 Builders.ThirdWidth = UDim2.new(1 / 3, -16 / 3, 1, 0)
+const SETTING_TITLE_WIDTH = 184
 
 -- Imports
 local Packages = script.Parent.Parent.Parent.Parent.Packages
@@ -101,7 +102,7 @@ function Builders.SettingOption(scope : any, properties : SettingOptionPropertie
 			}),
 			scope:New(Jian.Checkbox, {
 				Title = properties.Title,
-				Size = UDim2.new(0.4, 0, 0, 16),
+				Size = UDim2.fromOffset(SETTING_TITLE_WIDTH, 16),
 				Active = properties.Active,
 				Value = properties.Value,
 			}),
@@ -112,7 +113,10 @@ function Builders.SettingOption(scope : any, properties : SettingOptionPropertie
 				TextYAlignment = Enum.TextYAlignment.Center,
 				TextColor3 = Color3.fromRGB(160, 160, 160),
 				TextSize = 11,
-				Size = UDim2.new(0.58, -8, 1, 0),
+				Size = UDim2.fromOffset(0, 44),
+				[Seam.Children] = {
+					scope:New("UIFlexItem", {FlexMode = Enum.UIFlexMode.Fill}),
+				},
 			}),
 		},
 	})
