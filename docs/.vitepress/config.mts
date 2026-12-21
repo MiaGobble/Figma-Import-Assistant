@@ -72,6 +72,7 @@ export default defineConfig({
 					{ text: "Import Settings", link: "/import-settings" },
 					{ text: "Tags", link: "/tags" },
 					{ text: "Image Mapping", link: "/image-mapping" },
+					{ text: "Using with AI", link: "/using-with-ai" },
 					{ text: "Common Issues", link: "/common-issues" },
 				],
 			},
@@ -95,7 +96,8 @@ export default defineConfig({
 		],
 
 		footer: {
-			message: "Made with ❤️ by Mia Gobble",
+			message:
+				'Made with ❤️ by Mia Gobble · <a href="https://ko-fi.com/igottic" target="_blank" rel="noreferrer">Support me on Ko-fi</a>',
 		},
 
 		editLink: {

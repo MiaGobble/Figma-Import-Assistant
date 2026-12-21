@@ -30,7 +30,7 @@ const SYNC_OPTIONS = {
 	{
 		Key = "ScaleText",
 		Title = "Scale Text",
-		Description = "Sets TextScaled and vertical padding so text fits the box.",
+		Description = "Sets TextScaled and vertical padding so text keeps its Figma size as the UI resizes.",
 	},
 	{
 		Key = "RespectFrameOpacity",
@@ -70,7 +70,7 @@ const SYNC_OPTIONS = {
 	{
 		Key = "UseUIShadows",
 		Title = "UI Shadows",
-		Description = "Maps Figma drop shadows to native UIShadow.",
+		Description = "Maps Figma drop shadows and inner shadows to native UIShadow.",
 	},
 	{
 		Key = "UseUIGradients",
@@ -98,7 +98,7 @@ const EDITOR_OPTIONS = {
 	{
 		Key = "UseUIShadows",
 		Title = "UI Shadows",
-		Description = "Prefer native UIShadow for drop shadows on this instance.",
+		Description = "Use native UIShadow for drop shadows.",
 	},
 }
 

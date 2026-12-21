@@ -3,6 +3,7 @@ local Builders = {}
 -- Constants
 Builders.HalfWidth = UDim2.new(0.5, -4, 1, 0)
 Builders.ThirdWidth = UDim2.new(1 / 3, -16 / 3, 1, 0)
+const SETTING_TITLE_WIDTH = 184
 
 -- Imports
 local Packages = script.Parent.Parent.Parent.Parent.Packages
@@ -36,6 +37,14 @@ export type SectionProperties = {
 	Children : {any},
 	Parent : Instance?,
 	DefaultOpen : boolean?,
+}
+
+export type CardProperties = {
+	Children : {any},
+	Color : Color3,
+	Parent : Instance?,
+	Visible : any,
+	LayoutOrder : number?,
 }
 
 export type RowProperties = {
@@ -80,6 +89,33 @@ function Builders.Row(scope : any, properties : RowProperties) : any
 	})
 end
 
+function Builders.Card(scope : any, properties : CardProperties) : any
+	return scope:New("Frame", {
+		Parent = properties.Parent,
+		BackgroundColor3 = properties.Color,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Visible = if properties.Visible == nil then true else properties.Visible,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.fromScale(1, 0),
+		LayoutOrder = properties.LayoutOrder or 0,
+		[Seam.Children] = {
+			scope:New("UICorner", {CornerRadius = UDim.new(0, 8)}),
+			scope:New("UIPadding", {
+				PaddingTop = UDim.new(0, 10),
+				PaddingBottom = UDim.new(0, 10),
+				PaddingLeft = UDim.new(0, 10),
+				PaddingRight = UDim.new(0, 10),
+			}),
+			scope:New("UIListLayout", {
+				Padding = UDim.new(0, 8),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			unpack(properties.Children),
+		},
+	})
+end
+
 function Builders.TextInput(scope : any, properties : TextInputProperties) : any
 	return Builders.RegisterInput(properties.InputRefs, properties.Key, scope:New(Jian.TextBox, {
 		Title = properties.Title,
@@ -101,7 +137,7 @@ function Builders.SettingOption(scope : any, properties : SettingOptionPropertie
 			}),
 			scope:New(Jian.Checkbox, {
 				Title = properties.Title,
-				Size = UDim2.new(0.4, 0, 0, 16),
+				Size = UDim2.fromOffset(SETTING_TITLE_WIDTH, 16),
 				Active = properties.Active,
 				Value = properties.Value,
 			}),
@@ -112,7 +148,10 @@ function Builders.SettingOption(scope : any, properties : SettingOptionPropertie
 				TextYAlignment = Enum.TextYAlignment.Center,
 				TextColor3 = Color3.fromRGB(160, 160, 160),
 				TextSize = 11,
-				Size = UDim2.new(0.58, -8, 1, 0),
+				Size = UDim2.fromOffset(0, 44),
+				[Seam.Children] = {
+					scope:New("UIFlexItem", {FlexMode = Enum.UIFlexMode.Fill}),
+				},
 			}),
 		},
 	})

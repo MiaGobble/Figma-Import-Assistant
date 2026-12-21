@@ -14,6 +14,7 @@ const store = new Store({
 		enableOnStartup: true,
 		allowInBackground: true,
 		wasEnabled: false,
+		enableMcp: false,
 	},
 });
 
@@ -98,6 +99,8 @@ function buildStatusPayload(health) {
 		port: DEFAULT_PORT,
 		enableOnStartup: store.get("enableOnStartup") === true,
 		allowInBackground: store.get("allowInBackground") === true,
+		enableMcp: store.get("enableMcp") === true,
+		mcpRunning: Boolean(health && health.body && health.body.mcp),
 	};
 }
 
@@ -183,9 +186,10 @@ async function enableSync() {
 			env: {
 				...process.env,
 				FIGMA_SYNC_PORT: String(DEFAULT_PORT),
+				FIGMA_SYNC_MCP: store.get("enableMcp") === true ? "1" : "0",
 				...(runAsNode ? { ELECTRON_RUN_AS_NODE: "1" } : {}),
 			},
-			stdio: ["ignore", "pipe", "pipe"],
+			stdio: ["ignore", "pipe", "pipe", "ipc"],
 			detached: process.platform !== "win32",
 			windowsHide: true,
 		}
@@ -216,6 +220,13 @@ async function enableSync() {
 	return pushStatus();
 }
 
+function setMcpEnabled(enabled) {
+	store.set("enableMcp", enabled);
+	if (relayChild && relayChild.connected) {
+		relayChild.send({ type: "setMcpEnabled", enabled });
+	}
+}
+
 async function disconnectSync() {
 	killRelayChild();
 	store.set("wasEnabled", false);
@@ -229,7 +240,6 @@ function applyStartupSettings() {
 	try {
 		app.setLoginItemSettings({
 			openAtLogin: enableOnStartup,
-			openAsHidden: enableOnStartup && allowInBackground,
 			path: process.execPath,
 			args: enableOnStartup && allowInBackground ? ["--hidden"] : [],
 		});
@@ -279,7 +289,7 @@ function createWindow() {
 	const icon = loadAppIcon();
 	mainWindow = new BrowserWindow({
 		width: 420,
-		height: 560,
+		height: 680,
 		resizable: false,
 		maximizable: false,
 		fullscreenable: false,
@@ -341,7 +351,7 @@ function updateTrayMenu(status) {
 			},
 		},
 		{
-			label: status && status.running ? "Disconnect" : "Enable Sync",
+			label: status && status.running ? "Disable Sync" : "Enable Sync",
 			click: () => {
 				const action = status && status.running ? disconnectSync() : enableSync();
 				action.catch((error) => console.error(error));
@@ -446,6 +456,9 @@ ipcMain.handle("set-prefs", async (_event, prefs) => {
 	}
 	if (typeof prefs.allowInBackground === "boolean") {
 		store.set("allowInBackground", prefs.allowInBackground);
+	}
+	if (typeof prefs.enableMcp === "boolean") {
+		setMcpEnabled(prefs.enableMcp);
 	}
 	applyStartupSettings();
 	return pushStatus();

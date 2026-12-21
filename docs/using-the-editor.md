@@ -2,7 +2,7 @@
 
 From the Studio plugin home view, click **Open Editor**. Properties, per-instance settings, instance creation, class conversion, image mapping, and opportunistic (clipboard) import live here.
 
-Sync lives on the home page: **Connect to Sync** / **Disconnect from Sync**, the Accept/Decline queue, and **Sync Settings**. Walkthrough: [How to Import](./how-to-import.md).
+Sync lives on the home page: its status, the Accept/Decline queue, and **Sync Settings**. You turn Sync on or off in Sync Host. While Sync is off, the home page shows a welcome screen instead, with a link to the guide and a button that opens the editor. Walkthrough: [How to Import](./how-to-import.md).
 
 Select a `ScreenGui` (or any `GuiObject` under one). Properties and opportunistic import use that selection. Import settings for the next clipboard import are written onto the owning `ScreenGui` when you click **Import Now**.
 

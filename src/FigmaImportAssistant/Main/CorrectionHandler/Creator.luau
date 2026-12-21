@@ -2,36 +2,13 @@ local Creator = {}
 
 -- Constants
 const SIZE_DERIVATIVE_REF = Vector2.new(1920, 1080)
-const FONT_FAMILY_MAP = {
-	fredokaone = "FredokaOne",
-	gotham = "Gotham",
-	arial = "Arial",
-	sourcesans = "SourceSansPro",
-	sourcesanspro = "SourceSansPro",
-	buildersans = "BuilderSans",
-	inter = "BuilderSans",
-	roboto = "Roboto",
-	robotomono = "RobotoMono",
-	nunito = "Nunito",
-	oswald = "Oswald",
-	ubuntu = "Ubuntu",
-	bangers = "Bangers",
-	cartoon = "Cartoon",
-	code = "Code",
-	fantasy = "Fantasy",
-	highway = "Highway",
-	legacy = "Legacy",
-	scifi = "SciFi",
-	kalam = "Kalam",
-	josefinsans = "JosefinSans",
-	indiflower = "IndieFlower",
-	titilliumweb = "TitilliumWeb",
-}
 
 -- Imports
 local Applicator = require(script.Parent.Applicator)
 local AppImportInterpreter = require(script.Parent.AppImportInterpreter)
+local FontLineRatios = require(script.Parent.FontLineRatios)
 local Pure = require(script.Parent.Parent.Pure)
+local Utility = require(script.Parent.Parent.Utility)
 
 local function InterpretActions(name : string) : ({[string] : boolean}, string)
 	return AppImportInterpreter.GetActionsFromName(name)
@@ -66,44 +43,6 @@ local function ToScaledStrokeThickness(strokePixels : number, sizeX : number, si
 	return Pure.ToScaledStrokeThickness(strokePixels, sizeX, sizeY, ViewportMinAxis, textSize)
 end
 
-local function ResolveFontFamilyName(family : unknown) : string
-	local FamilyName = tostring(family or "")
-	local NormalizedFamilyName = FamilyName:lower():gsub("[^%w]", "")
-
-	if FONT_FAMILY_MAP[NormalizedFamilyName] then
-		return FONT_FAMILY_MAP[NormalizedFamilyName]
-	end
-
-	-- Figma often exports "Source Sans" / "Source Sans 3"; Roblox uses SourceSansPro.
-	if NormalizedFamilyName:sub(1, 10) == "sourcesans" then
-		return "SourceSansPro"
-	end
-
-	return FamilyName:gsub("%s+", "")
-end
-
-local function ResolveFontFromFigma(family : unknown, style : unknown) : Font?
-	local MappedFamily = ResolveFontFamilyName(family)
-	local WeightName, StyleName = Pure.MapFigmaFontFace(style)
-	local Weight = Enum.FontWeight[WeightName]
-	local FontStyle = Enum.FontStyle[StyleName]
-
-	local Success, FontFace = pcall(Font.fromName, MappedFamily, Weight, FontStyle)
-
-	if Success and FontFace then
-		return FontFace
-	end
-
-	-- Retry family alone in case this face is missing, then keep weight/style on fallback.
-	local BuilderSansSuccess, BuilderSans = pcall(Font.fromName, "BuilderSans", Weight, FontStyle)
-
-	if BuilderSansSuccess and BuilderSans then
-		return BuilderSans
-	end
-
-	return nil
-end
-
 local function ApplyImportedTextProperties(object : Instance, child : {[string] : any}, gui : ScreenGui)
 	local RespectText = gui:GetAttribute("FigmaSetting_ImportTextAsText") ~= false
 	local ScaleText = gui:GetAttribute("FigmaSetting_ScaleText") ~= false
@@ -125,49 +64,38 @@ local function ApplyImportedTextProperties(object : Instance, child : {[string] 
 	TextObject.TextXAlignment = Enum.TextXAlignment[Pure.MapFigmaTextXAlignment(child.TextAlignHorizontal)]
 	TextObject.TextYAlignment = Enum.TextYAlignment[Pure.MapFigmaTextYAlignment(child.TextAlignVertical)]
 
-	local ResolvedFont = ResolveFontFromFigma(child.TextFontFamily, child.TextFontStyle)
+	local FontFamily = Pure.ResolveFontFamily(child.TextFontFamily, FontLineRatios)
+	local WeightName, StyleName = Pure.MapFigmaFontFace(child.TextFontStyle)
+	TextObject.FontFace = Font.fromName(FontFamily, Enum.FontWeight[WeightName], Enum.FontStyle[StyleName])
 
-	if ResolvedFont then
-		TextObject.FontFace = ResolvedFont
+	TextObject.TextScaled = ScaleText
+
+	if not ScaleText then
+		TextObject.LineHeight = if child.TextLineHeight then child.TextLineHeight / BaseTextSize else 1
+
+		return
 	end
 
-	local ExistingPadding = TextObject:FindFirstChild("FigmaTextPadding")
+	local NaturalLineHeight = BaseTextSize * FontLineRatios[FontFamily]
+	local LineHeight = child.TextLineHeight or NaturalLineHeight
+	TextObject.LineHeight = LineHeight / NaturalLineHeight
 
-	if ScaleText then
-		TextObject.TextScaled = true
+	local BoxWidth = tonumber(child.Size.X) or 0
+	local BoxHeight = tonumber(child.Size.Y) or 0
+	local Bounds = Utility.GetTextBounds(TextObject, NaturalLineHeight, BoxWidth)
 
-		if not ExistingPadding then
-			ExistingPadding = Instance.new("UIPadding")
-			ExistingPadding.Name = "FigmaTextPadding"
-			ExistingPadding.Parent = TextObject
-		end
-
-		local ElementHeight = tonumber(child.Size and child.Size.Y) or 0
-		local TargetTextHeight = tonumber(child.TextSize) or 0
-
-		-- Keep text visually close to the exported size without over-shrinking TextScaled labels.
-		local VerticalPaddingScale = 0
-
-		if ElementHeight > 0 and TargetTextHeight > 0 then
-			local UnusedSpaceRatio = Clamp(1 - (TargetTextHeight / ElementHeight), 0, 1)
-			VerticalPaddingScale = Clamp(UnusedSpaceRatio * 0.1, 0, 0.04)
-		end
-
-		local Padding = UDim.new(VerticalPaddingScale, 0)
-
-		if ExistingPadding:IsA("UIPadding") then
-			ExistingPadding.PaddingTop = Padding
-			ExistingPadding.PaddingBottom = Padding
-			ExistingPadding.PaddingLeft = UDim.new(0, 0)
-			ExistingPadding.PaddingRight = UDim.new(0, 0)
-		end
-	else
-		TextObject.TextScaled = false
-
-		if ExistingPadding and ExistingPadding:IsA("UIPadding") then
-			ExistingPadding:Destroy()
-		end
+	if not Bounds or BoxHeight <= 0 then
+		return
 	end
+
+	local WrappedLines = math.round(Bounds.Y / NaturalLineHeight)
+	local PaddingTop, PaddingBottom = Pure.GetTextPadding(BoxHeight, LineHeight, NaturalLineHeight, WrappedLines, TextObject.TextYAlignment.Name)
+
+	local Padding = Instance.new("UIPadding")
+	Padding.Name = "FigmaTextPadding"
+	Padding.PaddingTop = UDim.new(PaddingTop / BoxHeight, 0)
+	Padding.PaddingBottom = UDim.new(PaddingBottom / BoxHeight, 0)
+	Padding.Parent = TextObject
 end
 
 local FIGMA_UI_GRADIENT_NAME = "FigmaUIGradient"
@@ -524,8 +452,9 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, isTop
 		Object:SetAttribute("IsFigmaImportGroup", child.IsGroup)
 		child.Name = Name
 
-		Applicator.ApplyChangesFromData(Object, child)
+		-- Text first: a wide text shadow is shaped from the final text.
 		ApplyImportedTextProperties(Object, child, Gui)
+		Applicator.ApplyChangesFromData(Object, child)
 		ApplyImportEnhancements(Object, child, Gui)
 
 		if Pure.HasCornerRadius(CornerRadii) and RespectCornerRadius then

@@ -56,70 +56,60 @@ local function GetStrokeColor(child : {[string] : any}) : Color3
 	return StrokeColor
 end
 
-local function CompileShadowData(child : {[string] : any}) : {[string] : any}
-	local Chosen = nil
-	local ChosenScore = -1
+local function ReadShadowEffect(effect : {[string] : any}) : {[string] : any}
+	local Offset = effect.offset or {}
+	local EffectColor = effect.color or {}
+	local Alpha = tonumber(effect.opacity) or tonumber(EffectColor.a) or 0.5
 
-	if child.effects then
-		for _, effect in child.effects do
-			if effect.type ~= "DROP_SHADOW" then
-				continue
-			end
+	return {
+		Offset = Vector2.new(Offset.x or 0, Offset.y or 0),
+		Radius = tonumber(effect.radius) or 0,
+		Spread = tonumber(effect.spread) or 0,
+		Color = Color3.new(EffectColor.r or 0, EffectColor.g or 0, EffectColor.b or 0),
+		Transparency = 1 - Alpha,
+	}
+end
 
-			if effect.visible == false then
-				continue
-			end
+local function ReadShadowEffects(child : {[string] : any}, effectType : string) : {{[string] : any}}
+	local Shadows = {}
 
-			local Offset = Vector2.new(
-				if effect.offset then effect.offset.x else 0,
-				if effect.offset then effect.offset.y else 0
-			)
-			local Radius = tonumber(effect.radius) or 0
-			local Spread = tonumber(effect.spread) or 0
-			local Score = Offset.Magnitude + Radius + Spread
-
-			if Score <= ChosenScore then
-				continue
-			end
-
-			local Color = Color3.new(0, 0, 0)
-			local Transparency = 0.5
-
-			if effect.color then
-				Color = Color3.new(effect.color.r or 0, effect.color.g or 0, effect.color.b or 0)
-				local Alpha = effect.color.a
-
-				if type(Alpha) == "number" then
-					Transparency = 1 - Alpha
-				end
-			end
-
-			if type(effect.opacity) == "number" then
-				Transparency = 1 - effect.opacity
-			end
-
-			Chosen = {
-				Offset = Offset,
-				Radius = Radius,
-				Spread = Spread,
-				Color = Color,
-				Transparency = Transparency,
-			}
-			ChosenScore = Score
+	for _, effect in child.effects or {} do
+		if effect.type == effectType and effect.visible ~= false then
+			table.insert(Shadows, ReadShadowEffect(effect))
 		end
 	end
 
-	if not Chosen then
-		return {
-			Offset = Vector2.new(0, 0),
-			Radius = 0,
-			Spread = 0,
-			Color = Color3.new(0, 0, 0),
-			Transparency = 0.5,
-		}
+	-- Figma draws later effects on top. UIShadow ZIndex has to stay negative.
+	for index, shadow in Shadows do
+		shadow.ZIndex = index - #Shadows - 1
 	end
 
-	return Chosen
+	return Shadows
+end
+
+local function GetStrongestShadow(shadows : {{[string] : any}}) : {[string] : any}
+	local Strongest = ReadShadowEffect({})
+	local StrongestScore = -math.huge
+
+	for _, shadow in shadows do
+		local Score = shadow.Offset.Magnitude + shadow.Radius + shadow.Spread
+
+		if Score > StrongestScore then
+			Strongest = shadow
+			StrongestScore = Score
+		end
+	end
+
+	return Strongest
+end
+
+-- Without a fill, Figma casts inner shadows on the children, which UIShadow cannot do.
+local function CompileInnerShadows(child : {[string] : any}, isText : boolean) : {{[string] : any}}
+	if isText or not Pure.GetPrimaryFill(child.fills) then
+		return {}
+	end
+
+	return ReadShadowEffects(child, "INNER_SHADOW")
 end
 
 local function ReadRelativeTransform(child : {[string] : any}) : {{number}}?
@@ -237,6 +227,7 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 		local CounterAxisAlignItems = AutoLayoutData.counterAxisAlignItems
 
 		local IsText = child.type == "TEXT"
+		local DropShadows = ReadShadowEffects(child, "DROP_SHADOW")
 		local IsGroup = child.type == "GROUP"
 		local HasAutoLayout = Pure.HasAutoLayoutMode(LayoutMode)
 		local HasStroke = Pure.HasVisibleStroke(child)
@@ -337,6 +328,7 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			RawType = child.type,
 			Text = TextData.characters or child.characters or "",
 			TextSize = TextData.fontSize or child.fontSize or 14,
+			TextLineHeight = Pure.GetLineHeightPixels(TextData.lineHeight, TextData.fontSize or 14),
 			TextColor = Color,
 			TextFontFamily = TextFontFamily,
 			TextFontStyle = TextFontStyle,
@@ -363,7 +355,9 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			Color = Color or Color3.fromRGB(255, 255, 255),
 			CornerRadius = child.cornerRadius or 0,
 			CornerRadii = Pure.CompileCornerRadii(child.cornerRadii, child.cornerRadius or 0),
-			Shadow = CompileShadowData(child),
+			Shadow = GetStrongestShadow(DropShadows),
+			DropShadows = DropShadows,
+			InnerShadows = CompileInnerShadows(child, IsText),
 			Gradient = Gradient,
 
 			-- Unique data from import

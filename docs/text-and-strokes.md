@@ -2,10 +2,11 @@
 
 ## Text and fonts
 
-With **Infer Text** on (default), TEXT nodes become `TextLabel`. **Scale Text** sets `TextScaled` and vertical padding so text fits the box.
+With **Infer Text** on (default), TEXT nodes become `TextLabel`. **Scale Text** sets `TextScaled`, then pads the box so text comes out the same size as in Figma, even when the box has room to spare.
 
 - Horizontal / vertical align map to `TextXAlignment` / `TextYAlignment` (`JUSTIFIED` becomes Left)
-- Font family + style become `Font.fromName` (styles like `Bold Italic` split into weight + style). Source Sans* maps to `SourceSansPro`; Inter maps toward BuilderSans; unknown families fall back to BuilderSans
+- A custom Figma line height becomes `LineHeight`
+- Fonts keep their family, weight, and style when Studio has the same font. A few map to a close match, like Gotham to `GothamSSm` and Inter to Builder Sans. Anything Studio doesn't have becomes Builder Sans
 
 Force a text label with `@TEXT` ([Tags](./tags.md)). Settings: [Import Settings](./import-settings.md).
 

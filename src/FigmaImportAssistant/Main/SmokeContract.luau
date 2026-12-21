@@ -5,10 +5,14 @@ SmokeContract.MainWidgetTitle = "Figma Importer Assistant"
 
 -- Labels that must exist after Interface.Init (home + editor are both built).
 SmokeContract.RequiredLabels = {
-	"Connect to Sync",
+	"Welcome to Figma Importer Assistant!",
+	"You need to download and enable the sync host to use all features. Visit the below link to learn more:",
+	"Not using sync mode right now? Open the editor and use opportunistic mode.",
+	"Waiting for the Figma plugin to be opened",
 	"Open Editor",
 	"Sync Settings",
 	"Auto-approve sync requests",
+	"Need help? Copy the guide link:",
 	"Back to Home",
 	"Figma Properties",
 	"Settings",

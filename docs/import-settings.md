@@ -15,7 +15,7 @@ When Sync accepts an import, Studio creates a new `ScreenGui` under `StarterGui`
 | Top-Level Constraints | On | Aspect ratio and middle anchor apply only to the import root, not children |
 | Infer Frames | On | FRAME / GROUP nodes become `Frame` instead of `ImageLabel` |
 | Infer Text | On | TEXT nodes become `TextLabel` |
-| Scale Text | On | Sets `TextScaled` and vertical padding so text fits the box |
+| Scale Text | On | Sets `TextScaled` and vertical padding so text keeps its Figma size as the UI resizes |
 | Infer Opacity | On | Applies Figma fill / layer opacity |
 | Infer Strokes | On | Creates `UIStroke` from visible Figma strokes |
 | Infer Color | On | Applies solid fill color as `BackgroundColor3` |
@@ -23,7 +23,7 @@ When Sync accepts an import, Studio creates a new `ScreenGui` under `StarterGui`
 | Infer Corners | On | Creates `UICorner` (uniform or per-corner) |
 | Clip Frames | On | Sets `ClipsDescendants` from Figma clip / rounded hosts |
 | Rounded As CanvasGroup | On | Upgrades rounded frames to `CanvasGroup` (still runs when shadowed) |
-| UI Shadows | On | Maps Figma drop shadows to native `UIShadow` |
+| UI Shadows | On | Maps Figma drop shadows and inner shadows to native `UIShadow` |
 | Infer Gradients | On | Maps gradient fills to `UIGradient` |
 | Auto-approve sync requests | Off | Accepts Sync imports immediately (skips the 15s Accept queue) |
 

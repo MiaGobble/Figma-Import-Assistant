@@ -1,8 +1,18 @@
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
+import { createBridge } from "./bridge.js";
+import { createMcpHandler } from "./mcp.js";
 
 const DEFAULT_PORT = 3847;
 const PORT = Number(process.env.FIGMA_SYNC_PORT || process.argv[2] || DEFAULT_PORT);
+const LOCAL_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`, `[::1]:${PORT}`]);
+
+// Browsers always send Origin and pages cannot hide it. Studio sends none.
+// Figma runs plugin windows in an iframe whose origin is "null".
+const FIGMA_ORIGINS = new Set(["null", "https://www.figma.com"]);
+
+// Off unless Sync Host turns it on, at launch or through setMcpEnabled.
+let isMcpEnabled = process.env.FIGMA_SYNC_MCP === "1";
 
 /** @type {Map<"figma" | "studio", import("ws").WebSocket>} */
 const clients = new Map();
@@ -42,6 +52,18 @@ function getPairState() {
 	};
 }
 
+function isAllowedOrigin(role, origin) {
+	return !origin || (role === "figma" && FIGMA_ORIGINS.has(origin));
+}
+
+function getLiveClient(role) {
+	const socket = clients.get(role);
+	return isLive(socket) ? socket : null;
+}
+
+const bridge = createBridge(getLiveClient, send);
+const handleMcpRequest = createMcpHandler(bridge, getPairState);
+
 function broadcastPairState() {
 	const state = getPairState();
 	const payload = {
@@ -75,6 +97,7 @@ function detachSocket(socket) {
 	for (const [role, client] of clients.entries()) {
 		if (client === socket) {
 			clients.delete(role);
+			bridge.rejectRole(role);
 			broadcastPairState();
 			console.log(`[relay] ${role} disconnected`);
 			return;
@@ -82,7 +105,9 @@ function detachSocket(socket) {
 	}
 }
 
-function attachSocket(socket) {
+function attachSocket(socket, req) {
+	const origin = req.headers.origin;
+
 	socket.on("message", (raw) => {
 		let message;
 
@@ -115,14 +140,22 @@ function attachSocket(socket) {
 				return;
 			}
 
+			if (!isAllowedOrigin(role, origin)) {
+				console.warn(`[relay] refused ${role} connection from origin ${origin}`);
+				socket.close(4003, "Origin not allowed");
+				return;
+			}
+
 			const existing = clients.get(role);
 
-			if (existing && existing !== socket) {
-				try {
-					existing.close(4000, "replaced by new client");
-				} catch (_) {
-					// ignore
-				}
+			// First client of a role keeps it; later ones retry until it leaves.
+			if (existing && existing !== socket && isLive(existing)) {
+				send(socket, {
+					type: "roleTaken",
+					payload: { role },
+				});
+				socket.close(4001, `${role} already connected`);
+				return;
 			}
 
 			clients.set(role, socket);
@@ -158,6 +191,17 @@ function attachSocket(socket) {
 				type: "error",
 				payload: { message: "Send hello with role before other messages." },
 			});
+			return;
+		}
+
+		if (message.type === "agentResult") {
+			bridge.handleResult(fromRole, message);
+			return;
+		}
+
+		// Only the relay's own MCP server may send commands to a plugin.
+		if (message.type === "agentCommand") {
+			console.warn(`[relay] dropped agentCommand from ${fromRole}`);
 			return;
 		}
 
@@ -290,7 +334,35 @@ async function uploadPngToOpenCloud(apiKey, userId, displayName, pngBuffer) {
 	return pollAssetOperation(apiKey, operationPath);
 }
 
+// MCP clients are local processes. Browsers always send Origin, so refusing it
+// keeps web pages out; checking Host blocks DNS rebinding.
+function isLocalAgentRequest(req) {
+	return LOCAL_HOSTS.has(req.headers.host) && !req.headers.origin;
+}
+
+function sendForbidden(res, error) {
+	res.writeHead(403, { "Content-Type": "application/json" });
+	res.end(JSON.stringify({ error }));
+}
+
 async function handleHttpRequest(req, res) {
+	const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+
+	if (url.pathname === "/mcp") {
+		if (!isLocalAgentRequest(req)) {
+			sendForbidden(res, "MCP only accepts local, non-browser requests.");
+			return;
+		}
+
+		if (!isMcpEnabled) {
+			sendForbidden(res, "MCP is off. Turn on Allow AI agents (MCP) in Sync Host.");
+			return;
+		}
+
+		await handleMcpRequest(req, res);
+		return;
+	}
+
 	setCors(res);
 
 	if (req.method === "OPTIONS") {
@@ -299,12 +371,10 @@ async function handleHttpRequest(req, res) {
 		return;
 	}
 
-	const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-
 	if (req.method === "GET" && url.pathname === "/health") {
 		const state = getPairState();
 		res.writeHead(200, { "Content-Type": "application/json" });
-		res.end(JSON.stringify({ ok: true, paired: state.paired, roles: state.roles }));
+		res.end(JSON.stringify({ ok: true, paired: state.paired, roles: state.roles, mcp: isMcpEnabled }));
 		return;
 	}
 
@@ -373,6 +443,17 @@ function listen(host) {
 	});
 }
 
+// Sync Host flips MCP while running, so the plugins stay connected.
+process.on("message", (message) => {
+	if (message && message.type === "setMcpEnabled") {
+		isMcpEnabled = message.enabled === true;
+		console.log(`[relay] MCP ${isMcpEnabled ? "on" : "off"}`);
+	}
+});
+
+// Without Sync Host there is no off switch, so do not outlive it.
+process.on("disconnect", () => process.exit(0));
+
 // Bind IPv4 and IPv6 loopback. Figma/Studio use ws://localhost which may resolve to either.
 const hosts = ["127.0.0.1", "::1"];
 
@@ -393,5 +474,6 @@ Promise.all(
 
 	console.log(`[relay] connect with ws://localhost:${PORT}`);
 	console.log(`[relay] Open Cloud proxy: POST http://localhost:${PORT}/upload-image`);
+	console.log(`[relay] MCP server: http://localhost:${PORT}/mcp (${isMcpEnabled ? "on" : "off"})`);
 	console.log("[relay] waiting for figma + studio hello messages");
 });

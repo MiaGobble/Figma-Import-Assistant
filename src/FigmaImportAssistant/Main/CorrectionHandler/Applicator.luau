@@ -8,6 +8,18 @@ local Pure = require(Main.Pure)
 local Seam = require(Packages.Seam)
 
 const FIGMA_UI_SHADOW_NAME = "FigmaUIShadow"
+const FIGMA_EXTRA_SHADOW_NAME = "FigmaExtraShadow"
+const FIGMA_INNER_SHADOW_NAME = "FigmaInnerShadow"
+const TEXT_X_DIRECTION = {
+	[Enum.TextXAlignment.Left] = -1,
+	[Enum.TextXAlignment.Center] = 0,
+	[Enum.TextXAlignment.Right] = 1,
+}
+const TEXT_Y_DIRECTION = {
+	[Enum.TextYAlignment.Top] = -1,
+	[Enum.TextYAlignment.Center] = 0,
+	[Enum.TextYAlignment.Bottom] = 1,
+}
 
 local function ReadShadowOffset(shadow : {[string] : any}?) : Vector2
 	local RawOffset = shadow and shadow.Offset
@@ -211,47 +223,87 @@ local function ShouldUseUIShadow(selectedInstance : Instance, data : {[string] :
 	return Pure.HasMeaningfulShadow(data.Shadow)
 end
 
-local function ResolveShadowReferenceSize(selectedInstance : Instance, figmaSize : Vector2) : Vector2
-	local AbsoluteSize = if selectedInstance:IsA("GuiObject") then selectedInstance.AbsoluteSize else Vector2.zero
+local function FindDropShadow(instance : Instance) : UIShadow?
+	local Named = instance:FindFirstChild(FIGMA_UI_SHADOW_NAME)
 
-	-- UIShadow multiplies scale by AbsoluteSize. Using AbsoluteSize as the
-	-- denominator keeps rendered blur/offset/spread at full Figma pixels.
-	-- Falling back to Figma Size only when layout has not resolved yet.
-	if AbsoluteSize.X > 1 and AbsoluteSize.Y > 1 then
-		return AbsoluteSize
+	if Named and Named:IsA("UIShadow") then
+		return Named
 	end
 
-	return Vector2.new(math.max(figmaSize.X, 1), math.max(figmaSize.Y, 1))
+	for _, child in instance:GetChildren() do
+		if child:IsA("UIShadow") and not child.Inset then
+			return child
+		end
+	end
+
+	return nil
 end
 
-local function SyncUIShadow(selectedInstance : Instance, shadow : {[string] : any}?, figmaSize : Vector2, strokePixels : number, useUIShadow : boolean)
-	local Existing = selectedInstance:FindFirstChild(FIGMA_UI_SHADOW_NAME)
-
-	if not Existing or not Existing:IsA("UIShadow") then
-		Existing = selectedInstance:FindFirstChildOfClass("UIShadow")
-	end
-
-	if not useUIShadow then
-		if Existing then
-			Existing:Destroy()
+-- Figma casts inner shadows from the outside of the stroke, so the stroke hides
+-- part of them. Pulling the spread in by the stroke does the same here.
+local function CreateInnerShadows(parent : Instance, shadows : {{[string] : any}}, figmaSize : Vector2, outerStroke : number)
+	for _, shadow in shadows do
+		if not Pure.HasMeaningfulShadow(shadow) then
+			continue
 		end
 
+		local Spread = (shadow.Spread - outerStroke) * 2
+
+		local InnerShadow = Instance.new("UIShadow")
+		InnerShadow.Name = FIGMA_INNER_SHADOW_NAME
+		InnerShadow.Inset = true
+		InnerShadow.BlurRadius = UDim.new(Pure.ToShapeBlur(shadow.Radius) / math.min(figmaSize.X, figmaSize.Y), 0)
+		InnerShadow.Offset = UDim2.fromScale(shadow.Offset.X / figmaSize.X, shadow.Offset.Y / figmaSize.Y)
+		InnerShadow.Spread = UDim2.fromScale(Spread / figmaSize.X, Spread / figmaSize.Y)
+		InnerShadow.Color = shadow.Color
+		InnerShadow.Transparency = shadow.Transparency
+		InnerShadow.ZIndex = shadow.ZIndex
+		InnerShadow.Parent = parent
+	end
+end
+
+-- A wide blur melts letters into a soft block, which a Shape shadow can draw at any radius.
+local function ApplyTextGlow(shadow : UIShadow, label : TextLabel, figmaSize : Vector2, blurRadius : number)
+	local Padding = label:FindFirstChildOfClass("UIPadding")
+	local PaddingTop = if Padding then Padding.PaddingTop.Scale * figmaSize.Y else 0
+	local PaddingBottom = if Padding then Padding.PaddingBottom.Scale * figmaSize.Y else 0
+	local TextAreaY = figmaSize.Y - PaddingTop - PaddingBottom
+	local TextSize = label.TextSize
+	local Bounds
+
+	if label.TextScaled then
+		Bounds, TextSize = Utility.GetScaledTextBounds(label, Vector2.new(figmaSize.X, TextAreaY))
+	else
+		Bounds = Utility.GetTextBounds(label, TextSize, if label.TextWrapped then figmaSize.X else 0)
+	end
+
+	if not Bounds then
 		return
 	end
 
-	if not Existing then
-		Existing = Instance.new("UIShadow")
-		Existing.Name = FIGMA_UI_SHADOW_NAME
-		Existing.Parent = selectedInstance
-	end
+	local Ink = Pure.GetTextInk(Bounds.Y / TextSize, TextSize, label.LineHeight, label.FontFace.Weight.Value)
+	local ShapeBlur = Pure.ToShapeBlur(blurRadius)
+	local Opacity = math.min(Ink.Coverage * Pure.GetThinShadowGain(ShapeBlur, Ink.Height), 1)
+	local AlignX = TEXT_X_DIRECTION[label.TextXAlignment] * (figmaSize.X - Bounds.X) / 2
+	local AlignY = TEXT_Y_DIRECTION[label.TextYAlignment] * (TextAreaY - Ink.BlockHeight) / 2 + (PaddingTop - PaddingBottom) / 2
 
-	local SafeShadow = shadow or {}
-	local Offset = ReadShadowOffset(SafeShadow)
-	local Radius = tonumber(SafeShadow.Radius) or 0
-	local Spread = tonumber(SafeShadow.Spread) or 0
-	local ReferenceSize = ResolveShadowReferenceSize(selectedInstance, figmaSize)
-	local SizeX = math.max(ReferenceSize.X, 1)
-	local SizeY = math.max(ReferenceSize.Y, 1)
+	shadow.Mode = Enum.ApplyShadowMode.Shape
+	shadow.ShowBehindParent = true
+	shadow.BlurRadius = UDim.new(ShapeBlur / math.min(figmaSize.X, figmaSize.Y), 0)
+	shadow.Offset += UDim2.fromScale(AlignX / figmaSize.X, AlignY / figmaSize.Y)
+	shadow.Spread = UDim2.fromScale(Bounds.X / figmaSize.X - 1, Ink.Height / figmaSize.Y - 1)
+	shadow.Transparency = 1 - (1 - shadow.Transparency) * Opacity
+end
+
+local function StyleDropShadow(uiShadow : UIShadow, shadow : {[string] : any}, figmaSize : Vector2, strokePixels : number)
+	local Host = uiShadow.Parent :: Instance
+	local Offset = ReadShadowOffset(shadow)
+	local Radius = tonumber(shadow.Radius) or 0
+	local Spread = tonumber(shadow.Spread) or 0
+	-- Scale against the host's Figma size, like Size/Position, so the shadow
+	-- shrinks and grows with the element instead of staying at fixed pixels.
+	local SizeX = math.max(figmaSize.X, 1)
+	local SizeY = math.max(figmaSize.Y, 1)
 	local MinAxis = math.min(SizeX, SizeY)
 
 	-- Figma drop shadows are cast from the stroked outer edge. Roblox UIShadow
@@ -262,15 +314,54 @@ local function SyncUIShadow(selectedInstance : Instance, shadow : {[string] : an
 	local OuterStroke = math.max(strokePixels, 0)
 	local OffsetX = Offset.X + math.sign(Offset.X) * OuterStroke
 	local OffsetY = Offset.Y + math.sign(Offset.Y) * OuterStroke
+	local IsText = Host:IsA("TextLabel") or Host:IsA("TextButton") or Host:IsA("TextBox")
 
-	Existing.Mode = Enum.ApplyShadowMode.Shape
-	Existing.BlurRadius = UDim.new(Radius / MinAxis, 0)
-	Existing.Offset = UDim2.fromScale(OffsetX / SizeX, OffsetY / SizeY)
-	Existing.Spread = UDim2.fromScale(Spread / SizeX, Spread / SizeY)
-	Existing.Color = SafeShadow.Color or Color3.new(0, 0, 0)
-	Existing.Transparency = tonumber(SafeShadow.Transparency) or 0.5
-	Existing.ShowBehindParent = false
-	Existing.Enabled = true
+	uiShadow.Mode = if IsText then Enum.ApplyShadowMode.Text else Enum.ApplyShadowMode.Shape
+	uiShadow.BlurRadius = UDim.new((if IsText then Pure.ToTextBlur(Radius) else Pure.ToShapeBlur(Radius)) / MinAxis, 0)
+	uiShadow.Offset = UDim2.fromScale(OffsetX / SizeX, OffsetY / SizeY)
+	-- Figma spread is per side; UIShadow spread is the total size change.
+	uiShadow.Spread = UDim2.fromScale(Spread * 2 / SizeX, Spread * 2 / SizeY)
+	uiShadow.Color = shadow.Color or uiShadow.Color
+	uiShadow.Transparency = tonumber(shadow.Transparency) or 0.5
+	uiShadow.ZIndex = shadow.ZIndex or uiShadow.ZIndex
+	uiShadow.ShowBehindParent = false
+	uiShadow.Enabled = true
+
+	if IsText and Pure.IsBlurTooWideForText(Radius, (Host :: TextLabel).TextSize) then
+		ApplyTextGlow(uiShadow, Host :: TextLabel, Vector2.new(SizeX, SizeY), Radius)
+	end
+end
+
+local function RemoveDropShadows(instance : Instance)
+	for _, child in instance:GetChildren() do
+		if child:IsA("UIShadow") and not child.Inset then
+			child:Destroy()
+		end
+	end
+end
+
+-- data.Shadow is the one the editor fields change. data.DropShadows only comes with imports.
+local function SyncDropShadows(selectedInstance : Instance, data : {[string] : any}, figmaSize : Vector2, strokePixels : number)
+	local Primary = FindDropShadow(selectedInstance)
+
+	if not Primary then
+		Primary = Instance.new("UIShadow")
+		Primary.Name = FIGMA_UI_SHADOW_NAME
+		Primary.Parent = selectedInstance
+	end
+
+	StyleDropShadow(Primary, data.Shadow, figmaSize, strokePixels)
+
+	for _, shadow in data.DropShadows or {} do
+		if shadow == data.Shadow or not Pure.HasMeaningfulShadow(shadow) then
+			continue
+		end
+
+		local Extra = Instance.new("UIShadow")
+		Extra.Name = FIGMA_EXTRA_SHADOW_NAME
+		Extra.Parent = selectedInstance
+		StyleDropShadow(Extra, shadow, figmaSize, strokePixels)
+	end
 end
 
 function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[string] : any})
@@ -449,7 +540,16 @@ function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[s
 	end
 
 	Utility.ApplyImage(selectedInstance, data.Image)
-	SyncUIShadow(selectedInstance, data.Shadow, Size, Stroke, UseUIShadow)
+
+	if UseUIShadow then
+		SyncDropShadows(selectedInstance, data, GeometrySize, Stroke)
+	else
+		RemoveDropShadows(selectedInstance)
+	end
+
+	if data.InnerShadows and data.Settings.UseUIShadows and not IsImageHost then
+		CreateInnerShadows(selectedInstance, data.InnerShadows, GeometrySize, Pure.GetOuterStroke(Stroke, data.StrokeAlign))
+	end
 
 	Seam.New(selectedInstance, {
 		[Seam.Attribute("FigmaStrokeThickness")] = Stroke,

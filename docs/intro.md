@@ -8,13 +8,15 @@ At minimum, you need both
 
 You will likely be using sync mode with this plugin for automatic image exports/imports. If so, you will also need to download the sync host.
 
-## Why is this plugin so cool?
+## Why is this plugin cooler than others?
 
 To begin, this plugin is and will always be free and open-source. That already is a huge advantage over other importers.
 
 Practically speaking, this plugin does everything for you and on your local machine. You can export from Figma and import to Studio with near-perfect parity, with support for different device resolutions using scaling and aspect ratios! When possible, this plugin will also try to use Roblox instances over images, including for shadows, corners, text, gradients, and more.
 
 This plugin is created by somebody who frequently has to import UI as part of their work. This means you can expect features to always get better over time as needs are met.
+
+So not only do you have all of the features of other plugins (and for free), but everything you do is on your machine (instead of running through a server other plugins host). This is better for your privacy, but practically speaking, it's great for sync speed. Everything is polished and snappy like it should be.
 
 ## Install the Roblox plugin
 
@@ -34,8 +36,7 @@ Sync Host runs on your machine. It pairs Figma with Studio and uploads images th
 
 1. Download the installer from [GitHub Releases](https://github.com/MiaGobble/Figma-Import-Assistant/releases)
 2. Install (`Setup.exe` on Windows, `.dmg` on macOS, `.AppImage` / `.deb` on Linux)
-3. Open **Figma Importer Assistant Sync Host**
-4. Click **Enable Sync**
+3. Open **Figma Importer Assistant Sync Host**. Sync turns on by itself
 
 **Enable on startup** and **Allow in background** default on. With background allowed, closing the window keeps Sync in the tray.
 

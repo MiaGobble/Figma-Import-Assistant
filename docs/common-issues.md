@@ -2,7 +2,7 @@
 
 ## Sync Host will not connect
 
-**Problem**: Figma or Studio reports Sync Host disconnected or unreachable, or **Enable Sync** fails.
+**Problem**: Figma or Studio says Sync is off, or **Enable Sync** fails.
 
 **Reason**: Sync Host is stopped, port `3847` is in use, or Studio is in play mode (Sync is edit-mode only).
 
@@ -10,9 +10,8 @@
 
 1. Open Sync Host and click **Enable Sync**
 2. Confirm status is not Stopped and the port is `3847`
-3. In Figma, click **Start Sync**
-4. In Studio, stop playtesting, then **Connect to Sync**
-5. If the port is busy, quit the other Sync Host instance and Enable Sync again
+3. In Studio, stop playtesting. Both plugins reconnect on their own within a few seconds
+4. If the port is busy, quit the other Sync Host instance and Enable Sync again
 
 Windows SmartScreen on the installer: **More info** → **Run anyway** for Releases builds from this repo.
 
@@ -24,13 +23,13 @@ Windows SmartScreen on the installer: **More info** → **Run anyway** for Relea
 
 **Solution**: In Figma, open Open Cloud setup again. Create a key with Assets → Write, paste your numeric user id, save. Confirm Sync Host is enabled, then retry **Export / Send to Studio**.
 
-## Figma timed out in Studio
+## Studio says Sync is in use by another window
 
-**Problem**: Studio shows **Figma timed out** shortly after Connect.
+**Problem**: Studio shows **In use by another Studio window**.
 
-**Reason**: Studio waits about 3 seconds for Figma to pair. If Figma is not already on Sync (or Sync Host is down), Studio disconnects.
+**Reason**: Only one Studio window can use Sync at a time, and another one connected first.
 
-**Solution**: Start Sync in Figma first, confirm Sync Host is enabled, then Connect in Studio.
+**Solution**: Close the plugin's other Studio window. This one takes over within a few seconds.
 
 ## Shadows look wrong or get clipped
 

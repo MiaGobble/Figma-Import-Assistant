@@ -38,6 +38,7 @@ const TEXT_PROPERTIES = {
 	"TextStrokeTransparency",
 	"TextWrapped",
 	"TextScaled",
+	"LineHeight",
 	"RichText",
 	"FontFace",
 	"TextXAlignment",

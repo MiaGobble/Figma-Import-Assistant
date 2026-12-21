@@ -37,12 +37,12 @@ local function LoadingOverlay(scope : any, parent : Instance)
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = 100,
-		Visible = State.IsLoadingOverlayVisible,
-		Active = State.IsLoadingOverlayVisible,
+		Visible = State.IsLoadingBusy,
+		Active = State.IsLoadingBusy,
 		[Seam.Children] = {
 			SpinnerHost,
 			scope:New(Jian.Text, {
-				Text = State.LoadingOverlayText,
+				Text = State.LoadingMessage,
 				TextWrapped = true,
 				TextXAlignment = Enum.TextXAlignment.Center,
 				TextYAlignment = Enum.TextYAlignment.Top,

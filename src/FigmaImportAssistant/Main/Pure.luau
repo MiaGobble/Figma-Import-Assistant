@@ -14,6 +14,35 @@ const TAG_ACTIONS = {
 	TYPE_FRAME = "ClassFrame",
 	TYPE_SCROLLING_FRAME = "ClassScrollingFrame",
 }
+const FALLBACK_FONT_FAMILY = "BuilderSans"
+const FONT_FAMILY_ALIASES = {
+	antique = "RomanAntique",
+	arcade = "PressStart2P",
+	bodoni = "AccanthisADFStd",
+	cartoon = "ComicNeueAngular",
+	code = "Inconsolata",
+	comicneue = "ComicNeueAngular",
+	fantasy = "Balthazar",
+	fredoka = "FredokaOne",
+	garamond = "Guru",
+	gotham = "GothamSSm",
+	highway = "HighwayGothic",
+	inter = "BuilderSans",
+	legacy = "Arial",
+	scifi = "Zekton",
+}
+const TEXT_Y_FRACTION = {
+	Top = 0,
+	Center = 0.5,
+	Bottom = 1,
+}
+const TEXT_BLUR_LIMIT = 0.25
+const SHAPE_BLUR_SCALE = 0.86
+const TEXT_BLUR_SCALE = 0.3
+const CAP_HEIGHT_RATIO = 0.56
+const INK_PER_WEIGHT = 0.00054
+const BASE_INK = 0.014
+const THIN_SHADOW_LOSS = 0.27
 
 function Pure.ToNumber(value : unknown, fallback : number) : number
 	local Number = tonumber(value)
@@ -236,6 +265,98 @@ function Pure.ToScaledStrokeThickness(strokePixels : number, sizeX : number, siz
 	return StrokePixels / Axis
 end
 
+-- Font.fromName accepts any name, and Studio draws the ones it lacks in Source Sans,
+-- so only names in studioFamilies are ever returned.
+function Pure.ResolveFontFamily(family : unknown, studioFamilies : {[string] : any}) : string
+	local NormalizedName = tostring(family or ""):lower():gsub("[^%w]", "")
+
+	-- Figma names it "Source Sans Pro" or "Source Sans 3" depending on the version.
+	if NormalizedName:sub(1, 10) == "sourcesans" then
+		return "SourceSansPro"
+	end
+
+	if FONT_FAMILY_ALIASES[NormalizedName] then
+		return FONT_FAMILY_ALIASES[NormalizedName]
+	end
+
+	for studioFamily in studioFamilies do
+		if studioFamily:lower() == NormalizedName then
+			return studioFamily
+		end
+	end
+
+	return FALLBACK_FONT_FAMILY
+end
+
+-- Returns the Figma line height in pixels, or nil when Figma sizes lines automatically.
+function Pure.GetLineHeightPixels(lineHeight : {[string] : any}?, fontSize : number) : number?
+	if type(lineHeight) ~= "table" then
+		return nil
+	end
+
+	local Value = tonumber(lineHeight.value)
+
+	if not Value or Value <= 0 then
+		return nil
+	end
+
+	if lineHeight.unit == "PIXELS" then
+		return Value
+	end
+
+	if lineHeight.unit == "PERCENT" then
+		return fontSize * Value / 100
+	end
+
+	return nil
+end
+
+-- Returns the top and bottom padding that keep scaled text at its Figma size.
+-- Figma centers each line in its line height, while Roblox only spaces the gaps
+-- between lines, so half a gap belongs on each end.
+function Pure.GetTextPadding(boxHeight : number, lineHeight : number, naturalLineHeight : number, wrappedLines : number, alignY : string) : (number, number)
+	-- Text never overflows its box, even when it does in Figma.
+	local LineLimit = math.max(math.round(boxHeight / lineHeight), 1)
+	local FreeSpace = boxHeight - math.min(wrappedLines, LineLimit) * lineHeight
+	local HalfGap = (lineHeight - naturalLineHeight) / 2
+	local TopSpace = FreeSpace * TEXT_Y_FRACTION[alignY]
+
+	return HalfGap + TopSpace, HalfGap + FreeSpace - TopSpace
+end
+
+-- Roblox blurs wider than Figma for the same radius. Both scales were measured
+-- by comparing Studio renders with Figma renders.
+function Pure.ToShapeBlur(figmaRadius : number) : number
+	return figmaRadius * SHAPE_BLUR_SCALE
+end
+
+function Pure.ToTextBlur(figmaRadius : number) : number
+	return figmaRadius * TEXT_BLUR_SCALE
+end
+
+-- Past this Figma blur, a Roblox text shadow looks less like Figma than a soft block does.
+function Pure.IsBlurTooWideForText(blurRadius : number, textSize : number) : boolean
+	return blurRadius > textSize * TEXT_BLUR_LIMIT
+end
+
+-- Estimates how tall the letters are as one block, and how much of that block is ink.
+function Pure.GetTextInk(lineCount : number, textSize : number, lineSpacing : number, fontWeight : number) : {[string] : number}
+	local BlockHeight = textSize * (1 + (lineCount - 1) * lineSpacing)
+	local InkHeight = BlockHeight - textSize * (1 - CAP_HEIGHT_RATIO)
+	local LetterCoverage = fontWeight * INK_PER_WEIGHT + BASE_INK
+
+	return {
+		Height = InkHeight,
+		BlockHeight = BlockHeight,
+		Coverage = math.min(LetterCoverage * lineCount * CAP_HEIGHT_RATIO * textSize / InkHeight, 1),
+	}
+end
+
+-- Roblox draws a Shape shadow too faint once its blur is wide for its height.
+function Pure.GetThinShadowGain(blurRadius : number, height : number) : number
+	return 1 + math.max(blurRadius / height - 0.5, 0) * THIN_SHADOW_LOSS
+end
+
 function Pure.HasMeaningfulShadow(shadow : {[string] : any}?) : boolean
 	if type(shadow) ~= "table" then
 		return false
@@ -306,28 +427,28 @@ function Pure.HasCornerRadius(corners : {[string] : any}?) : boolean
 	return type(corners) == "table" and (tonumber(corners.Max) or 0) > 0
 end
 
+-- How far a Figma stroke reaches past the element's edge.
+function Pure.GetOuterStroke(strokePixels : number?, strokeAlign : string?) : number
+	local Stroke = math.max(0, tonumber(strokePixels) or 0)
+	local Align = tostring(strokeAlign or "CENTER"):upper()
+
+	if Align == "OUTSIDE" then
+		return Stroke
+	end
+
+	if Align == "INSIDE" then
+		return 0
+	end
+
+	-- CENTER (Figma default) and unknown aligns
+	return Stroke * 0.5
+end
+
 -- Figma cornerRadius is the path radius. CENTER/OUTSIDE strokes make the outer
 -- silhouette rounder (about +stroke/2 or +stroke). Roblox Outer UIStroke often
 -- keeps the fill's corner family, so bake that outer boost into UICorner Offset.
 function Pure.ToEffectiveCornerPixels(cornerPixels : number, strokePixels : number?, strokeAlign : string?) : number
-	local Corner = math.max(0, tonumber(cornerPixels) or 0)
-	local Stroke = math.max(0, tonumber(strokePixels) or 0)
-	local Align = tostring(strokeAlign or "CENTER"):upper()
-
-	if Stroke <= 0 then
-		return Corner
-	end
-
-	if Align == "OUTSIDE" then
-		return Corner + Stroke
-	end
-
-	if Align == "INSIDE" then
-		return Corner
-	end
-
-	-- CENTER (Figma default) and unknown aligns
-	return Corner + Stroke * 0.5
+	return math.max(0, tonumber(cornerPixels) or 0) + Pure.GetOuterStroke(strokePixels, strokeAlign)
 end
 
 -- True for a Figma export node (has type/name). False for envelope keys like meta.

@@ -1,0 +1,25 @@
+# Figma Importer Assistant
+
+> Imports UI designed in Figma into Roblox Studio as GUI instances (Frames, TextLabels, ImageLabels, ImageButtons, ScrollingFrames), with corners, strokes, gradients, shadows, and auto layout. Sync Host (a desktop app) connects the Figma plugin and the Studio plugin, uploads image layers through Roblox Open Cloud, and runs an MCP server at http://localhost:3847/mcp so AI agents can preview, tag, and import layers. The MCP server is off until the user checks "Allow AI agents (MCP)" in Sync Host.
+
+Layer names carry tags after "@" (for example "Play@TYPE_BUTTON") that decide the Roblox class or skip a layer. Imports need a fixed-size parent frame (usually 1920x1080): import the layers inside it, not the frame itself. The user accepts each import in Studio unless auto-approve is on.
+
+## Guide
+
+- [Getting Started](https://figma-importer.igottic.com/intro): what to install
+- [How to Import](https://figma-importer.igottic.com/how-to-import): Sync Host, Open Cloud key, pairing, export
+- [Using with AI](https://figma-importer.igottic.com/using-with-ai): MCP server setup and tools
+- [Tags](https://figma-importer.igottic.com/tags): every layer-name tag and its effect
+- [Import Settings](https://figma-importer.igottic.com/import-settings): toggles that control class inference and styling
+- [Common Issues](https://figma-importer.igottic.com/common-issues): fixes for connection, upload, and layout problems
+
+## Agent skill
+
+- [SKILL.md](https://github.com/MiaGobble/Figma-Import-Assistant/blob/main/skills/figma-import-assistant/SKILL.md): workflow, tag choices, and error meanings for agents using the MCP server
+
+## Optional
+
+- [Clipboard Import](https://figma-importer.igottic.com/clipboard-import): import without Sync Host (no image upload)
+- [Using the Editor](https://figma-importer.igottic.com/using-the-editor): Studio editor tools
+- [Image Mapping](https://figma-importer.igottic.com/image-mapping)
+- [Shadows](https://figma-importer.igottic.com/shadows), [Gradients](https://figma-importer.igottic.com/gradients), [Corners](https://figma-importer.igottic.com/corners), [Text and Strokes](https://figma-importer.igottic.com/text-and-strokes), [Auto Layout](https://figma-importer.igottic.com/auto-layout): how each Figma feature maps to Roblox

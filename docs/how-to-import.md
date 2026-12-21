@@ -21,8 +21,10 @@ Download from [GitHub Releases](https://github.com/MiaGobble/Figma-Import-Assist
 | Linux | `.AppImage` or `.deb` |
 
 1. Open **Figma Importer Assistant Sync Host**
-2. Click **Enable Sync**
+2. Sync turns on by itself. If the button says **Enable Sync**, click it
 3. Leave **Enable on startup** and **Allow in background** on unless you prefer otherwise
+
+Sync Host is the only place you turn Sync on or off. Both plugins connect to it on their own.
 
 ::: warning
 Uh oh, Windows users might see a scary screen from Windows SmartScreen! Don't click "Don't Run"; this only appears because the application is unsigned. I'll work on getting this fixed.
@@ -32,7 +34,7 @@ In the meantime, press **More info** → **Run anyway**.
 
 ## 2. Open Cloud key (Figma)
 
-In the Figma plugin, click **Start Sync**. If no key is saved, **Open Cloud key** appears first. You can also open that screen any time from **Edit Open Cloud key** on the home page or while Sync is open.
+The Figma plugin asks for a key the first time you export. You can also set it up ahead of time with **Edit Open Cloud key**.
 
 1. Open [Creator Dashboard credentials](https://create.roblox.com/dashboard/credentials)
 2. Create an API key
@@ -46,9 +48,9 @@ Your API keys are saved locally to your machine for your privacy and security. H
 
 ## 3. Pair Studio
 
-1. Open the Studio plugin (edit mode)
-2. Click **Connect to Sync**
-3. When Sync Host shows Figma and Studio online, and both plugins report paired, you are ready
+There's nothing to click. With Sync Host on, open Studio (edit mode) and the Figma plugin, and they pair automatically. The blank card on the Studio home page tells you where things stand: a yellow dot means it's waiting for you to open the Figma plugin, and a green dot means you are ready.
+
+Only one Studio window can use Sync at a time. The first one to connect keeps it, and the others show **In use by another Studio window** until it closes.
 
 While paired, Studio pushes [Import Settings](./import-settings.md) to Figma. You can edit those toggles on the Studio home page under **Sync Settings**.
 
@@ -66,6 +68,4 @@ Now that everything is hooked up, you can prep and export your UI:
 
 Sync mode will automatically apply image IDs when importing.
 
-::: tip
-Studio only stays connected when Figma is paired. After Connect, it waits up to 3 seconds for Figma (loading overlay). If Figma never pairs, status becomes **Figma timed out** and Studio disconnects. Start Sync in Figma first, then Connect in Studio.
-:::
+Want an AI agent to tag and import for you? See [Using with AI](./using-with-ai.md).

@@ -1,5 +1,11 @@
 local Session = {}
 
+-- Constants
+const SYNC_OFF_STATUS = "Off. Enable Sync in Sync Host."
+const ROLE_TAKEN_STATUS = "In use by another Studio window"
+const WAITING_FOR_FIGMA_STATUS = "Waiting for Figma…"
+const USER_ONLY_SETTING = "AutoApproveSyncRequests"
+
 -- Services
 const StarterGui = game:GetService("StarterGui")
 const SelectionService = game:GetService("Selection")
@@ -16,14 +22,21 @@ local AppImportInterpreter = require(script.Parent.Parent.CorrectionHandler.AppI
 local Creator = require(script.Parent.Parent.CorrectionHandler.Creator)
 local Utility = require(script.Parent.Parent.Utility)
 local Pure = require(script.Parent.Parent.Pure)
+local SettingCatalog = require(script.Parent.Parent.Interface.Modules.SettingCatalog)
 
 -- Variables
 local StatusHandlers : {(status : string) -> ()} = {}
-local StatusText = "Disconnected"
+local SettingsHandlers : {(settings : {[string] : boolean}) -> ()} = {}
+local StatusText = "Connecting…"
 local ExpireThread : thread? = nil
-local FigmaWaitThread : thread? = nil
+local ReconnectThread : thread? = nil
+local WasRoleTaken = false
 
 local function SetStatus(status : string)
+	if status == StatusText then
+		return
+	end
+
 	StatusText = status
 
 	for _, handler in StatusHandlers do
@@ -38,27 +51,80 @@ local function CancelExpireThread()
 	end
 end
 
-local function CancelFigmaWaitThread()
-	if FigmaWaitThread then
-		task.cancel(FigmaWaitThread)
-		FigmaWaitThread = nil
+local function KeepConnected()
+	while true do
+		if not Client.IsActive() and not pcall(Client.Connect, Protocol.DefaultUrl) then
+			SetStatus(SYNC_OFF_STATUS)
+		end
+
+		task.wait(Protocol.ReconnectSeconds)
 	end
 end
 
-local function BeginFigmaWaitTimeout()
-	CancelFigmaWaitThread()
-	FigmaWaitThread = task.delay(Protocol.FigmaWaitTimeoutSeconds, function()
-		FigmaWaitThread = nil
+local function DescribeSettings() : {{[string] : any}}
+	local Settings = {}
 
-		if StatusText ~= "Waiting for Figma…" then
-			return
+	for _, option in SettingCatalog.GetSyncOptions() do
+		table.insert(Settings, {
+			key = option.Key,
+			title = option.Title,
+			description = option.Description,
+			value = SettingsStore.Get(option.Key),
+		})
+	end
+
+	return Settings
+end
+
+local function ApplyAgentSettings(settings : {[string] : any}) : {{[string] : any}}
+	local Defaults = SettingsStore.GetDefaults()
+
+	if settings[USER_ONLY_SETTING] ~= nil then
+		error("Only the user can change auto-approve, in the Studio plugin.", 0)
+	end
+
+	for key, value in settings do
+		if Defaults[key] == nil or type(value) ~= "boolean" then
+			error(`Unknown setting "{key}". Call get_import_settings for valid keys.`, 0)
 		end
+	end
 
-		CancelExpireThread()
-		ImportQueue.Clear()
-		Client.Disconnect()
-		SetStatus("Figma timed out")
-	end)
+	SettingsStore.SetMany(settings)
+
+	for _, handler in SettingsHandlers do
+		task.spawn(handler, settings)
+	end
+
+	return DescribeSettings()
+end
+
+local function RunAgentCommand(command : string, args : {[string] : any}) : any
+	if command == "getSettings" then
+		return DescribeSettings()
+	end
+
+	if command == "setSettings" then
+		return ApplyAgentSettings(args.settings or {})
+	end
+
+	error(`Unknown command "{command}".`, 0)
+end
+
+local function HandleAgentCommand(requestId : string, payload : {[string] : any})
+	local Ok, Result = pcall(RunAgentCommand, tostring(payload.command), payload.args or {})
+
+	Client.Send(
+		Protocol.Types.AgentResult,
+		if Ok then {ok = true, result = Result} else {ok = false, error = tostring(Result)},
+		requestId
+	)
+end
+
+local function HandleClosed()
+	CancelExpireThread()
+	ImportQueue.Clear()
+	SetStatus(if WasRoleTaken then ROLE_TAKEN_STATUS else SYNC_OFF_STATUS)
+	WasRoleTaken = false
 end
 
 local function WalkNodes(nodes : {any}, visitor : (node : {[string] : any}) -> ())
@@ -101,22 +167,37 @@ end
 
 local function HandlePairing(isPaired : boolean)
 	if isPaired then
-		CancelFigmaWaitThread()
 		SetStatus("Synced")
 		Session.PushSettings()
 		return
 	end
 
-	SetStatus("Waiting for Figma…")
-	BeginFigmaWaitTimeout()
+	SetStatus(WAITING_FOR_FIGMA_STATUS)
 end
 
 function Session.OnStatusChanged(handler : (status : string) -> ())
 	table.insert(StatusHandlers, handler)
 end
 
+-- Fires when an AI agent changes import settings through Sync Host.
+function Session.OnSettingsChanged(handler : (settings : {[string] : boolean}) -> ())
+	table.insert(SettingsHandlers, handler)
+end
+
 function Session.GetStatus() : string
 	return StatusText
+end
+
+function Session.IsOff() : boolean
+	return StatusText == SYNC_OFF_STATUS
+end
+
+function Session.IsConnected() : boolean
+	return Client.IsConnected()
+end
+
+function Session.IsPaired() : boolean
+	return Client.IsPaired()
 end
 
 function Session.PushSettings()
@@ -127,25 +208,19 @@ function Session.PushSettings()
 	Client.Send(Protocol.Types.Settings, SettingsStore.ToFigmaSnapshot())
 end
 
-function Session.Connect()
-	local Ok, Err = pcall(function()
-		Client.Connect(Protocol.DefaultUrl)
-	end)
-
-	if not Ok then
-		SetStatus(`Connect failed: {Err}`)
-		error(Err)
-	end
-
-	SetStatus("Connecting…")
+function Session.Start()
+	ReconnectThread = task.spawn(KeepConnected)
 end
 
-function Session.Disconnect()
+function Session.Stop()
+	if ReconnectThread then
+		task.cancel(ReconnectThread)
+		ReconnectThread = nil
+	end
+
 	CancelExpireThread()
-	CancelFigmaWaitThread()
 	ImportQueue.Clear()
 	Client.Disconnect()
-	SetStatus("Disconnected")
 end
 
 function Session.AcceptPending() : boolean
@@ -305,6 +380,21 @@ Client.OnMessage(function(message)
 		return
 	end
 
+	if MessageType == Protocol.Types.AgentCommand then
+		HandleAgentCommand(RequestId, Payload)
+		return
+	end
+
+	if MessageType == Protocol.Types.RoleTaken then
+		WasRoleTaken = true
+		return
+	end
+
+	if MessageType == Protocol.Types.Closed then
+		HandleClosed()
+		return
+	end
+
 	if MessageType == Protocol.Types.ImportRequest then
 		if not Client.IsPaired() then
 			Client.Send(Protocol.Types.ImportDeclined, {
@@ -328,11 +418,7 @@ Client.OnMessage(function(message)
 		local ErrorMessage = tostring(Payload.message or "unknown")
 
 		if ErrorMessage:find("No figma client", 1, true) then
-			if Client.IsConnected() and not Client.IsPaired() then
-				SetStatus("Waiting for Figma…")
-				BeginFigmaWaitTimeout()
-			end
-
+			SetStatus(WAITING_FOR_FIGMA_STATUS)
 			return
 		end
 

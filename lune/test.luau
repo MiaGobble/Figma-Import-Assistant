@@ -1,6 +1,7 @@
 local process = require("@lune/process")
 local Pure = require("../src/FigmaImportAssistant/Main/Pure")
 local SmokeContract = require("../src/FigmaImportAssistant/Main/SmokeContract")
+local FontLineRatios = require("../src/FigmaImportAssistant/Main/CorrectionHandler/FontLineRatios")
 local fs = require("@lune/fs")
 
 local Failed = 0
@@ -18,6 +19,77 @@ end
 Expect(Pure.ToNumber("12", 0) == 12, "ToNumber parses numeric strings")
 Expect(Pure.ToNumber("nope", 7) == 7, "ToNumber falls back on invalid input")
 Expect(Pure.ToNumber(nil, 3) == 3, "ToNumber falls back on nil")
+
+Expect(Pure.ToShapeBlur(50) == 43, "ToShapeBlur narrows shape blur to match Figma")
+Expect(Pure.ToTextBlur(10) == 3, "ToTextBlur narrows text blur to match Figma")
+Expect(Pure.GetOuterStroke(4, "OUTSIDE") == 4, "GetOuterStroke counts all of an outside stroke")
+Expect(Pure.GetOuterStroke(4, "CENTER") == 2, "GetOuterStroke counts half of a center stroke")
+Expect(Pure.GetOuterStroke(4, "INSIDE") == 0, "GetOuterStroke ignores an inside stroke")
+Expect(Pure.GetOuterStroke(nil, nil) == 0, "GetOuterStroke handles no stroke")
+Expect(Pure.IsBlurTooWideForText(50, 60) == true, "IsBlurTooWideForText flags a wide glow")
+Expect(Pure.IsBlurTooWideForText(12, 60) == false, "IsBlurTooWideForText keeps small text blurs")
+
+-- Reference ink sizes were measured from Studio renders.
+local PlainInk = Pure.GetTextInk(1, 60, 1, 900)
+Expect(math.abs(PlainInk.Height - 33) < 2, "GetTextInk trims line padding from the ink height")
+Expect(math.abs(PlainInk.Coverage - 0.5) < 0.1, "GetTextInk estimates heavy weight coverage")
+
+local TwoLineInk = Pure.GetTextInk(2, 30, 1, 900)
+Expect(math.abs(TwoLineInk.Height - 47) < 2, "GetTextInk spans multiple lines")
+Expect(TwoLineInk.Coverage < PlainInk.Coverage, "GetTextInk counts line gaps as empty")
+
+local SpacedInk = Pure.GetTextInk(3, 40, 1.3, 900)
+Expect(math.abs(SpacedInk.BlockHeight - 144) < 1, "GetTextInk includes line spacing in the block height")
+Expect(SpacedInk.Coverage < TwoLineInk.Coverage, "GetTextInk thins out with line spacing")
+
+Expect(Pure.GetLineHeightPixels({unit = "PIXELS", value = 48}, 30) == 48, "GetLineHeightPixels reads pixels")
+Expect(Pure.GetLineHeightPixels({unit = "PERCENT", value = 150}, 30) == 45, "GetLineHeightPixels reads percent of font size")
+Expect(Pure.GetLineHeightPixels({unit = "AUTO"}, 30) == nil, "GetLineHeightPixels skips auto line height")
+Expect(Pure.GetLineHeightPixels(nil, 30) == nil, "GetLineHeightPixels handles mixed or missing line height")
+
+local function ExpectFont(figmaFamily : string?, studioFamily : string)
+	Expect(Pure.ResolveFontFamily(figmaFamily, FontLineRatios) == studioFamily, `ResolveFontFamily maps {figmaFamily} to {studioFamily}`)
+	Expect(FontLineRatios[studioFamily] ~= nil, `FontLineRatios has {studioFamily}`)
+end
+
+ExpectFont("Antique", "RomanAntique")
+ExpectFont("Arcade", "PressStart2P")
+ExpectFont("Arial", "Arial")
+ExpectFont("Bodoni", "AccanthisADFStd")
+ExpectFont("Cartoon", "ComicNeueAngular")
+ExpectFont("Code", "Inconsolata")
+ExpectFont("Comic Neue", "ComicNeueAngular")
+ExpectFont("Fantasy", "Balthazar")
+ExpectFont("Fredoka", "FredokaOne")
+ExpectFont("Fredoka One", "FredokaOne")
+ExpectFont("Garamond", "Guru")
+ExpectFont("Gotham", "GothamSSm")
+ExpectFont("Highway", "HighwayGothic")
+ExpectFont("Indie Flower", "IndieFlower")
+ExpectFont("Inter", "BuilderSans")
+ExpectFont("Legacy", "Arial")
+ExpectFont("Montserrat", "Montserrat")
+ExpectFont("Press Start 2P", "PressStart2P")
+ExpectFont("SciFi", "Zekton")
+ExpectFont("Source Sans 3", "SourceSansPro")
+ExpectFont("Source Sans Pro", "SourceSansPro")
+ExpectFont("Some Missing Font", "BuilderSans")
+ExpectFont(nil, "BuilderSans")
+
+local function ExpectPadding(top : number, bottom : number, message : string, ...)
+	local Top, Bottom = Pure.GetTextPadding(...)
+	Expect(math.abs(Top - top) < 0.01 and math.abs(Bottom - bottom) < 0.01, message)
+end
+
+ExpectPadding(16, 16, "GetTextPadding centers text in a taller box", 146, 38, 38, 3, "Center")
+ExpectPadding(0, 32, "GetTextPadding leaves room below top text", 146, 38, 38, 3, "Top")
+ExpectPadding(32, 0, "GetTextPadding leaves room above bottom text", 146, 38, 38, 3, "Bottom")
+ExpectPadding(5, 5, "GetTextPadding splits a tall line height", 144, 48, 38, 3, "Top")
+ExpectPadding(-4, -4, "GetTextPadding goes negative for a tight line height", 30, 30, 38, 1, "Top")
+ExpectPadding(0, 0, "GetTextPadding ignores wraps that do not fit the box", 38, 38, 38, 2, "Top")
+
+Expect(Pure.GetThinShadowGain(20, 40) == 1, "GetThinShadowGain leaves thick shapes alone")
+Expect(math.abs(Pure.GetThinShadowGain(80, 40) - 1 / 0.71) < 0.02, "GetThinShadowGain restores measured thin shape loss")
 
 Expect(Pure.GetDictionaryLength({A = 1, B = 2, C = 3}) == 3, "GetDictionaryLength counts dictionary keys")
 Expect(Pure.GetDictionaryLength({}) == 0, "GetDictionaryLength handles empty tables")
