@@ -1,6 +1,7 @@
 local process = require("@lune/process")
 local Pure = require("../src/FigmaImportAssistant/Main/Pure")
 local SmokeContract = require("../src/FigmaImportAssistant/Main/SmokeContract")
+local FontLineRatios = require("../src/FigmaImportAssistant/Main/CorrectionHandler/FontLineRatios")
 local fs = require("@lune/fs")
 
 local Failed = 0
@@ -39,6 +40,35 @@ Expect(Pure.GetLineHeightPixels({unit = "PIXELS", value = 48}, 30) == 48, "GetLi
 Expect(Pure.GetLineHeightPixels({unit = "PERCENT", value = 150}, 30) == 45, "GetLineHeightPixels reads percent of font size")
 Expect(Pure.GetLineHeightPixels({unit = "AUTO"}, 30) == nil, "GetLineHeightPixels skips auto line height")
 Expect(Pure.GetLineHeightPixels(nil, 30) == nil, "GetLineHeightPixels handles mixed or missing line height")
+
+local function ExpectFont(figmaFamily : string?, studioFamily : string)
+	Expect(Pure.ResolveFontFamily(figmaFamily, FontLineRatios) == studioFamily, `ResolveFontFamily maps {figmaFamily} to {studioFamily}`)
+	Expect(FontLineRatios[studioFamily] ~= nil, `FontLineRatios has {studioFamily}`)
+end
+
+ExpectFont("Antique", "RomanAntique")
+ExpectFont("Arcade", "PressStart2P")
+ExpectFont("Arial", "Arial")
+ExpectFont("Bodoni", "AccanthisADFStd")
+ExpectFont("Cartoon", "ComicNeueAngular")
+ExpectFont("Code", "Inconsolata")
+ExpectFont("Comic Neue", "ComicNeueAngular")
+ExpectFont("Fantasy", "Balthazar")
+ExpectFont("Fredoka", "FredokaOne")
+ExpectFont("Fredoka One", "FredokaOne")
+ExpectFont("Garamond", "Guru")
+ExpectFont("Gotham", "GothamSSm")
+ExpectFont("Highway", "HighwayGothic")
+ExpectFont("Indie Flower", "IndieFlower")
+ExpectFont("Inter", "BuilderSans")
+ExpectFont("Legacy", "Arial")
+ExpectFont("Montserrat", "Montserrat")
+ExpectFont("Press Start 2P", "PressStart2P")
+ExpectFont("SciFi", "Zekton")
+ExpectFont("Source Sans 3", "SourceSansPro")
+ExpectFont("Source Sans Pro", "SourceSansPro")
+ExpectFont("Some Missing Font", "BuilderSans")
+ExpectFont(nil, "BuilderSans")
 
 local function ExpectPadding(top : number, bottom : number, message : string, ...)
 	local Top, Bottom = Pure.GetTextPadding(...)

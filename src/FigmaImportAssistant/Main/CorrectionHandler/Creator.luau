@@ -2,31 +2,6 @@ local Creator = {}
 
 -- Constants
 const SIZE_DERIVATIVE_REF = Vector2.new(1920, 1080)
-const FONT_FAMILY_MAP = {
-	fredokaone = "FredokaOne",
-	gotham = "Gotham",
-	arial = "Arial",
-	sourcesans = "SourceSansPro",
-	sourcesanspro = "SourceSansPro",
-	buildersans = "BuilderSans",
-	inter = "BuilderSans",
-	roboto = "Roboto",
-	robotomono = "RobotoMono",
-	nunito = "Nunito",
-	oswald = "Oswald",
-	ubuntu = "Ubuntu",
-	bangers = "Bangers",
-	cartoon = "Cartoon",
-	code = "Code",
-	fantasy = "Fantasy",
-	highway = "Highway",
-	legacy = "Legacy",
-	scifi = "SciFi",
-	kalam = "Kalam",
-	josefinsans = "JosefinSans",
-	indiflower = "IndieFlower",
-	titilliumweb = "TitilliumWeb",
-}
 
 -- Imports
 local Applicator = require(script.Parent.Applicator)
@@ -68,51 +43,6 @@ local function ToScaledStrokeThickness(strokePixels : number, sizeX : number, si
 	return Pure.ToScaledStrokeThickness(strokePixels, sizeX, sizeY, ViewportMinAxis, textSize)
 end
 
-local function ResolveFontFamilyName(family : unknown) : string
-	local FamilyName = tostring(family or "")
-	local NormalizedFamilyName = FamilyName:lower():gsub("[^%w]", "")
-
-	if FONT_FAMILY_MAP[NormalizedFamilyName] then
-		return FONT_FAMILY_MAP[NormalizedFamilyName]
-	end
-
-	-- Figma often exports "Source Sans" / "Source Sans 3"; Roblox uses SourceSansPro.
-	if NormalizedFamilyName:sub(1, 10) == "sourcesans" then
-		return "SourceSansPro"
-	end
-
-	return FamilyName:gsub("%s+", "")
-end
-
-local function ResolveFontFromFigma(family : unknown, style : unknown) : Font?
-	local MappedFamily = ResolveFontFamilyName(family)
-	local WeightName, StyleName = Pure.MapFigmaFontFace(style)
-	local Weight = Enum.FontWeight[WeightName]
-	local FontStyle = Enum.FontStyle[StyleName]
-
-	local Success, FontFace = pcall(Font.fromName, MappedFamily, Weight, FontStyle)
-
-	if Success and FontFace then
-		return FontFace
-	end
-
-	-- Retry family alone in case this face is missing, then keep weight/style on fallback.
-	local BuilderSansSuccess, BuilderSans = pcall(Font.fromName, "BuilderSans", Weight, FontStyle)
-
-	if BuilderSansSuccess and BuilderSans then
-		return BuilderSans
-	end
-
-	return nil
-end
-
-local function GetFontLineRatio(fontFace : Font) : number
-	local FamilyName = fontFace.Family:match("([^/]+)%.json$")
-
-	-- Studio draws families it does not have in Source Sans.
-	return FontLineRatios[FamilyName] or FontLineRatios.SourceSansPro
-end
-
 local function ApplyImportedTextProperties(object : Instance, child : {[string] : any}, gui : ScreenGui)
 	local RespectText = gui:GetAttribute("FigmaSetting_ImportTextAsText") ~= false
 	local ScaleText = gui:GetAttribute("FigmaSetting_ScaleText") ~= false
@@ -134,11 +64,9 @@ local function ApplyImportedTextProperties(object : Instance, child : {[string] 
 	TextObject.TextXAlignment = Enum.TextXAlignment[Pure.MapFigmaTextXAlignment(child.TextAlignHorizontal)]
 	TextObject.TextYAlignment = Enum.TextYAlignment[Pure.MapFigmaTextYAlignment(child.TextAlignVertical)]
 
-	local ResolvedFont = ResolveFontFromFigma(child.TextFontFamily, child.TextFontStyle)
-
-	if ResolvedFont then
-		TextObject.FontFace = ResolvedFont
-	end
+	local FontFamily = Pure.ResolveFontFamily(child.TextFontFamily, FontLineRatios)
+	local WeightName, StyleName = Pure.MapFigmaFontFace(child.TextFontStyle)
+	TextObject.FontFace = Font.fromName(FontFamily, Enum.FontWeight[WeightName], Enum.FontStyle[StyleName])
 
 	TextObject.TextScaled = ScaleText
 
@@ -148,7 +76,7 @@ local function ApplyImportedTextProperties(object : Instance, child : {[string] 
 		return
 	end
 
-	local NaturalLineHeight = BaseTextSize * GetFontLineRatio(TextObject.FontFace)
+	local NaturalLineHeight = BaseTextSize * FontLineRatios[FontFamily]
 	local LineHeight = child.TextLineHeight or NaturalLineHeight
 	TextObject.LineHeight = LineHeight / NaturalLineHeight
 

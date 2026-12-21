@@ -14,6 +14,23 @@ const TAG_ACTIONS = {
 	TYPE_FRAME = "ClassFrame",
 	TYPE_SCROLLING_FRAME = "ClassScrollingFrame",
 }
+const FALLBACK_FONT_FAMILY = "BuilderSans"
+const FONT_FAMILY_ALIASES = {
+	antique = "RomanAntique",
+	arcade = "PressStart2P",
+	bodoni = "AccanthisADFStd",
+	cartoon = "ComicNeueAngular",
+	code = "Inconsolata",
+	comicneue = "ComicNeueAngular",
+	fantasy = "Balthazar",
+	fredoka = "FredokaOne",
+	garamond = "Guru",
+	gotham = "GothamSSm",
+	highway = "HighwayGothic",
+	inter = "BuilderSans",
+	legacy = "Arial",
+	scifi = "Zekton",
+}
 const TEXT_Y_FRACTION = {
 	Top = 0,
 	Center = 0.5,
@@ -244,6 +261,29 @@ function Pure.ToScaledStrokeThickness(strokePixels : number, sizeX : number, siz
 	end
 
 	return StrokePixels / Axis
+end
+
+-- Font.fromName accepts any name, and Studio draws the ones it lacks in Source Sans,
+-- so only names in studioFamilies are ever returned.
+function Pure.ResolveFontFamily(family : unknown, studioFamilies : {[string] : any}) : string
+	local NormalizedName = tostring(family or ""):lower():gsub("[^%w]", "")
+
+	-- Figma names it "Source Sans Pro" or "Source Sans 3" depending on the version.
+	if NormalizedName:sub(1, 10) == "sourcesans" then
+		return "SourceSansPro"
+	end
+
+	if FONT_FAMILY_ALIASES[NormalizedName] then
+		return FONT_FAMILY_ALIASES[NormalizedName]
+	end
+
+	for studioFamily in studioFamilies do
+		if studioFamily:lower() == NormalizedName then
+			return studioFamily
+		end
+	end
+
+	return FALLBACK_FONT_FAMILY
 end
 
 -- Returns the Figma line height in pixels, or nil when Figma sizes lines automatically.
