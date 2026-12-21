@@ -19,6 +19,28 @@ Expect(Pure.ToNumber("12", 0) == 12, "ToNumber parses numeric strings")
 Expect(Pure.ToNumber("nope", 7) == 7, "ToNumber falls back on invalid input")
 Expect(Pure.ToNumber(nil, 3) == 3, "ToNumber falls back on nil")
 
+Expect(Pure.IsBlurTooWideForText(50, 60) == true, "IsBlurTooWideForText flags a wide glow")
+Expect(Pure.IsBlurTooWideForText(12, 60) == false, "IsBlurTooWideForText keeps small text blurs")
+
+-- Reference ink sizes were measured from Studio renders.
+local PlainInk = Pure.GetTextInk(257, 75, 207, 60, 60, false, 900)
+Expect(math.abs(PlainInk.Width - 203) < 6, "GetTextInk measures unscaled text width")
+Expect(math.abs(PlainInk.Height - 33) < 2, "GetTextInk trims line padding from the ink height")
+Expect(math.abs(PlainInk.Coverage - 0.5) < 0.1, "GetTextInk estimates heavy weight coverage")
+
+local TwoLineInk = Pure.GetTextInk(240, 76, 164, 60, 30, false, 900)
+Expect(math.abs(TwoLineInk.Height - 47) < 2, "GetTextInk spans multiple lines")
+Expect(TwoLineInk.Coverage < PlainInk.Coverage, "GetTextInk counts line gaps as empty")
+
+local ScaledInk = Pure.GetTextInk(257, 75, 207, 60, 60, true, 900)
+Expect(ScaledInk.Width > 245 and ScaledInk.Width <= 257, "GetTextInk grows scaled text to fit its box")
+
+local WrappedInk = Pure.GetTextInk(200, 100, 760, 20, 20, true, 400)
+Expect(WrappedInk.Width > 150 and WrappedInk.Height > 60, "GetTextInk wraps long scaled text")
+
+Expect(Pure.GetThinShadowGain(20, 40) == 1, "GetThinShadowGain leaves thick shapes alone")
+Expect(math.abs(Pure.GetThinShadowGain(80, 40) - 1 / 0.71) < 0.02, "GetThinShadowGain restores measured thin shape loss")
+
 Expect(Pure.GetDictionaryLength({A = 1, B = 2, C = 3}) == 3, "GetDictionaryLength counts dictionary keys")
 Expect(Pure.GetDictionaryLength({}) == 0, "GetDictionaryLength handles empty tables")
 

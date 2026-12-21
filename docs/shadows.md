@@ -4,6 +4,7 @@ With **UI Shadows** on (default in [Import Settings](./import-settings.md)), Fig
 
 - Image classes never get `UIShadow`. Their PNG already includes the glow. Studio sizes the ImageLabel/ImageButton to Figma `absoluteRenderBounds` (same box `exportAsync` uses) and insets children into the content box. If bounds are missing, it falls back to blur/spread estimates.
 - Frame hosts with **UI Shadows** on keep Figma width/height unchanged. `UIStroke` / `UIShadow` draw outside the rect; layout is not inflated (inflating caused empty gaps above children).
+- Text shadows follow the letters. Roblox can't blur letters very far, so once the blur is more than half the text size, the importer draws a soft glow behind the text instead. The glow is sized from the text at import, so re-import if you change the text a lot.
 - Multiple drop shadows: the strongest one wins; inner shadows are ignored
 - Hosts with `UIShadow` do not clip descendants (clipping would hide the offset)
 

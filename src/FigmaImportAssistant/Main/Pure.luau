@@ -14,6 +14,12 @@ const TAG_ACTIONS = {
 	TYPE_FRAME = "ClassFrame",
 	TYPE_SCROLLING_FRAME = "ClassScrollingFrame",
 }
+const TEXT_BLUR_LIMIT = 0.5
+const MAX_TEXT_WRAPS = 40
+const CAP_HEIGHT_RATIO = 0.56
+const INK_PER_WEIGHT = 0.00054
+const BASE_INK = 0.014
+const THIN_SHADOW_LOSS = 0.27
 
 function Pure.ToNumber(value : unknown, fallback : number) : number
 	local Number = tonumber(value)
@@ -234,6 +240,51 @@ function Pure.ToScaledStrokeThickness(strokePixels : number, sizeX : number, siz
 	end
 
 	return StrokePixels / Axis
+end
+
+-- Past this blur, Roblox text shadows stop spreading and only fade out.
+function Pure.IsBlurTooWideForText(blurRadius : number, textSize : number) : boolean
+	return blurRadius > textSize * TEXT_BLUR_LIMIT
+end
+
+-- Estimates the block the letters fill inside a label, and how much of that block is ink.
+-- textWidth and textHeight are the unwrapped text measured at lineHeight.
+function Pure.GetTextInk(boxWidth : number, boxHeight : number, textWidth : number, textHeight : number, lineHeight : number, isScaled : boolean, fontWeight : number) : {[string] : number}
+	local Scale = 1
+	local Wraps = 1
+
+	if isScaled then
+		Scale = 0
+
+		for wraps = 1, MAX_TEXT_WRAPS do
+			local Candidate = math.min(boxWidth * wraps / textWidth, boxHeight / (textHeight * wraps))
+
+			if Candidate <= Scale then
+				break
+			end
+
+			Scale = Candidate
+			Wraps = wraps
+		end
+	end
+
+	local BlockHeight = textHeight * Wraps * Scale
+	local ScaledLine = lineHeight * Scale
+	local InkHeight = BlockHeight - ScaledLine * (1 - CAP_HEIGHT_RATIO)
+	local LineCount = BlockHeight / ScaledLine
+	local LetterCoverage = fontWeight * INK_PER_WEIGHT + BASE_INK
+
+	return {
+		Width = math.min(textWidth * Scale / Wraps, boxWidth),
+		Height = InkHeight,
+		BlockHeight = BlockHeight,
+		Coverage = math.min(LetterCoverage * LineCount * CAP_HEIGHT_RATIO * ScaledLine / InkHeight, 1),
+	}
+end
+
+-- Roblox draws a Shape shadow too faint once its blur is wide for its height.
+function Pure.GetThinShadowGain(blurRadius : number, height : number) : number
+	return 1 + math.max(blurRadius / height - 0.5, 0) * THIN_SHADOW_LOSS
 end
 
 function Pure.HasMeaningfulShadow(shadow : {[string] : any}?) : boolean

@@ -524,8 +524,9 @@ local function CreateRecursive(parent : Instance, data : {[string] : any}, isTop
 		Object:SetAttribute("IsFigmaImportGroup", child.IsGroup)
 		child.Name = Name
 
-		Applicator.ApplyChangesFromData(Object, child)
+		-- Text first: a wide text shadow is shaped from the final text.
 		ApplyImportedTextProperties(Object, child, Gui)
+		Applicator.ApplyChangesFromData(Object, child)
 		ApplyImportEnhancements(Object, child, Gui)
 
 		if Pure.HasCornerRadius(CornerRadii) and RespectCornerRadius then

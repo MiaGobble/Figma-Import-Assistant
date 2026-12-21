@@ -1,5 +1,8 @@
 local Applicator = {}
 
+-- Services
+const TextService = game:GetService("TextService")
+
 -- Imports
 local Main = script.Parent.Parent
 local Packages = Main.Parent.Packages
@@ -8,6 +11,16 @@ local Pure = require(Main.Pure)
 local Seam = require(Packages.Seam)
 
 const FIGMA_UI_SHADOW_NAME = "FigmaUIShadow"
+const TEXT_X_DIRECTION = {
+	[Enum.TextXAlignment.Left] = -1,
+	[Enum.TextXAlignment.Center] = 0,
+	[Enum.TextXAlignment.Right] = 1,
+}
+const TEXT_Y_DIRECTION = {
+	[Enum.TextYAlignment.Top] = -1,
+	[Enum.TextYAlignment.Center] = 0,
+	[Enum.TextYAlignment.Bottom] = 1,
+}
 
 local function ReadShadowOffset(shadow : {[string] : any}?) : Vector2
 	local RawOffset = shadow and shadow.Offset
@@ -211,6 +224,42 @@ local function ShouldUseUIShadow(selectedInstance : Instance, data : {[string] :
 	return Pure.HasMeaningfulShadow(data.Shadow)
 end
 
+-- A wide blur melts letters into a soft block, which a Shape shadow can draw at any radius.
+local function ApplyTextGlow(shadow : UIShadow, label : TextLabel, figmaSize : Vector2, blurRadius : number)
+	local BoundsParams = Instance.new("GetTextBoundsParams")
+	BoundsParams.Text = label.Text
+	BoundsParams.Font = label.FontFace
+	BoundsParams.Size = label.TextSize
+	BoundsParams.Width = 0
+
+	local Ok, Bounds = pcall(TextService.GetTextBoundsAsync, TextService, BoundsParams)
+
+	if not Ok or Bounds.X <= 0 or Bounds.Y <= 0 then
+		return
+	end
+
+	local Padding = label:FindFirstChildOfClass("UIPadding")
+	local PaddingScale = if Padding then Padding.PaddingTop.Scale + Padding.PaddingBottom.Scale else 0
+	local Ink = Pure.GetTextInk(
+		figmaSize.X,
+		figmaSize.Y * (1 - PaddingScale),
+		Bounds.X,
+		Bounds.Y,
+		label.TextSize,
+		label.TextScaled,
+		label.FontFace.Weight.Value
+	)
+	local Opacity = math.min(Ink.Coverage * Pure.GetThinShadowGain(blurRadius, Ink.Height), 1)
+	local AlignX = TEXT_X_DIRECTION[label.TextXAlignment] * (figmaSize.X - Ink.Width) / 2
+	local AlignY = TEXT_Y_DIRECTION[label.TextYAlignment] * (figmaSize.Y - Ink.BlockHeight) / 2
+
+	shadow.Mode = Enum.ApplyShadowMode.Shape
+	shadow.ShowBehindParent = true
+	shadow.Offset += UDim2.fromScale(AlignX / figmaSize.X, AlignY / figmaSize.Y)
+	shadow.Spread = UDim2.fromScale(Ink.Width / figmaSize.X - 1, Ink.Height / figmaSize.Y - 1)
+	shadow.Transparency = 1 - (1 - shadow.Transparency) * Opacity
+end
+
 local function SyncUIShadow(selectedInstance : Instance, shadow : {[string] : any}?, figmaSize : Vector2, strokePixels : number, useUIShadow : boolean)
 	local Existing = selectedInstance:FindFirstChild(FIGMA_UI_SHADOW_NAME)
 
@@ -255,11 +304,16 @@ local function SyncUIShadow(selectedInstance : Instance, shadow : {[string] : an
 	Existing.Mode = if IsText then Enum.ApplyShadowMode.Text else Enum.ApplyShadowMode.Shape
 	Existing.BlurRadius = UDim.new(Radius / MinAxis, 0)
 	Existing.Offset = UDim2.fromScale(OffsetX / SizeX, OffsetY / SizeY)
-	Existing.Spread = UDim2.fromScale(Spread / SizeX, Spread / SizeY)
+	-- Figma spread is per side; UIShadow spread is the total size change.
+	Existing.Spread = UDim2.fromScale(Spread * 2 / SizeX, Spread * 2 / SizeY)
 	Existing.Color = SafeShadow.Color or Color3.new(0, 0, 0)
 	Existing.Transparency = tonumber(SafeShadow.Transparency) or 0.5
 	Existing.ShowBehindParent = false
 	Existing.Enabled = true
+
+	if IsText and Pure.IsBlurTooWideForText(Radius, (selectedInstance :: TextLabel).TextSize) then
+		ApplyTextGlow(Existing, selectedInstance :: TextLabel, Vector2.new(SizeX, SizeY), Radius)
+	end
 end
 
 function Applicator.ApplyChangesFromData(selectedInstance : Instance, data : {[string] : any})
