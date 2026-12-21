@@ -188,6 +188,10 @@ function Session.GetStatus() : string
 	return StatusText
 end
 
+function Session.IsOff() : boolean
+	return StatusText == SYNC_OFF_STATUS
+end
+
 function Session.PushSettings()
 	if not Client.IsConnected() or not Client.IsPaired() then
 		return

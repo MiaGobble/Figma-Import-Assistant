@@ -117,6 +117,7 @@ function Client.Connect(url : string?)
 
 	table.insert(Connections, ActiveClient.Closed:Connect(function()
 		local WasIntentional = IsIntentionalClose
+		DisconnectAll()
 		IsConnected = false
 		IsPaired = false
 		ActiveClient = nil

@@ -15,6 +15,7 @@ local ImageMapper = require(script.Parent.ImageMapper)
 local SyncSession = require(script.Parent.Sync.Session)
 local ImportQueue = require(script.Parent.Sync.ImportQueue)
 local LoadingOverlay = require(script.Components.LoadingOverlay)
+local Welcome = require(script.Pages.Welcome)
 local Home = require(script.Pages.Home)
 local Editor = require(script.Pages.Editor)
 local ImageMapping = require(script.Pages.ImageMapping)
@@ -47,6 +48,11 @@ local function RefreshQueueUi()
 	State.QueueVisible.Value = true
 	State.QueueSummary.Value = `{Summary.rootName or "Import"} · {Summary.nodeCount or 0} nodes · {Summary.imageCount or 0} images`
 	State.QueueProgress.Value = ImportQueue.GetProgress()
+end
+
+local function RefreshSyncStatus()
+	State.SyncStatusText.Value = SyncSession.GetStatus()
+	State.IsSyncOff.Value = SyncSession.IsOff()
 end
 
 local function BuildPages()
@@ -100,6 +106,7 @@ local function BuildPages()
 		Active = State.IsImageMappingVisible,
 	})
 
+	Welcome.Mount(HomePage)
 	Home.Mount(HomePage)
 	Editor.Mount(EditorPage, {
 		OnApply = function(...)
@@ -147,10 +154,8 @@ function Interface.Init()
 		ImageMapper.SetActive(Mode == "imageMapping")
 	end)
 
-	State.SyncStatusText.Value = SyncSession.GetStatus()
-	SyncSession.OnStatusChanged(function(status)
-		State.SyncStatusText.Value = status
-	end)
+	RefreshSyncStatus()
+	SyncSession.OnStatusChanged(RefreshSyncStatus)
 
 	SyncSession.OnSettingsChanged(function(settings)
 		for key, value in settings do
