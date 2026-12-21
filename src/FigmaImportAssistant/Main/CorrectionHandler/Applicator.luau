@@ -321,7 +321,7 @@ local function StyleDropShadow(uiShadow : UIShadow, shadow : {[string] : any}, f
 	uiShadow.Offset = UDim2.fromScale(OffsetX / SizeX, OffsetY / SizeY)
 	-- Figma spread is per side; UIShadow spread is the total size change.
 	uiShadow.Spread = UDim2.fromScale(Spread * 2 / SizeX, Spread * 2 / SizeY)
-	uiShadow.Color = shadow.Color or Color3.new(0, 0, 0)
+	uiShadow.Color = shadow.Color or uiShadow.Color
 	uiShadow.Transparency = tonumber(shadow.Transparency) or 0.5
 	uiShadow.ZIndex = shadow.ZIndex or uiShadow.ZIndex
 	uiShadow.ShowBehindParent = false

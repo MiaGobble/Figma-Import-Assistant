@@ -174,7 +174,6 @@ function Data.CollectApplyData(selected : Instance?, readText : (string) -> stri
 			),
 			Spread = Pure.ToNumber(readText("ShadowSpread"), AsNumber(if selected then selected:GetAttribute("FigmaShadowSpread") else nil, 0)),
 			Radius = Pure.ToNumber(readText("ShadowRadius"), AsNumber(if selected then selected:GetAttribute("FigmaShadowRadius") else nil, 0)),
-			Color = Color3.new(0, 0, 0),
 			Transparency = AsNumber(if selected then selected:GetAttribute("FigmaShadowTransparency") else nil, 0.5),
 		},
 	}
