@@ -70,7 +70,7 @@ const SYNC_OPTIONS = {
 	{
 		Key = "UseUIShadows",
 		Title = "UI Shadows",
-		Description = "Maps Figma drop shadows to native UIShadow.",
+		Description = "Maps Figma drop shadows and inner shadows to native UIShadow.",
 	},
 	{
 		Key = "UseUIGradients",

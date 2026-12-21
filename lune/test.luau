@@ -20,6 +20,12 @@ Expect(Pure.ToNumber("12", 0) == 12, "ToNumber parses numeric strings")
 Expect(Pure.ToNumber("nope", 7) == 7, "ToNumber falls back on invalid input")
 Expect(Pure.ToNumber(nil, 3) == 3, "ToNumber falls back on nil")
 
+Expect(Pure.ToShapeBlur(50) == 43, "ToShapeBlur narrows shape blur to match Figma")
+Expect(Pure.ToTextBlur(10) == 3, "ToTextBlur narrows text blur to match Figma")
+Expect(Pure.GetOuterStroke(4, "OUTSIDE") == 4, "GetOuterStroke counts all of an outside stroke")
+Expect(Pure.GetOuterStroke(4, "CENTER") == 2, "GetOuterStroke counts half of a center stroke")
+Expect(Pure.GetOuterStroke(4, "INSIDE") == 0, "GetOuterStroke ignores an inside stroke")
+Expect(Pure.GetOuterStroke(nil, nil) == 0, "GetOuterStroke handles no stroke")
 Expect(Pure.IsBlurTooWideForText(50, 60) == true, "IsBlurTooWideForText flags a wide glow")
 Expect(Pure.IsBlurTooWideForText(12, 60) == false, "IsBlurTooWideForText keeps small text blurs")
 

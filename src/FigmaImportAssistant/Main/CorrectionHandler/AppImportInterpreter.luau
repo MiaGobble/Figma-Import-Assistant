@@ -56,70 +56,55 @@ local function GetStrokeColor(child : {[string] : any}) : Color3
 	return StrokeColor
 end
 
+local function ReadShadowEffect(effect : {[string] : any}) : {[string] : any}
+	local Offset = effect.offset or {}
+	local EffectColor = effect.color or {}
+	local Alpha = tonumber(effect.opacity) or tonumber(EffectColor.a) or 0.5
+
+	return {
+		Offset = Vector2.new(Offset.x or 0, Offset.y or 0),
+		Radius = tonumber(effect.radius) or 0,
+		Spread = tonumber(effect.spread) or 0,
+		Color = Color3.new(EffectColor.r or 0, EffectColor.g or 0, EffectColor.b or 0),
+		Transparency = 1 - Alpha,
+	}
+end
+
+local function ReadShadowEffects(child : {[string] : any}, effectType : string) : {{[string] : any}}
+	local Shadows = {}
+
+	for _, effect in child.effects or {} do
+		if effect.type == effectType and effect.visible ~= false then
+			table.insert(Shadows, ReadShadowEffect(effect))
+		end
+	end
+
+	return Shadows
+end
+
 local function CompileShadowData(child : {[string] : any}) : {[string] : any}
-	local Chosen = nil
+	local Chosen = ReadShadowEffect({})
 	local ChosenScore = -1
 
-	if child.effects then
-		for _, effect in child.effects do
-			if effect.type ~= "DROP_SHADOW" then
-				continue
-			end
+	for _, shadow in ReadShadowEffects(child, "DROP_SHADOW") do
+		local Score = shadow.Offset.Magnitude + shadow.Radius + shadow.Spread
 
-			if effect.visible == false then
-				continue
-			end
-
-			local Offset = Vector2.new(
-				if effect.offset then effect.offset.x else 0,
-				if effect.offset then effect.offset.y else 0
-			)
-			local Radius = tonumber(effect.radius) or 0
-			local Spread = tonumber(effect.spread) or 0
-			local Score = Offset.Magnitude + Radius + Spread
-
-			if Score <= ChosenScore then
-				continue
-			end
-
-			local Color = Color3.new(0, 0, 0)
-			local Transparency = 0.5
-
-			if effect.color then
-				Color = Color3.new(effect.color.r or 0, effect.color.g or 0, effect.color.b or 0)
-				local Alpha = effect.color.a
-
-				if type(Alpha) == "number" then
-					Transparency = 1 - Alpha
-				end
-			end
-
-			if type(effect.opacity) == "number" then
-				Transparency = 1 - effect.opacity
-			end
-
-			Chosen = {
-				Offset = Offset,
-				Radius = Radius,
-				Spread = Spread,
-				Color = Color,
-				Transparency = Transparency,
-			}
+		if Score > ChosenScore then
+			Chosen = shadow
 			ChosenScore = Score
 		end
 	end
 
-	if not Chosen then
-		return {
-			Offset = Vector2.new(0, 0),
-			Radius = 0,
-			Spread = 0,
-			Color = Color3.new(0, 0, 0),
-			Transparency = 0.5,
-		}
+	return Chosen
+end
+
+-- Without a fill, Figma casts inner shadows on the children, which UIShadow cannot do.
+local function CompileInnerShadows(child : {[string] : any}, isText : boolean) : {{[string] : any}}
+	if isText or not Pure.GetPrimaryFill(child.fills) then
+		return {}
 	end
 
-	return Chosen
+	return ReadShadowEffects(child, "INNER_SHADOW")
 end
 
 local function ReadRelativeTransform(child : {[string] : any}) : {{number}}?
@@ -365,6 +350,7 @@ local function ReadRecursive(parentTable : {any}) : {[string] : any}
 			CornerRadius = child.cornerRadius or 0,
 			CornerRadii = Pure.CompileCornerRadii(child.cornerRadii, child.cornerRadius or 0),
 			Shadow = CompileShadowData(child),
+			InnerShadows = CompileInnerShadows(child, IsText),
 			Gradient = Gradient,
 
 			-- Unique data from import

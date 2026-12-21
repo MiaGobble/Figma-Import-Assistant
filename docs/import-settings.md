@@ -23,7 +23,7 @@ When Sync accepts an import, Studio creates a new `ScreenGui` under `StarterGui`
 | Infer Corners | On | Creates `UICorner` (uniform or per-corner) |
 | Clip Frames | On | Sets `ClipsDescendants` from Figma clip / rounded hosts |
 | Rounded As CanvasGroup | On | Upgrades rounded frames to `CanvasGroup` (still runs when shadowed) |
-| UI Shadows | On | Maps Figma drop shadows to native `UIShadow` |
+| UI Shadows | On | Maps Figma drop shadows and inner shadows to native `UIShadow` |
 | Infer Gradients | On | Maps gradient fills to `UIGradient` |
 | Auto-approve sync requests | Off | Accepts Sync imports immediately (skips the 15s Accept queue) |
 

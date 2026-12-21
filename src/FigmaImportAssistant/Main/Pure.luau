@@ -36,7 +36,9 @@ const TEXT_Y_FRACTION = {
 	Center = 0.5,
 	Bottom = 1,
 }
-const TEXT_BLUR_LIMIT = 0.5
+const TEXT_BLUR_LIMIT = 0.25
+const SHAPE_BLUR_SCALE = 0.86
+const TEXT_BLUR_SCALE = 0.3
 const CAP_HEIGHT_RATIO = 0.56
 const INK_PER_WEIGHT = 0.00054
 const BASE_INK = 0.014
@@ -322,7 +324,17 @@ function Pure.GetTextPadding(boxHeight : number, lineHeight : number, naturalLin
 	return HalfGap + TopSpace, HalfGap + FreeSpace - TopSpace
 end
 
--- Past this blur, Roblox text shadows stop spreading and only fade out.
+-- Roblox blurs wider than Figma for the same radius. Both scales were measured
+-- by comparing Studio renders with Figma renders.
+function Pure.ToShapeBlur(figmaRadius : number) : number
+	return figmaRadius * SHAPE_BLUR_SCALE
+end
+
+function Pure.ToTextBlur(figmaRadius : number) : number
+	return figmaRadius * TEXT_BLUR_SCALE
+end
+
+-- Past this Figma blur, a Roblox text shadow looks less like Figma than a soft block does.
 function Pure.IsBlurTooWideForText(blurRadius : number, textSize : number) : boolean
 	return blurRadius > textSize * TEXT_BLUR_LIMIT
 end
@@ -415,28 +427,28 @@ function Pure.HasCornerRadius(corners : {[string] : any}?) : boolean
 	return type(corners) == "table" and (tonumber(corners.Max) or 0) > 0
 end
 
+-- How far a Figma stroke reaches past the element's edge.
+function Pure.GetOuterStroke(strokePixels : number?, strokeAlign : string?) : number
+	local Stroke = math.max(0, tonumber(strokePixels) or 0)
+	local Align = tostring(strokeAlign or "CENTER"):upper()
+
+	if Align == "OUTSIDE" then
+		return Stroke
+	end
+
+	if Align == "INSIDE" then
+		return 0
+	end
+
+	-- CENTER (Figma default) and unknown aligns
+	return Stroke * 0.5
+end
+
 -- Figma cornerRadius is the path radius. CENTER/OUTSIDE strokes make the outer
 -- silhouette rounder (about +stroke/2 or +stroke). Roblox Outer UIStroke often
 -- keeps the fill's corner family, so bake that outer boost into UICorner Offset.
 function Pure.ToEffectiveCornerPixels(cornerPixels : number, strokePixels : number?, strokeAlign : string?) : number
-	local Corner = math.max(0, tonumber(cornerPixels) or 0)
-	local Stroke = math.max(0, tonumber(strokePixels) or 0)
-	local Align = tostring(strokeAlign or "CENTER"):upper()
-
-	if Stroke <= 0 then
-		return Corner
-	end
-
-	if Align == "OUTSIDE" then
-		return Corner + Stroke
-	end
-
-	if Align == "INSIDE" then
-		return Corner
-	end
-
-	-- CENTER (Figma default) and unknown aligns
-	return Corner + Stroke * 0.5
+	return math.max(0, tonumber(cornerPixels) or 0) + Pure.GetOuterStroke(strokePixels, strokeAlign)
 end
 
 -- True for a Figma export node (has type/name). False for envelope keys like meta.
