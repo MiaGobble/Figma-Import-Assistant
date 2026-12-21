@@ -98,7 +98,7 @@ const EDITOR_OPTIONS = {
 	{
 		Key = "UseUIShadows",
 		Title = "UI Shadows",
-		Description = "Prefer native UIShadow for drop shadows on this instance.",
+		Description = "Use native UIShadow for drop shadows.",
 	},
 }
 
