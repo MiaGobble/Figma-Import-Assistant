@@ -14,7 +14,7 @@
     "pack": "npm run make-ico && npm run prep-win && node scripts/run-builder.js --dir",
     "dist": "npm run make-ico && npm run prep-win && node scripts/run-builder.js --publish never",
     "dist:win": "npm run make-ico && npm run prep-win && node scripts/run-builder.js --win nsis --publish never",
-    "dist:mac": "npm run make-ico && node scripts/run-builder.js --mac dmg --publish never",
+    "dist:mac": "npm run make-ico && node scripts/run-builder.js --mac --publish never",
     "dist:linux": "npm run make-ico && node scripts/run-builder.js --linux AppImage deb --publish never"
   },
   "build": {
@@ -77,7 +77,7 @@
         {
           "target": "dmg",
           "arch": [
-            "universal"
+            "arm64"
           ]
         }
       ],
